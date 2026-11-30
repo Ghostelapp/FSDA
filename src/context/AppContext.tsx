@@ -43,7 +43,7 @@ import {
   REQUIRED_QUIZ_SCORE,
   evaluateLessonQuiz,
   getProjectInteractiveExercise,
-  validateExerciseCode,
+  validateExerciseCodeAsync,
 } from '../utils/codeRunner';
 import {
   DEFAULT_ADSENSE_CONFIG,
@@ -2778,7 +2778,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  const completeLesson = (lessonId: string, _xpReward: number, answers?: Record<string, number>) => {
+  const completeLesson = async (lessonId: string, _xpReward: number, answers?: Record<string, number>) => {
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const lessonObj = allLessons.find((l) => l.id === lessonId);
@@ -2796,7 +2796,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const savedExerciseCode = currentUser.savedCode[lessonObj.interactiveExercise.id];
     const exerciseValidation = savedExerciseCode
-      ? validateExerciseCode(lessonObj.interactiveExercise, savedExerciseCode, lang)
+      ? await validateExerciseCodeAsync(lessonObj.interactiveExercise, savedExerciseCode, lang)
       : null;
     if (!exerciseValidation?.allPassed) {
       showToast(
@@ -2965,7 +2965,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const lessonObj = allLessons.find((l) => l.interactiveExercise.id === exerciseId);
     if (!lessonObj) return false;
 
-    const localValidation = validateExerciseCode(lessonObj.interactiveExercise, code, lang);
+    const localValidation = await validateExerciseCodeAsync(lessonObj.interactiveExercise, code, lang);
     if (!localValidation.allPassed) {
       return false;
     }
@@ -2993,7 +2993,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const completeProject = (projectId: string, _xpReward: number, code?: { html: string; css: string; js: string }) => {
+  const completeProject = async (projectId: string, _xpReward: number, code?: { html: string; css: string; js: string }) => {
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const projectObj = allProjects.find((p) => p.id === projectId);
@@ -3001,7 +3001,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const projectExercise = getProjectInteractiveExercise(projectObj, lang);
     const candidateCode = code || currentUser.savedCode[projectExercise.id];
-    if (!candidateCode || !validateExerciseCode(projectExercise, candidateCode, lang).allPassed) {
+    const projectValidation = candidateCode
+      ? await validateExerciseCodeAsync(projectExercise, candidateCode, lang)
+      : null;
+    if (!candidateCode || !projectValidation?.allPassed) {
       showToast(
         isEn
           ? 'Project code does not pass all verification checks yet.'

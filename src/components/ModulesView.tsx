@@ -7,7 +7,11 @@ import {
   MapModuleZone,
 } from '../utils/curriculumMap';
 import { getBeginnerLessonAid } from '../utils/lessonReadability';
+import { getLessonDifficulty, getDifficultyBadgeMeta } from '../utils/exerciseDifficulty';
+import { getModuleExam } from '../data/moduleExams';
+import { ExerciseDifficulty } from '../types';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
+import { ModuleExamModal } from './ModuleExamModal';
 import { RichInlineText } from './RichInlineText';
 import {
   Layers,
@@ -31,6 +35,7 @@ import {
   Target,
   Check,
   Terminal,
+  GraduationCap,
 } from 'lucide-react';
 
 const getLaneOffsetPx = (laneOffset: MapLessonNode['laneOffset']): number => {
@@ -55,9 +60,11 @@ export const ModulesView: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'all' | ExerciseDifficulty>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedModuleId, setExpandedModuleId] = useState<number | null>(1);
   const [inspectedLessonId, setInspectedLessonId] = useState<string | null>(null);
+  const [activeExamModule, setActiveExamModule] = useState<{ id: number; title: string } | null>(null);
 
   const categories = [
     'Wszystkie',
@@ -91,29 +98,49 @@ export const ModulesView: React.FC = () => {
     ]
   );
 
+  const filteredZones = useMemo(() => {
+    if (selectedDifficulty === 'all') return mapSummary.zones;
+    return mapSummary.zones
+      .map((zone) => {
+        const nodes = zone.nodes.filter(
+          (node) => getLessonDifficulty(node.lesson) === selectedDifficulty
+        );
+        return { ...zone, nodes };
+      })
+      .filter((zone) => zone.nodes.length > 0);
+  }, [mapSummary.zones, selectedDifficulty]);
+
+  const filteredFlatNodes = useMemo(
+    () => filteredZones.flatMap((zone) => zone.nodes),
+    [filteredZones]
+  );
+
   const activeNode: MapLessonNode | null = useMemo(() => {
     if (inspectedLessonId) {
-      const found = mapSummary.flatNodes.find((n) => n.lesson.id === inspectedLessonId);
+      const found = filteredFlatNodes.find((n) => n.lesson.id === inspectedLessonId);
       if (found) return found;
     }
-    return mapSummary.currentTargetNode || mapSummary.flatNodes[0] || null;
-  }, [inspectedLessonId, mapSummary]);
+    const targetInFilter =
+      mapSummary.currentTargetNode &&
+      filteredFlatNodes.find((n) => n.lesson.id === mapSummary.currentTargetNode!.lesson.id);
+    return targetInFilter || filteredFlatNodes[0] || null;
+  }, [inspectedLessonId, filteredFlatNodes, mapSummary.currentTargetNode]);
 
   const activeNodeZone: MapModuleZone | null = useMemo(() => {
     if (!activeNode) return null;
-    return mapSummary.zones.find((z) => z.module.id === activeNode.moduleId) || null;
-  }, [activeNode, mapSummary.zones]);
+    return filteredZones.find((z) => z.module.id === activeNode.moduleId) || null;
+  }, [activeNode, filteredZones]);
 
   const activeNodeIndex = useMemo(() => {
     if (!activeNode) return -1;
-    return mapSummary.flatNodes.findIndex((n) => n.lesson.id === activeNode.lesson.id);
-  }, [activeNode, mapSummary.flatNodes]);
+    return filteredFlatNodes.findIndex((n) => n.lesson.id === activeNode.lesson.id);
+  }, [activeNode, filteredFlatNodes]);
 
   const prevInspectNode =
-    activeNodeIndex > 0 ? mapSummary.flatNodes[activeNodeIndex - 1] : null;
+    activeNodeIndex > 0 ? filteredFlatNodes[activeNodeIndex - 1] : null;
   const nextInspectNode =
-    activeNodeIndex >= 0 && activeNodeIndex < mapSummary.flatNodes.length - 1
-      ? mapSummary.flatNodes[activeNodeIndex + 1]
+    activeNodeIndex >= 0 && activeNodeIndex < filteredFlatNodes.length - 1
+      ? filteredFlatNodes[activeNodeIndex + 1]
       : null;
 
   const activeBeginnerAid = useMemo(() => {
@@ -306,6 +333,40 @@ export const ModulesView: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {/* Difficulty Tier Filter Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+              {isEn ? 'Difficulty:' : 'Poziom:'}
+            </span>
+            {(
+              [
+                { id: 'all', label: isEn ? 'All levels' : 'Wszystkie poziomy' },
+                { id: 'beginner', label: isEn ? 'Basic' : 'Podstawowy' },
+                { id: 'intermediate', label: isEn ? 'Intermediate' : 'Średniozaawansowany' },
+                { id: 'advanced', label: isEn ? 'Advanced' : 'Zaawansowany' },
+              ] as { id: 'all' | ExerciseDifficulty; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`difficulty-filter-${opt.id}`}
+                onClick={() => setSelectedDifficulty(opt.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  selectedDifficulty === opt.id
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+            {filteredFlatNodes.length} {isEn ? 'stations shown' : 'widocznych stacji'}
+          </span>
+        </div>
       </div>
 
       {/* Google AdSense Display Unit */}
@@ -315,7 +376,7 @@ export const ModulesView: React.FC = () => {
           INTERACTIVE WINDING MAP VIEW (2-ZONE LAYOUT: CANVAS + INSPECTOR)
       ===================================================================== */}
       {viewMode === 'map' ? (
-        mapSummary.zones.length === 0 ? (
+        filteredZones.length === 0 ? (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-10 text-center space-y-3">
             <p className="text-base font-bold text-white">
               {isEn ? 'No map stations match your filter' : 'Brak stacji na mapie pasujących do filtra'}
@@ -325,6 +386,7 @@ export const ModulesView: React.FC = () => {
               onClick={() => {
                 setSearchQuery('');
                 setSelectedCategory('Wszystkie');
+                setSelectedDifficulty('all');
               }}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer"
             >
@@ -338,9 +400,13 @@ export const ModulesView: React.FC = () => {
               data-testid="interactive-curriculum-map"
               className="lg:col-span-7 space-y-8"
             >
-              {mapSummary.zones.map((zone) => {
+              {filteredZones.map((zone) => {
                 const { module, nodes, completedCount, totalCount, completionPercent, isZoneCompleted } =
                   zone;
+                const moduleExam = getModuleExam(module.id, language);
+                const examPassed = Boolean(
+                  currentUser.claimedRewards?.includes(`module-exam-${module.id}`)
+                );
 
                 return (
                   <section
@@ -520,6 +586,17 @@ export const ModulesView: React.FC = () => {
                                           <span className="font-mono font-semibold text-amber-300 tabular-nums">
                                             +{node.lesson.xpReward} XP
                                           </span>
+                                          {(() => {
+                                            const diff = getLessonDifficulty(node.lesson);
+                                            const meta = getDifficultyBadgeMeta(diff, language);
+                                            return (
+                                              <span
+                                                className={`ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold border ${meta.badgeClass}`}
+                                              >
+                                                {meta.shortLabel}
+                                              </span>
+                                            );
+                                          })()}
                                         </div>
 
                                         <h3 className="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-indigo-300 transition-colors">
@@ -642,8 +719,76 @@ export const ModulesView: React.FC = () => {
                         })}
                       </div>
 
+                      {/* Independent Module Final Exam Card */}
+                      {moduleExam && (
+                        <div className="mt-6 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-950/35 via-slate-900/90 to-indigo-950/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                                examPassed
+                                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                                  : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                              }`}
+                            >
+                              {examPassed ? (
+                                <CheckCircle2 className="h-5 w-5" />
+                              ) : (
+                                <GraduationCap className="h-5 w-5" />
+                              )}
+                            </div>
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className="font-bold uppercase tracking-wider text-rose-300">
+                                  {isEn ? 'Independent Module Exam' : 'Egzamin końcowy modułu'}
+                                </span>
+                                <span className="font-mono font-bold text-amber-300">
+                                  +{moduleExam.xpReward} XP
+                                </span>
+                                {examPassed && (
+                                  <span className="font-bold text-emerald-400">
+                                    · {isEn ? 'Passed' : 'Zaliczony'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs sm:text-sm font-bold text-white">
+                                {moduleExam.title}
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                {isEn
+                                  ? 'Clean editor, zero hints, real automated grading.'
+                                  : 'Czysty edytor bez gotowców i podpowiedzi — samodzielne zaliczenie.'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid={`open-module-exam-${module.id}`}
+                            onClick={() =>
+                              setActiveExamModule({ id: module.id, title: module.title })
+                            }
+                            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                              examPassed
+                                ? 'bg-emerald-600/20 hover:bg-emerald-600 text-emerald-200 hover:text-white border border-emerald-500/40'
+                                : 'bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-950/40'
+                            }`}
+                          >
+                            <GraduationCap className="h-3.5 w-3.5" />
+                            <span>
+                              {examPassed
+                                ? isEn
+                                  ? 'Retake exam'
+                                  : 'Powtórz egzamin'
+                                : isEn
+                                ? 'Start exam'
+                                : 'Rozpocznij egzamin'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+
                       {/* Module Trophy Milestone Footer */}
-                      <div className="mt-6 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2 text-slate-300">
                           <Award className="h-4 w-4 text-amber-400 shrink-0" />
                           <span>
@@ -681,7 +826,7 @@ export const ModulesView: React.FC = () => {
                     <div className="flex items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
                       <Compass className="h-4 w-4 text-indigo-400 shrink-0" />
                       <span>
-                        {isEn ? 'Station' : 'Stacja'} #{activeNode.globalIndex} / {mapSummary.flatNodes.length}
+                        {isEn ? 'Station' : 'Stacja'} #{activeNode.globalIndex} / {filteredFlatNodes.length}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -869,9 +1014,13 @@ export const ModulesView: React.FC = () => {
            CLASSIC ACCORDION SYLLABUS VIEW (Secondary Mode)
         ===================================================================== */
         <div className="space-y-6">
-          {mapSummary.zones.map(({ module, completedCount, totalCount }) => {
+          {filteredZones.map(({ module, nodes, completedCount, totalCount }) => {
             const isExpanded = expandedModuleId === module.id;
             const isModuleActive = totalCount > 0;
+            const moduleExam = getModuleExam(module.id, language);
+            const examPassed = Boolean(
+              currentUser.claimedRewards?.includes(`module-exam-${module.id}`)
+            );
 
             return (
               <div
@@ -949,8 +1098,9 @@ export const ModulesView: React.FC = () => {
 
                 {isExpanded && (
                   <div className="border-t border-slate-800 bg-slate-950/60 p-6 space-y-4">
-                    {module.lessons.map((lesson) => {
+                    {nodes.map(({ lesson }) => {
                       const isDone = currentUser.completedLessons.includes(lesson.id);
+                      const diffMeta = getDifficultyBadgeMeta(getLessonDifficulty(lesson), language);
                       return (
                         <div
                           key={lesson.id}
@@ -968,10 +1118,17 @@ export const ModulesView: React.FC = () => {
                               {lesson.order}
                             </div>
                             <div className="space-y-1">
-                              <h5 className="text-sm sm:text-base font-bold text-white group-hover:text-indigo-400 transition-colors">
-                                {isEn ? 'Lesson' : 'Lekcja'} {lesson.order}:{' '}
-                                <RichInlineText text={lesson.title} />
-                              </h5>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h5 className="text-sm sm:text-base font-bold text-white group-hover:text-indigo-400 transition-colors">
+                                  {isEn ? 'Lesson' : 'Lekcja'} {lesson.order}:{' '}
+                                  <RichInlineText text={lesson.title} />
+                                </h5>
+                                <span
+                                  className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold border ${diffMeta.badgeClass}`}
+                                >
+                                  {diffMeta.label}
+                                </span>
+                              </div>
                               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
                                 <RichInlineText text={lesson.summary} />
                               </p>
@@ -996,12 +1153,56 @@ export const ModulesView: React.FC = () => {
                         </div>
                       );
                     })}
+
+                    {/* Independent Final Exam Row in Classic Syllabus */}
+                    {moduleExam && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-rose-500/35 bg-rose-950/20">
+                        <div className="flex items-start gap-3">
+                          <GraduationCap className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-bold text-white">
+                              {moduleExam.title}{' '}
+                              <span className="text-xs font-mono text-amber-300">
+                                (+{moduleExam.xpReward} XP)
+                              </span>
+                            </p>
+                            <p className="text-xs text-slate-300">{moduleExam.instructions}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveExamModule({ id: module.id, title: module.title })
+                          }
+                          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                        >
+                          <GraduationCap className="h-3.5 w-3.5" />
+                          <span>
+                            {examPassed
+                              ? isEn
+                                ? 'Passed — Retake'
+                                : 'Zaliczony — Powtórz'
+                              : isEn
+                              ? 'Start Module Exam'
+                              : 'Rozpocznij Egzamin'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             );
           })}
         </div>
+      )}
+
+      {activeExamModule && (
+        <ModuleExamModal
+          moduleId={activeExamModule.id}
+          moduleTitle={activeExamModule.title}
+          onClose={() => setActiveExamModule(null)}
+        />
       )}
     </div>
   );

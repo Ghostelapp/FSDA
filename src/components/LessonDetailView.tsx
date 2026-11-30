@@ -15,8 +15,9 @@ import {
   ValidationSummary,
   checkLessonCompletionEligibility,
   evaluateLessonQuiz,
-  validateExerciseCode,
+  validateExerciseCodeAsync,
 } from '../utils/codeRunner';
+import { getDifficultyBadgeMeta, getLessonDifficulty } from '../utils/exerciseDifficulty';
 import {
   parseInlineTokens,
   parseTheoryBlocks,
@@ -125,11 +126,17 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     };
     setEditorCodeDraft(initialCode);
 
+    let cancelled = false;
     const alreadyCompleted = (currentUser.completedLessons ?? []).includes(lesson.id);
     if (saved) {
-      const savedValidation = validateExerciseCode(lesson.interactiveExercise, initialCode, language);
-      setLastValidation(savedValidation);
-      setExercisePassed(alreadyCompleted || savedValidation.allPassed);
+      setExercisePassed(alreadyCompleted);
+      void validateExerciseCodeAsync(lesson.interactiveExercise, initialCode, language).then(
+        (savedValidation) => {
+          if (cancelled) return;
+          setLastValidation(savedValidation);
+          setExercisePassed(alreadyCompleted || savedValidation.allPassed);
+        }
+      );
     } else {
       setLastValidation(null);
       setExercisePassed(alreadyCompleted);
@@ -141,6 +148,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return () => {
+      cancelled = true;
+    };
   }, [lesson.id]);
 
   const theoryBlocks = useMemo(
@@ -269,11 +279,21 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
   const quizPassed = eligibility.isQuizPassed || isCompleted;
   const canCompleteLesson = isCompleted || eligibility.canComplete;
 
-  const handleVerifyAndComplete = () => {
+  const lessonDifficulty = useMemo(() => getLessonDifficulty(lesson), [lesson]);
+  const difficultyMeta = useMemo(
+    () => getDifficultyBadgeMeta(lessonDifficulty, language),
+    [lessonDifficulty, language]
+  );
+
+  const handleVerifyAndComplete = async () => {
     if (isCompleted) return;
 
     // Re-verify live editor code immediately before completing to prevent post-pass code reset/deletion bypass
-    const liveCodeValidation = validateExerciseCode(lesson.interactiveExercise, editorCodeDraft, language);
+    const liveCodeValidation = await validateExerciseCodeAsync(
+      lesson.interactiveExercise,
+      editorCodeDraft,
+      language
+    );
     const liveExercisePassed = exercisePassed && liveCodeValidation.allPassed;
     if (!liveCodeValidation.allPassed) {
       setExercisePassed(false);
@@ -473,6 +493,12 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               {isEn
                 ? `${theorySections.length} ${theorySections.length === 1 ? 'section' : 'sections'}`
                 : `${theorySections.length} ${theorySections.length === 1 ? 'część' : 'części'}`}
+            </span>
+            <span>•</span>
+            <span
+              className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-bold border ${difficultyMeta.badgeClass}`}
+            >
+              {difficultyMeta.label}
             </span>
           </div>
         </div>
@@ -1121,6 +1147,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
             {/* Main Interactive Code Editor */}
             <CodeEditor
               exercise={lesson.interactiveExercise}
+              defaultDifficulty={lessonDifficulty}
               savedCode={editorCodeDraft}
               onCodeChange={(nextCode) => setEditorCodeDraft(nextCode)}
               onSave={(code) => {

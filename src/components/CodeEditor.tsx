@@ -1,27 +1,40 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { InteractiveExercise } from '../types';
-import { validateExerciseCode, generateSandboxDocument, ValidationSummary } from '../utils/codeRunner';
+import { ExerciseDifficulty, ExerciseRuntimeMode, InteractiveExercise } from '../types';
+import {
+  validateExerciseCodeAsync,
+  generateSandboxDocument,
+  ValidationSummary,
+} from '../utils/codeRunner';
 import { highlightCode, getLanguageDisplayName } from '../utils/syntaxHighlighter';
 import { detectPrimaryExerciseTab } from '../utils/lessonReadability';
+import {
+  checkTypeScriptTypes,
+  detectExerciseRuntimeMode,
+} from '../utils/tsReactRuntime';
+import {
+  buildTieredExercise,
+  getDifficultyBadgeMeta,
+} from '../utils/exerciseDifficulty';
 import { CodeBlock } from './CodeBlock';
 import { RichInlineText } from './RichInlineText';
-import { 
-  Play, 
-  RotateCcw, 
-  Eye, 
-  CheckCircle2, 
-  XCircle, 
-  Terminal as TerminalIcon, 
-  Code, 
-  Layers, 
+import {
+  Play,
+  RotateCcw,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  Terminal as TerminalIcon,
+  Code,
+  Layers,
   AlertTriangle,
   Lightbulb,
   Copy,
   Check,
   Palette,
   Sparkles,
-  Heart
+  ShieldCheck,
+  GraduationCap,
 } from 'lucide-react';
 
 interface CodeEditorProps {
@@ -31,7 +44,16 @@ interface CodeEditorProps {
   onCodeChange?: (code: { html: string; css: string; js: string }) => void;
   savedCode?: { html: string; css: string; js: string };
   onSave?: (code: { html: string; css: string; js: string }) => void;
+  allowRuntimeSwitch?: boolean;
+  defaultDifficulty?: ExerciseDifficulty;
 }
+
+const EMPTY_VALIDATION: ValidationSummary = {
+  allPassed: false,
+  passedCount: 0,
+  totalCount: 0,
+  results: [],
+};
 
 export const CodeEditor: React.FC<CodeEditorProps> = ({
   exercise,
@@ -40,24 +62,51 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onCodeChange,
   savedCode,
   onSave,
+  allowRuntimeSwitch = false,
+  defaultDifficulty,
 }) => {
   const { currentUser, livesInfo, setIsLivesModalOpen, language } = useApp();
   const isEn = language === 'en';
-  const primaryTab = detectPrimaryExerciseTab(exercise);
+  const isExamMode = Boolean(exercise.examMode);
+
+  const [selectedTier, setSelectedTier] = useState<ExerciseDifficulty>(
+    () => (isExamMode ? 'advanced' : exercise.difficulty ?? defaultDifficulty ?? 'beginner')
+  );
+  const [customRuntimeMode, setCustomRuntimeMode] = useState<ExerciseRuntimeMode | null>(null);
+
+  const effectiveExercise = useMemo(() => {
+    if (isExamMode) return exercise;
+    return buildTieredExercise(exercise, selectedTier, language);
+  }, [exercise, selectedTier, language, isExamMode]);
+
+  const detectedRuntimeMode = useMemo(
+    () => detectExerciseRuntimeMode(effectiveExercise),
+    [effectiveExercise]
+  );
+  const runtimeMode: ExerciseRuntimeMode =
+    allowRuntimeSwitch && customRuntimeMode ? customRuntimeMode : detectedRuntimeMode;
+
+  const isIndependentMode = isExamMode || selectedTier === 'advanced';
+  const primaryTab = detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode });
   const [activeFileTab, setActiveFileTab] = useState<'html' | 'css' | 'js'>(() =>
-    detectPrimaryExerciseTab(exercise)
+    detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode })
   );
   const [activeOutputTab, setActiveOutputTab] = useState<'preview' | 'tests' | 'console'>('preview');
   const [syntaxHighlightingEnabled, setSyntaxHighlightingEnabled] = useState(true);
 
   const [code, setCode] = useState<{ html: string; css: string; js: string }>({
-    html: savedCode?.html ?? exercise.starterCode.html,
-    css: savedCode?.css ?? exercise.starterCode.css,
-    js: savedCode?.js ?? exercise.starterCode.js,
+    html: savedCode?.html ?? effectiveExercise.starterCode.html,
+    css: savedCode?.css ?? effectiveExercise.starterCode.css,
+    js: savedCode?.js ?? effectiveExercise.starterCode.js,
   });
 
   const [consoleLogs, setConsoleLogs] = useState<{ type: 'log' | 'error' | 'warn'; text: string; time: string }[]>([]);
+  const [liveChecklist, setLiveChecklist] = useState<ValidationSummary>({
+    ...EMPTY_VALIDATION,
+    totalCount: effectiveExercise.rules.length,
+  });
   const [validationResult, setValidationResult] = useState<ValidationSummary | null>(null);
+  const [isValidating, setIsValidating] = useState(false);
   const [showSolutionModal, setShowSolutionModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showHints, setShowHints] = useState(false);
@@ -71,15 +120,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   // Synchronize if exercise changes
   useEffect(() => {
+    const nextTier: ExerciseDifficulty = exercise.examMode
+      ? 'advanced'
+      : exercise.difficulty ?? defaultDifficulty ?? 'beginner';
+    setSelectedTier(nextTier);
+    setCustomRuntimeMode(null);
+    const tiered = exercise.examMode ? exercise : buildTieredExercise(exercise, nextTier, language);
     const initialCode = {
-      html: savedCode?.html ?? exercise.starterCode.html,
-      css: savedCode?.css ?? exercise.starterCode.css,
-      js: savedCode?.js ?? exercise.starterCode.js,
+      html: savedCode?.html ?? tiered.starterCode.html,
+      css: savedCode?.css ?? tiered.starterCode.css,
+      js: savedCode?.js ?? tiered.starterCode.js,
     };
     setCode(initialCode);
     setConsoleLogs([]);
     setValidationResult(null);
-    setActiveFileTab(detectPrimaryExerciseTab(exercise));
+    const detectedMode = detectExerciseRuntimeMode(tiered);
+    setActiveFileTab(detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode }));
     setActiveOutputTab('preview');
     setShowHints(false);
     setHintIndex(0);
@@ -112,58 +168,113 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const runCodeInSandbox = () => {
     if (iframeRef.current) {
-      const doc = generateSandboxDocument(code.html, code.css, code.js, language);
+      const doc = generateSandboxDocument(code.html, code.css, code.js, language, runtimeMode);
       iframeRef.current.srcdoc = doc;
     }
   };
 
-  // Run on mount or when code/language changes
+  // Run preview when code, language, or runtime mode changes
   useEffect(() => {
     runCodeInSandbox();
-  }, [code.html, code.css, code.js, language]);
+  }, [code.html, code.css, code.js, language, runtimeMode]);
+
+  // Live TypeScript static diagnostics when in TypeScript or React TSX mode
+  const tsCheck = useMemo(() => {
+    if (runtimeMode === 'web') return null;
+    return checkTypeScriptTypes(code.js, runtimeMode, language);
+  }, [code.js, runtimeMode, language]);
+
+  // Debounced async isolated validation for live checklist (runs in null-origin CSP iframe)
+  useEffect(() => {
+    let cancelled = false;
+    const exerciseForCheck: InteractiveExercise = {
+      ...effectiveExercise,
+      runtimeMode,
+    };
+    const timer = window.setTimeout(() => {
+      void validateExerciseCodeAsync(exerciseForCheck, code, language).then((res) => {
+        if (!cancelled) {
+          setLiveChecklist(res);
+        }
+      });
+    }, 240);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [effectiveExercise, runtimeMode, code.html, code.css, code.js, language]);
 
   const currentLives = currentUser.isPro ? 5 : (livesInfo.currentLives ?? currentUser.lives ?? 5);
 
-  // Live non-punitive checklist so students see progress as they type (like Mimo/Codecademy/freeCodeCamp)
-  const liveChecklist = validateExerciseCode(exercise, code, language);
+  const handleSelectDifficultyTier = (nextTier: ExerciseDifficulty) => {
+    if (isExamMode || nextTier === selectedTier) return;
+    setSelectedTier(nextTier);
+    const nextExercise = buildTieredExercise(exercise, nextTier, language);
+    const nextStarter = {
+      html: nextExercise.starterCode.html,
+      css: nextExercise.starterCode.css,
+      js: nextExercise.starterCode.js,
+    };
+    setCode(nextStarter);
+    setValidationResult(null);
+    setConsoleLogs([]);
+    setShowHints(false);
+    setHintIndex(0);
+    setShowSolutionModal(false);
+    if (onCodeChange) {
+      onCodeChange(nextStarter);
+    }
+  };
 
   const applyCodeUpdate = (nextCode: { html: string; css: string; js: string }) => {
     setCode(nextCode);
     if (onCodeChange) {
       onCodeChange(nextCode);
     }
-    const nextCheck = validateExerciseCode(exercise, nextCode, language);
-    if (!nextCheck.allPassed) {
-      if (validationResult?.allPassed) {
-        setValidationResult(nextCheck);
-      }
+    if (validationResult?.allPassed) {
+      setValidationResult(null);
       if (onValidationChange) {
-        onValidationChange(nextCheck);
+        onValidationChange({
+          ...EMPTY_VALIDATION,
+          totalCount: effectiveExercise.rules.length,
+        });
       }
     }
   };
 
-  const handleRunAndValidate = () => {
+  const handleRunAndValidate = async () => {
     if (!currentUser.isPro && currentLives <= 0) {
       setIsLivesModalOpen(true);
       return;
     }
 
+    setIsValidating(true);
     setConsoleLogs([]);
     runCodeInSandbox();
-    const result = validateExerciseCode(exercise, code, language);
-    setValidationResult(result);
-    if (onValidationChange) {
-      onValidationChange(result);
-    }
-    setActiveOutputTab('tests');
 
-    if (onSave) {
-      onSave(code);
-    }
+    try {
+      const exerciseForCheck: InteractiveExercise = {
+        ...effectiveExercise,
+        runtimeMode,
+      };
+      const result = await validateExerciseCodeAsync(exerciseForCheck, code, language);
+      setLiveChecklist(result);
+      setValidationResult(result);
+      if (onValidationChange) {
+        onValidationChange(result);
+      }
+      setActiveOutputTab('tests');
 
-    if (result.allPassed) {
-      if (onSuccess) onSuccess(code);
+      if (onSave) {
+        onSave(code);
+      }
+
+      if (result.allPassed) {
+        if (onSuccess) onSuccess(code);
+      }
+    } finally {
+      setIsValidating(false);
     }
   };
 
@@ -171,11 +282,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     setShowResetModal(true);
   };
 
-  const confirmResetCode = () => {
+  const confirmResetCode = async () => {
     const starter = {
-      html: exercise.starterCode.html,
-      css: exercise.starterCode.css,
-      js: exercise.starterCode.js,
+      html: effectiveExercise.starterCode.html,
+      css: effectiveExercise.starterCode.css,
+      js: effectiveExercise.starterCode.js,
     };
     setCode(starter);
     if (onCodeChange) {
@@ -184,7 +295,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     if (onSave) {
       onSave(starter);
     }
-    const resetCheck = validateExerciseCode(exercise, starter, language);
+    const resetCheck = await validateExerciseCodeAsync(
+      { ...effectiveExercise, runtimeMode },
+      starter,
+      language
+    );
+    setLiveChecklist(resetCheck);
     setValidationResult(null);
     if (onValidationChange) {
       onValidationChange(resetCheck);
@@ -194,10 +310,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleApplySolution = () => {
+    if (isIndependentMode) return;
     const solution = {
-      html: exercise.solutionCode.html,
-      css: exercise.solutionCode.css,
-      js: exercise.solutionCode.js,
+      html: effectiveExercise.solutionCode.html,
+      css: effectiveExercise.solutionCode.css,
+      js: effectiveExercise.solutionCode.js,
     };
     setCode(solution);
     if (onCodeChange) {
@@ -208,7 +325,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enable tab key indentation (2 spaces)
     if (e.key === 'Tab') {
       e.preventDefault();
       const textarea = e.currentTarget;
@@ -219,7 +335,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       const newVal = currentVal.substring(0, start) + '  ' + currentVal.substring(end);
       applyCodeUpdate({ ...code, [activeFileTab]: newVal });
 
-      // Restore cursor position after state updates
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 2;
@@ -228,7 +343,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   };
 
-  // Synchronize scroll between textarea, pre syntax layer, and line numbers
   const handleEditorScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     const { scrollTop, scrollLeft } = e.currentTarget;
     if (preRef.current) {
@@ -240,8 +354,24 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   };
 
+  const jsFileName =
+    runtimeMode === 'react-tsx'
+      ? 'App.tsx'
+      : runtimeMode === 'typescript'
+      ? 'app.ts'
+      : 'app.js';
+
   const currentCodeContent = code[activeFileTab];
-  const langForTab = activeFileTab === 'html' ? 'html' : activeFileTab === 'css' ? 'css' : 'javascript';
+  const langForTab =
+    activeFileTab === 'html'
+      ? 'html'
+      : activeFileTab === 'css'
+      ? 'css'
+      : runtimeMode === 'react-tsx'
+      ? 'tsx'
+      : runtimeMode === 'typescript'
+      ? 'typescript'
+      : 'javascript';
   const highlightedCode = highlightCode(currentCodeContent, langForTab);
 
   const handleCopyCode = async () => {
@@ -271,73 +401,124 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const lineCount = currentCodeContent.split('\n').length;
   const charCount = currentCodeContent.length;
+  const tierMeta = getDifficultyBadgeMeta(selectedTier, language);
 
   return (
     <div className="w-full rounded-2xl border border-slate-800 bg-slate-900/95 shadow-2xl overflow-hidden flex flex-col my-4">
-      
       {/* Row 1: Clean Exercise Title & Action Toolbar */}
       <div className="border-b border-slate-800/90 bg-slate-950 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center rounded-md bg-indigo-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-300 border border-indigo-500/25 shrink-0">
-            {isEn ? 'Code Workshop' : 'Warsztat Kodu'}
-          </span>
+          {isExamMode ? (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-rose-300 border border-rose-500/35 shrink-0">
+              <GraduationCap className="h-3.5 w-3.5" />
+              {isEn ? 'Module Final Exam' : 'Egzamin końcowy modułu'}
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-md bg-indigo-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-300 border border-indigo-500/25 shrink-0">
+              {isEn ? 'Code Workshop' : 'Warsztat Kodu'}
+            </span>
+          )}
+
           <h4 className="text-sm sm:text-base font-bold text-white">
-            <RichInlineText text={exercise.title} />
+            <RichInlineText text={effectiveExercise.title} />
           </h4>
+
           <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-mono text-emerald-300 border border-slate-800 shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            {isEn ? 'File:' : 'Plik:'} {primaryTab === 'html' ? 'index.html' : primaryTab === 'css' ? 'styles.css' : 'app.js'}
+            {isEn ? 'File:' : 'Plik:'}{' '}
+            {primaryTab === 'html' ? 'index.html' : primaryTab === 'css' ? 'styles.css' : jsFileName}
+          </span>
+
+          {runtimeMode !== 'web' && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-mono font-bold border shrink-0 ${
+                runtimeMode === 'react-tsx'
+                  ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                  : 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+              }`}
+            >
+              {runtimeMode === 'react-tsx' ? 'React 19 + TSX' : 'TypeScript'}
+            </span>
+          )}
+
+          <span
+            title={
+              isEn
+                ? 'Isolated null-origin CSP sandbox execution'
+                : 'Izolowane uruchamianie w piaskownicy CSP bez dostępu do sesji aplikacji'
+            }
+            className="hidden md:inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 border border-emerald-500/25 shrink-0"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>{isEn ? 'Isolated Sandbox' : 'Izolowana Piaskownica'}</span>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Hints Button */}
-          {exercise.hints && exercise.hints.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowHints(!showHints)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                showHints
-                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
-                  : 'border-slate-700/80 bg-slate-900 text-amber-300 hover:bg-slate-800'
-              }`}
-            >
-              <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-              <span className="tabular-nums">
-                {isEn ? `Hints (${exercise.hints.length})` : `Podpowiedzi (${exercise.hints.length})`}
+          {/* Independent Exam Mode Badge OR Hints + Solution Buttons */}
+          {isIndependentMode ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 bg-rose-950/30 text-xs font-semibold text-rose-200 whitespace-nowrap shrink-0">
+              <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+              <span>
+                {isExamMode
+                  ? isEn
+                    ? 'Independent Exam — No Hints or Templates'
+                    : 'Egzamin samodzielny — bez podpowiedzi'
+                  : isEn
+                  ? 'Advanced Mode — Independent Solving'
+                  : 'Tryb Zaawansowany — bez gotowców'}
               </span>
-            </button>
+            </span>
+          ) : (
+            <>
+              {effectiveExercise.hints && effectiveExercise.hints.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowHints(!showHints)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    showHints
+                      ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
+                      : 'border-slate-700/80 bg-slate-900 text-amber-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                  <span className="tabular-nums">
+                    {isEn
+                      ? `Hints (${effectiveExercise.hints.length})`
+                      : `Podpowiedzi (${effectiveExercise.hints.length})`}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowSolutionModal(true)}
+                className="px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {isEn ? 'View solution' : 'Podgląd wzorca'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleApplySolution}
+                title={
+                  isEn
+                    ? 'Insert the working reference solution directly into the editor'
+                    : 'Wstaw gotowy, poprawny kod wzorcowy bezpośrednio do edytora'
+                }
+                className="px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {isEn ? 'Insert solution template' : 'Wstaw wzór rozwiązania'}
+              </button>
+            </>
           )}
-
-          {/* Solution Modal Preview Button */}
-          <button
-            type="button"
-            onClick={() => setShowSolutionModal(true)}
-            className="px-3 py-1.5 rounded-lg border border-slate-700/80 bg-slate-900 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
-          >
-            {isEn ? 'View solution' : 'Podgląd wzorca'}
-          </button>
-
-          {/* Direct 1-click Insert Solution for Beginners */}
-          <button
-            type="button"
-            onClick={handleApplySolution}
-            title={
-              isEn
-                ? 'Insert the working reference solution directly into the editor'
-                : 'Wstaw gotowy, poprawny kod wzorcowy bezpośrednio do edytora'
-            }
-            className="px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            {isEn ? 'Insert solution template' : 'Wstaw wzór rozwiązania'}
-          </button>
 
           {/* Reset Button */}
           <button
             type="button"
             onClick={handleReset}
             title={isEn ? 'Reset to starter code' : 'Resetuj do kodu początkowego'}
-            className="p-1.5 rounded-lg border border-slate-700/80 bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
+            className="p-1.5 rounded-lg border border-slate-700/80 bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -345,16 +526,105 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           {/* Run & Validate Action Button */}
           <button
             type="button"
-            onClick={handleRunAndValidate}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-950/60 whitespace-nowrap shrink-0 tabular-nums"
+            disabled={isValidating}
+            onClick={() => {
+              void handleRunAndValidate();
+            }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-md shadow-emerald-950/60 whitespace-nowrap shrink-0 tabular-nums cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 fill-white shrink-0" />
             <span>
-              {isEn ? 'Check code' : 'Sprawdź kod'} ({liveChecklist.passedCount}/{liveChecklist.totalCount})
+              {isValidating
+                ? isEn
+                  ? 'Running...'
+                  : 'Sprawdzanie...'
+                : `${isEn ? 'Check code' : 'Sprawdź kod'} (${liveChecklist.passedCount}/${liveChecklist.totalCount})`}
             </span>
           </button>
         </div>
       </div>
+
+      {/* Row 1.5: Difficulty Tier Switcher & Optional Runtime Mode Switcher */}
+      {(!isExamMode || allowRuntimeSwitch) && (
+        <div className="border-b border-slate-800/80 bg-slate-950/70 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          {!isExamMode ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {isEn ? 'Challenge Level:' : 'Poziom trudności:'}
+              </span>
+              <div
+                role="group"
+                aria-label={isEn ? 'Exercise difficulty level' : 'Poziom trudności ćwiczenia'}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 p-0.5 border border-slate-800"
+              >
+                {(['beginner', 'intermediate', 'advanced'] as ExerciseDifficulty[]).map((tier) => {
+                  const meta = getDifficultyBadgeMeta(tier, language);
+                  const active = selectedTier === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => handleSelectDifficultyTier(tier)}
+                      title={meta.description}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {meta.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden lg:inline text-[11px] text-slate-400">
+                {tierMeta.description}
+              </span>
+            </div>
+          ) : (
+            <div className="text-[11px] text-rose-300 font-semibold">
+              {isEn
+                ? 'Exam grading verifies real code output in an isolated sandbox.'
+                : 'Ocena egzaminacyjna sprawdza rzeczywiste działanie kodu w izolowanej piaskownicy.'}
+            </div>
+          )}
+
+          {allowRuntimeSwitch && (
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {isEn ? 'Runtime:' : 'Środowisko:'}
+              </span>
+              <div className="inline-flex items-center gap-1 rounded-lg bg-slate-900 p-0.5 border border-slate-800">
+                {(
+                  [
+                    { id: 'web', label: 'HTML / CSS / JS' },
+                    { id: 'typescript', label: 'TypeScript' },
+                    { id: 'react-tsx', label: 'React TSX' },
+                  ] as { id: ExerciseRuntimeMode; label: string }[]
+                ).map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => {
+                      setCustomRuntimeMode(mode.id);
+                      if (mode.id === 'typescript' || mode.id === 'react-tsx') {
+                        setActiveFileTab('js');
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                      runtimeMode === mode.id
+                        ? 'bg-sky-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Row 2: Dedicated Task Brief & Live Step-by-Step Checklist */}
       <div className="border-b border-slate-800/90 bg-slate-900/60 px-5 py-4 space-y-3.5">
@@ -364,13 +634,59 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           </span>
           <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {isEn ? 'Task instructions' : 'Polecenie zadania'}
+              {isExamMode
+                ? isEn
+                  ? 'Exam specification'
+                  : 'Specyfikacja egzaminu'
+                : isEn
+                ? 'Task instructions'
+                : 'Polecenie zadania'}
             </p>
             <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed max-w-[78ch]">
-              <RichInlineText text={exercise.task} />
+              <RichInlineText text={effectiveExercise.task} />
             </p>
           </div>
         </div>
+
+        {/* Live TypeScript Static Diagnostics Banner */}
+        {tsCheck && (
+          <div
+            data-testid="ts-diagnostics-banner"
+            className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+              tsCheck.ok
+                ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200'
+                : 'border-rose-500/40 bg-rose-950/25 text-rose-200'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold flex items-center gap-1.5">
+                {tsCheck.ok ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
+                )}
+                <span>
+                  {tsCheck.ok
+                    ? isEn
+                      ? `TypeScript Check Passed (${jsFileName} — 0 type errors)`
+                      : `Kontrola typów TypeScript zaliczona (${jsFileName} — 0 błędów)`
+                    : isEn
+                    ? `TypeScript found ${tsCheck.diagnostics.length} type/syntax issue(s) in ${jsFileName}`
+                    : `TypeScript wykrył błędy typów/składni (${tsCheck.diagnostics.length}) w ${jsFileName}`}
+                </span>
+              </span>
+            </div>
+            {!tsCheck.ok && (
+              <ul className="mt-2 space-y-1 font-mono text-[11px] text-rose-300">
+                {tsCheck.diagnostics.slice(0, 4).map((diag, idx) => (
+                  <li key={`${diag.code}-${diag.line}-${idx}`}>
+                    [{diag.code}] {isEn ? 'Line' : 'Linia'} {diag.line}: {diag.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {/* Live Step-by-Step Checklist Bar */}
         {liveChecklist.results.length > 0 && (
@@ -378,8 +694,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 {isEn
-                  ? 'Live checklist (checks off automatically as you type)'
-                  : 'Lista kontrolna na żywo (zalicza się automatycznie podczas pisania)'}
+                  ? 'Live checklist (verified automatically in isolated sandbox)'
+                  : 'Lista kontrolna na żywo (weryfikowana w izolowanej piaskownicy)'}
               </span>
               <span className="text-xs font-mono font-semibold text-emerald-400 tabular-nums">
                 {isEn
@@ -415,14 +731,14 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* Hints Banner */}
-      {showHints && exercise.hints && (
+      {!isIndependentMode && showHints && effectiveExercise.hints && effectiveExercise.hints.length > 0 && (
         <div className="border-b border-amber-500/20 bg-amber-950/20 p-4">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
               <Lightbulb className="h-4 w-4" />
               {isEn
-                ? `Hint ${hintIndex + 1} of ${exercise.hints.length}`
-                : `Podpowiedź ${hintIndex + 1} z ${exercise.hints.length}`}
+                ? `Hint ${hintIndex + 1} of ${effectiveExercise.hints.length}`
+                : `Podpowiedź ${hintIndex + 1} z ${effectiveExercise.hints.length}`}
             </span>
             <div className="flex gap-2">
               <button
@@ -435,8 +751,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
               <button
                 type="button"
-                disabled={hintIndex >= exercise.hints.length - 1}
-                onClick={() => setHintIndex((i) => Math.min(exercise.hints.length - 1, i + 1))}
+                disabled={hintIndex >= effectiveExercise.hints.length - 1}
+                onClick={() => setHintIndex((i) => Math.min(effectiveExercise.hints.length - 1, i + 1))}
                 className="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-slate-300 disabled:opacity-40"
               >
                 {isEn ? 'Next' : 'Następna'}
@@ -444,109 +760,123 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             </div>
           </div>
           <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-            <RichInlineText text={exercise.hints[hintIndex]} />
+            <RichInlineText text={effectiveExercise.hints[Math.min(hintIndex, effectiveExercise.hints.length - 1)]} />
           </p>
         </div>
       )}
 
       {/* Editor & Output Split Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-800 min-h-[420px]">
-        
         {/* LEFT COLUMN: Code Tabs & Interactive Syntax-Colored Editor */}
         <div className="fsda-keep-dark flex flex-col bg-slate-950">
-          
           {/* File Tabs & Highlight Toggle */}
-          <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3">
-            <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/70 px-3 min-w-0">
+            <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setActiveFileTab('html')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'html'
                     ? 'border-orange-500 text-orange-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Code className="h-3.5 w-3.5 text-orange-400" />
+                <Code className="h-3.5 w-3.5 text-orange-400 shrink-0" />
                 <span>index.html</span>
                 {primaryTab === 'html' && (
                   <span className="text-[10px] font-bold text-emerald-400">
-                    {isEn ? '(Edit here)' : '(Edytuj tutaj)'}
+                    {isEn ? '(Edit)' : '(Edytuj)'}
                   </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveFileTab('css')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'css'
                     ? 'border-cyan-500 text-cyan-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                <Layers className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                 <span>styles.css</span>
                 {primaryTab === 'css' && (
                   <span className="text-[10px] font-bold text-emerald-400">
-                    {isEn ? '(Edit here)' : '(Edytuj tutaj)'}
+                    {isEn ? '(Edit)' : '(Edytuj)'}
                   </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveFileTab('js')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors shrink-0 ${
+                className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'js'
-                    ? 'border-yellow-500 text-yellow-400 bg-slate-950'
+                    ? runtimeMode === 'react-tsx'
+                      ? 'border-sky-500 text-sky-400 bg-slate-950'
+                      : runtimeMode === 'typescript'
+                      ? 'border-blue-500 text-blue-400 bg-slate-950'
+                      : 'border-yellow-500 text-yellow-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <TerminalIcon className="h-3.5 w-3.5 text-yellow-400" />
-                <span>app.js</span>
+                <TerminalIcon
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    runtimeMode === 'react-tsx'
+                      ? 'text-sky-400'
+                      : runtimeMode === 'typescript'
+                      ? 'text-blue-400'
+                      : 'text-yellow-400'
+                  }`}
+                />
+                <span>{jsFileName}</span>
                 {primaryTab === 'js' && (
                   <span className="text-[10px] font-bold text-emerald-400">
-                    {isEn ? '(Edit here)' : '(Edytuj tutaj)'}
+                    {isEn ? '(Edit)' : '(Edytuj)'}
                   </span>
                 )}
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Syntax Highlighting Active Pill */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setSyntaxHighlightingEnabled(!syntaxHighlightingEnabled)}
+                aria-label={isEn ? 'Toggle editor syntax highlighting' : 'Włącz lub wyłącz kolorowanie składni'}
                 title={isEn ? 'Toggle editor syntax highlighting' : 'Włącz/wyłącz kolorowanie składni w edytorze'}
-                className={`hidden sm:flex items-center gap-1 text-[11px] px-2 py-1 rounded transition-colors border ${
+                className={`hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
                   syntaxHighlightingEnabled
                     ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
                     : 'bg-slate-800 text-slate-400 border-slate-700'
                 }`}
               >
-                <Palette className="h-3 w-3 text-indigo-400" />
+                <Palette className="h-3 w-3 text-indigo-400 shrink-0" />
                 <span>
                   {syntaxHighlightingEnabled
-                    ? isEn ? 'Colors on' : 'Kolory włączone'
-                    : isEn ? 'Plain mode' : 'Tryb zwykły'}
+                    ? isEn
+                      ? 'Colors'
+                      : 'Kolory'
+                    : isEn
+                    ? 'Plain'
+                    : 'Zwykły'}
                 </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyCode}
+                aria-label={isEn ? 'Copy code to clipboard' : 'Kopiuj kod do schowka'}
                 title={isEn ? 'Copy code to clipboard' : 'Kopiuj kod do schowka'}
-                className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                <span>{copied ? (isEn ? 'Copied' : 'Skopiowano') : (isEn ? 'Copy' : 'Kopiuj')}</span>
+                {copied ? <Check className="h-3 w-3 text-emerald-400 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
+                <span>{copied ? (isEn ? 'Copied' : 'Skopiowano') : isEn ? 'Copy' : 'Kopiuj'}</span>
               </button>
             </div>
           </div>
 
           {/* Interactive Workspace: Line Numbers + Overlay Syntax Highlighting */}
           <div className="relative flex-1 flex bg-slate-950 overflow-hidden min-h-[340px]">
-            {/* Synchronized Line Numbers */}
-            <div 
+            <div
               ref={lineNumbersRef}
               className="select-none py-3 px-2 text-right text-slate-600 bg-slate-950 border-r border-slate-800/80 w-11 font-mono text-[11px] leading-relaxed shrink-0 overflow-hidden"
             >
@@ -557,25 +887,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               ))}
             </div>
 
-            {/* Overlaid Code Editing Area */}
             <div className="relative flex-1 h-full min-w-0 overflow-hidden">
-              {/* Syntax Highlighting Background Layer */}
               {syntaxHighlightingEnabled && (
                 <pre
                   ref={preRef}
                   aria-hidden="true"
                   className="code-editor-font pointer-events-none absolute inset-0 z-0 m-0 p-3 overflow-hidden whitespace-pre border-0 bg-transparent text-slate-200 select-none"
                 >
-                  <code 
+                  <code
                     className={`language-${langForTab}`}
-                    dangerouslySetInnerHTML={{ 
-                      __html: highlightedCode + (currentCodeContent.endsWith('\n') ? ' ' : '') 
-                    }} 
+                    dangerouslySetInnerHTML={{
+                      __html: highlightedCode + (currentCodeContent.endsWith('\n') ? ' ' : ''),
+                    }}
                   />
                 </pre>
               )}
 
-              {/* Foreground Interactive Textarea */}
               <textarea
                 ref={textareaRef}
                 value={currentCodeContent}
@@ -586,11 +913,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 autoCapitalize="off"
                 autoComplete="off"
                 className={`code-editor-font code-editor-textarea relative z-10 w-full h-full resize-none bg-transparent p-3 whitespace-pre focus:outline-none overflow-auto border-0 ${
-                  syntaxHighlightingEnabled 
-                    ? 'text-transparent' 
-                    : 'text-slate-200'
+                  syntaxHighlightingEnabled ? 'text-transparent' : 'text-slate-200'
                 }`}
-                placeholder={isEn ? `Write code for ${activeFileTab.toUpperCase()}...` : `Wpisz kod dla ${activeFileTab.toUpperCase()}...`}
+                placeholder={
+                  isEn
+                    ? `Write code for ${activeFileTab === 'js' ? jsFileName : activeFileTab.toUpperCase()}...`
+                    : `Wpisz kod dla ${activeFileTab === 'js' ? jsFileName : activeFileTab.toUpperCase()}...`
+                }
               />
             </div>
           </div>
@@ -606,21 +935,24 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               <span>UTF-8</span>
             </div>
             <div className="flex items-center gap-3">
-              <span>Ln {lineCount}, Col {charCount}</span>
-              <span className="hidden sm:inline text-emerald-400">● {isEn ? 'Ready' : 'Gotowy'}</span>
+              <span>
+                Ln {lineCount}, Col {charCount}
+              </span>
+              <span className="hidden sm:inline text-emerald-400">
+                ● {isEn ? 'CSP Sandbox Ready' : 'Piaskownica CSP gotowa'}
+              </span>
             </div>
           </div>
         </div>
 
         {/* RIGHT COLUMN: Output (Preview / Tests / Colorized Console) */}
         <div className="flex flex-col bg-slate-950/60">
-          {/* Output Mode Switcher */}
           <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3">
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setActiveOutputTab('preview')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   activeOutputTab === 'preview'
                     ? 'border-indigo-500 text-indigo-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -632,7 +964,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveOutputTab('tests')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   activeOutputTab === 'tests'
                     ? 'border-indigo-500 text-indigo-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -641,9 +973,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                 <span>{isEn ? 'Task Tests' : 'Testy zadania'}</span>
                 {validationResult && (
-                  <span className={`text-[10px] px-1.5 rounded-full font-bold ml-1 ${
-                    validationResult.allPassed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-                  }`}>
+                  <span
+                    className={`text-[10px] px-1.5 rounded-full font-bold ml-1 ${
+                      validationResult.allPassed
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-rose-500/20 text-rose-300'
+                    }`}
+                  >
                     {validationResult.passedCount}/{validationResult.totalCount}
                   </span>
                 )}
@@ -651,7 +987,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveOutputTab('console')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   activeOutputTab === 'console'
                     ? 'border-indigo-500 text-indigo-400 bg-slate-950'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -668,14 +1004,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             </div>
           </div>
 
-          {/* Output Content Area */}
           <div className="flex-1 relative overflow-auto">
-            {/* PREVIEW TAB */}
+            {/* PREVIEW TAB — strict null-origin sandbox="allow-scripts" only */}
             <div className={`h-full w-full ${activeOutputTab === 'preview' ? 'block' : 'hidden'}`}>
               <iframe
                 ref={iframeRef}
                 title={isEn ? 'Code Sandbox' : 'Piaskownica Kodu'}
-                sandbox="allow-scripts allow-modals"
+                sandbox="allow-scripts"
                 className="w-full h-full min-h-[360px] bg-white border-0"
               />
             </div>
@@ -685,11 +1020,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               <div className="p-4 space-y-3">
                 {validationResult ? (
                   <>
-                    <div className={`p-3.5 rounded-xl border flex items-center justify-between ${
-                      validationResult.allPassed 
-                        ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' 
-                        : 'bg-rose-950/30 border-rose-500/40 text-rose-200'
-                    }`}>
+                    <div
+                      className={`p-3.5 rounded-xl border flex items-center justify-between ${
+                        validationResult.allPassed
+                          ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                          : 'bg-rose-950/30 border-rose-500/40 text-rose-200'
+                      }`}
+                    >
                       <div className="flex items-center gap-2.5">
                         {validationResult.allPassed ? (
                           <CheckCircle2 className="h-5 w-5 text-emerald-400" />
@@ -698,17 +1035,19 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                         )}
                         <div>
                           <p className="text-xs font-bold">
-                            {validationResult.allPassed 
-                              ? isEn ? 'All checks passed! Great work!' : 'Wszystkie testy zaliczone! Doskonała robota!'
+                            {validationResult.allPassed
+                              ? isEn
+                                ? 'All checks passed! Great work!'
+                                : 'Wszystkie testy zaliczone! Doskonała robota!'
                               : isEn
                               ? `Passed ${validationResult.passedCount} of ${validationResult.totalCount} checks`
                               : `Zaliczono ${validationResult.passedCount} z ${validationResult.totalCount} testów`}
                           </p>
                           <p className="text-[11px] opacity-80 mt-0.5">
-                            {validationResult.allPassed 
+                            {validationResult.allPassed
                               ? isEn
-                                ? 'You can move on to the summary or the next step of this lesson.'
-                                : 'Możesz przejść do podsumowania lub kolejnego etapu lekcji.'
+                                ? 'Your solution passed isolated runtime and static checks.'
+                                : 'Twoje rozwiązanie przeszło wszystkie testy uruchomieniowe i statyczne.'
                               : isEn
                               ? 'Inspect the failing rules below and adjust your code.'
                               : 'Przejrzyj poniższe błędy i wprowadź wymagane poprawki w kodzie.'}
@@ -755,14 +1094,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                       {isEn ? 'Tests have not been run yet' : 'Testy nie zostały jeszcze uruchomione'}
                     </p>
                     <p className="text-[11px] text-slate-500 mt-1">
-                      {isEn ? 'Click the green "Check code" button above the editor.' : 'Kliknij zielony przycisk "Sprawdź kod" u góry edytora.'}
+                      {isEn
+                        ? 'Click the green "Check code" button above the editor.'
+                        : 'Kliknij zielony przycisk "Sprawdź kod" u góry edytora.'}
                     </p>
                   </div>
                 )}
               </div>
             )}
 
-            {/* CONSOLE TAB (Enhanced with Colored Token Elements) */}
+            {/* CONSOLE TAB */}
             {activeOutputTab === 'console' && (
               <div className="p-3 font-mono text-xs">
                 {consoleLogs.length === 0 ? (
@@ -770,7 +1111,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                     <TerminalIcon className="h-6 w-6 text-slate-700 mx-auto mb-2" />
                     <p className="text-xs">{isEn ? 'No console output yet.' : 'Brak wpisów w konsoli.'}</p>
                     <p className="text-[10px] text-slate-600 mt-0.5">
-                      {isEn ? 'Call console.log() inside app.js to see logs here.' : 'Wywołaj console.log() w pliku app.js aby zobaczyć logi.'}
+                      {isEn
+                        ? `Call console.log() inside ${jsFileName} to see logs here.`
+                        : `Wywołaj console.log() w pliku ${jsFileName}, aby zobaczyć logi.`}
                     </p>
                   </div>
                 ) : (
@@ -778,7 +1121,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                     {consoleLogs.map((log, index) => {
                       const isError = log.type === 'error';
                       const isWarn = log.type === 'warn';
-                      
+
                       return (
                         <div
                           key={index}
@@ -790,20 +1133,24 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                               : 'bg-slate-900/90 text-slate-200 border border-slate-800'
                           }`}
                         >
-                          <span className="text-slate-500 text-[10px] select-none pt-0.5 shrink-0">{log.time}</span>
-                          <span className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded shrink-0 ${
-                            isError 
-                              ? 'bg-rose-500/20 text-rose-400' 
-                              : isWarn 
-                              ? 'bg-amber-500/20 text-amber-400' 
-                              : 'bg-emerald-500/20 text-emerald-400'
-                          }`}>
+                          <span className="text-slate-500 text-[10px] select-none pt-0.5 shrink-0">
+                            {log.time}
+                          </span>
+                          <span
+                            className={`text-[10px] uppercase font-bold px-1.5 py-0.2 rounded shrink-0 ${
+                              isError
+                                ? 'bg-rose-500/20 text-rose-400'
+                                : isWarn
+                                ? 'bg-amber-500/20 text-amber-400'
+                                : 'bg-emerald-500/20 text-emerald-400'
+                            }`}
+                          >
                             {log.type}
                           </span>
-                          <span 
+                          <span
                             className="flex-1 break-all"
                             dangerouslySetInnerHTML={{
-                              __html: highlightCode(log.text, 'javascript')
+                              __html: highlightCode(log.text, 'javascript'),
                             }}
                           />
                         </div>
@@ -817,8 +1164,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       </div>
 
-      {/* Solution / Requirements Guidance Modal */}
-      {showSolutionModal && (
+      {/* Solution / Requirements Guidance Modal (Hidden in Independent/Exam Mode) */}
+      {!isIndependentMode && showSolutionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 text-emerald-400">
@@ -832,20 +1179,24 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 ? 'Below you can review the working reference code and step hints. Type any missing lines yourself or click "Insert into editor":'
                 : 'Poniżej znajdziesz gotowy kod wzorcowy oraz listę kroków. Możesz przepisać brakującą linijkę samodzielnie albo kliknąć „Wstaw wzorzec do edytora”:'}
             </p>
-            <CodeBlock 
-              code={exercise.solutionCode[activeFileTab] || exercise.solutionCode.html}
+            <CodeBlock
+              code={effectiveExercise.solutionCode[activeFileTab] || effectiveExercise.solutionCode.html}
               language={langForTab}
-              title={isEn ? `Solution snippet for tab: ${activeFileTab.toUpperCase()}` : `Wzór kodu dla zakładki: ${activeFileTab.toUpperCase()}`}
+              title={
+                isEn
+                  ? `Solution snippet for tab: ${activeFileTab === 'js' ? jsFileName : activeFileTab.toUpperCase()}`
+                  : `Wzór kodu dla zakładki: ${activeFileTab === 'js' ? jsFileName : activeFileTab.toUpperCase()}`
+              }
               badge={isEn ? 'Reference solution' : 'Wzór rozwiązania'}
               badgeColor="emerald"
             />
-            {exercise.hints && exercise.hints.length > 0 && (
+            {effectiveExercise.hints && effectiveExercise.hints.length > 0 && (
               <div className="rounded-xl border border-amber-500/20 bg-amber-950/20 p-4 space-y-1.5">
                 <p className="text-xs font-bold text-amber-300">
                   {isEn ? 'Step-by-step guidance:' : 'Wskazówki krok po kroku:'}
                 </p>
                 <ol className="list-decimal list-inside space-y-1 text-xs text-amber-100/90">
-                  {exercise.hints.map((h, i) => (
+                  {effectiveExercise.hints.map((h, i) => (
                     <li key={i}>
                       <RichInlineText text={h} />
                     </li>
@@ -857,14 +1208,14 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSolutionModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
               >
                 {isEn ? 'Back to editor' : 'Wróć do pisania'}
               </button>
               <button
                 type="button"
                 onClick={handleApplySolution}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-900/40"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-900/40 cursor-pointer"
               >
                 {isEn ? 'Insert into editor' : 'Wstaw wzorzec do edytora'}
               </button>
@@ -885,21 +1236,23 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               {isEn
-                ? 'All unsaved edits across the HTML, CSS, and JS tabs for this exercise will be replaced with the starter template.'
-                : 'Wszystkie niezapisane zmiany w zakładkach HTML, CSS oraz JS dla tego ćwiczenia zostaną zastąpione kodem startowym.'}
+                ? 'All unsaved edits across the HTML, CSS, and script tabs for this exercise will be replaced with the starter template.'
+                : 'Wszystkie niezapisane zmiany w zakładkach HTML, CSS oraz skryptu dla tego ćwiczenia zostaną zastąpione kodem startowym.'}
             </p>
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowResetModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
               >
                 {isEn ? 'Cancel' : 'Anuluj'}
               </button>
               <button
                 type="button"
-                onClick={confirmResetCode}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                onClick={() => {
+                  void confirmResetCode();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
               >
                 {isEn ? 'Reset code' : 'Zresetuj kod'}
               </button>

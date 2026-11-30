@@ -601,10 +601,21 @@ const CURATED_BEGINNER_AIDS: Record<
 export function detectPrimaryExerciseTab(
   exercise: Lesson['interactiveExercise']
 ): 'html' | 'css' | 'js' {
-  if (!exercise || !exercise.rules || exercise.rules.length === 0) {
+  if (!exercise) {
     return 'html';
   }
-  const hasJsRule = exercise.rules.some((r) => r.ruleType.startsWith('js_'));
+  if (exercise.runtimeMode === 'react-tsx' || exercise.runtimeMode === 'typescript') {
+    return 'js';
+  }
+  if (!exercise.rules || exercise.rules.length === 0) {
+    return 'html';
+  }
+  const hasJsRule = exercise.rules.some(
+    (r) =>
+      r.ruleType.startsWith('js_') ||
+      r.ruleType.startsWith('ts_') ||
+      r.ruleType.startsWith('react_')
+  );
   const hasCssRule = exercise.rules.some((r) => r.ruleType.startsWith('css_'));
   const hasHtmlRule = exercise.rules.some((r) => r.ruleType.startsWith('html_'));
 

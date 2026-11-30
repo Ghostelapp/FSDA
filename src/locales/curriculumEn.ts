@@ -2,6 +2,18 @@ import { Announcement, Badge, ExerciseRule, Lesson, Module, Project } from '../t
 import { AppLanguage, formatAnnouncementCategory, formatCategoryLabel, formatDifficultyLabel } from '../utils/i18n';
 import type { GlossaryItem } from '../utils/lessonReadability';
 import { LESSON_DETAILS_EN } from './lessonDetailsEn';
+import { LESSON_DETAILS_EN_PART1 } from './lessonDetailsEnPart1';
+import { LESSON_DETAILS_EN_PART2 } from './lessonDetailsEnPart2';
+import { LESSON_DETAILS_EN_PART3 } from './lessonDetailsEnPart3';
+import { LESSON_DETAILS_EN_PART4 } from './lessonDetailsEnPart4';
+
+const ALL_LESSON_DETAILS_EN = {
+  ...LESSON_DETAILS_EN,
+  ...LESSON_DETAILS_EN_PART1,
+  ...LESSON_DETAILS_EN_PART2,
+  ...LESSON_DETAILS_EN_PART3,
+  ...LESSON_DETAILS_EN_PART4,
+};
 
 export interface LocalizedModuleFields {
   title: string;
@@ -1499,6 +1511,10 @@ function translateRuleDescriptionEn(rule: ExerciseRule): string {
       return `Console output prints "${rule.target}" at runtime`;
     case 'js_runtime_assert':
       return `Runtime behavior check passes (${rule.id})`;
+    case 'ts_typecheck_pass':
+      return 'TypeScript static type-checking passes with zero errors';
+    case 'react_render_assert':
+      return `React component renders and behaves as expected (${rule.id})`;
     default:
       return rule.description;
   }
@@ -1508,7 +1524,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
   if (language === 'pl') return lesson;
   const lessonMeta = LESSONS_META_EN[lesson.id];
   const modMeta = MODULES_EN[lesson.moduleId];
-  const details = LESSON_DETAILS_EN[lesson.id];
+  const details = ALL_LESSON_DETAILS_EN[lesson.id];
   const localizedTitle = lessonMeta?.title || lesson.title;
 
   return {

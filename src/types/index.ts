@@ -135,10 +135,13 @@ export interface TestRule {
   check: (html: string, css: string, js: string) => boolean;
 }
 
+export type ExerciseDifficulty = 'beginner' | 'intermediate' | 'advanced';
+export type ExerciseRuntimeMode = 'web' | 'typescript' | 'react-tsx';
+
 export interface ExerciseRule {
   id: string;
   description: string;
-  // Serialized rule check type for static & sandboxed runtime execution
+  // Serialized rule check type for static & isolated runtime execution
   ruleType:
     | 'html_contains'
     | 'html_tag_exists'
@@ -146,7 +149,9 @@ export interface ExerciseRule {
     | 'css_contains'
     | 'js_contains'
     | 'js_runtime_assert'
-    | 'js_console_output';
+    | 'js_console_output'
+    | 'ts_typecheck_pass'
+    | 'react_render_assert';
   target: string;
   param?: string;
 }
@@ -156,6 +161,9 @@ export interface InteractiveExercise {
   title: string;
   instructions: string;
   task: string;
+  difficulty?: ExerciseDifficulty;
+  runtimeMode?: ExerciseRuntimeMode;
+  examMode?: boolean;
   starterCode: {
     html: string;
     css: string;
