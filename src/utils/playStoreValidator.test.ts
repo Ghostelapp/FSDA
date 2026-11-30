@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+import { EXPO_FMT_PLUGIN_JS } from './playStoreDownload';
 import {
   validateAppleAssociation,
   validateAppStoreListing,
@@ -278,5 +280,71 @@ test('GitHub Actions workflows avoid invalid secrets in step if-conditions and A
     'strings.xml must define asset_statements pointing to https://fsda.tech'
   );
 });
+
+test('withFmtConstevalFix patches Expo 54 Podfile after react_native_post_install, handles indented fmt base.h defines, and stays synced with playStoreDownload.ts', () => {
+  const pluginPath = path.resolve('expo-mobile-app/plugins/withFmtConstevalFix.js');
+  const pluginSource = fs.readFileSync(pluginPath, 'utf-8');
+
+  assert.equal(
+    EXPO_FMT_PLUGIN_JS,
+    pluginSource,
+    'EXPO_FMT_PLUGIN_JS in src/utils/playStoreDownload.ts must match expo-mobile-app/plugins/withFmtConstevalFix.js byte-for-byte'
+  );
+
+  const require = createRequire(import.meta.url);
+  const plugin = require(pluginPath);
+  assert.equal(typeof plugin, 'function', 'Expo config plugin default export must be a function');
+  assert.equal(typeof plugin.injectPostInstallPatch, 'function');
+
+  const sampleExpo54Podfile = `target 'FullStackAcademy' do
+  use_expo_modules!
+  use_react_native!(
+    :path => config[:reactNativePath],
+    :hermes_enabled => true,
+  )
+
+  post_install do |installer|
+    react_native_post_install(
+      installer,
+      config[:reactNativePath],
+      :mac_catalyst_enabled => false,
+      :ccache_enabled => ccache_enabled?(podfile_properties),
+    )
+  end
+end
+`;
+
+  const patched = plugin.injectPostInstallPatch(sampleExpo54Podfile);
+
+  const rnCallEnd = patched.indexOf(':ccache_enabled => ccache_enabled?(podfile_properties),');
+  const markerPos = patched.indexOf(plugin.PATCH_MARKER);
+  assert.ok(rnCallEnd > 0, 'Sample react_native_post_install must remain intact');
+  assert.ok(
+    markerPos > rnCallEnd,
+    'withFmtConstevalFix must inject AFTER react_native_post_install(...) so settings are not overwritten'
+  );
+
+  assert.equal(plugin.injectPostInstallPatch(patched), patched);
+
+  assert.ok(patched.includes("if target.name == 'fmt'"));
+  assert.ok(patched.includes("build_config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'"));
+  assert.ok(patched.includes("Dir.glob(File.join(sandbox_root, '**', 'fmt', '{base,core}.h'))"));
+
+  const regexMatch = patched.match(/src\.gsub\(\/([^/]+)\//);
+  assert.ok(regexMatch, 'Generated Podfile must contain src.gsub regex for FMT_USE_CONSTEVAL');
+  const jsMirrorRegex = new RegExp(regexMatch[1], 'g');
+
+  const fmt11BaseH = `#elif defined(__cpp_consteval)
+#  define FMT_USE_CONSTEVAL 1
+#elif defined(OTHER)
+# define FMT_USE_CONSTEVAL 1
+#else
+#define FMT_USE_CONSTEVAL 1
+#endif`;
+  const patchedHeader = fmt11BaseH.replace(jsMirrorRegex, '#  define FMT_USE_CONSTEVAL 0');
+  assert.ok(!patchedHeader.includes('FMT_USE_CONSTEVAL 1'), 'All FMT_USE_CONSTEVAL 1 variants must be rewritten to 0');
+  assert.equal((patchedHeader.match(/FMT_USE_CONSTEVAL 0/g) || []).length, 3);
+});
+
 
 
