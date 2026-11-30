@@ -12,6 +12,14 @@
             "comment": "Otwiera lekcje i Interaktywna Mape Kursu bezposrednio w aplikacji iOS"
           },
           {
+            "/": "/poradniki",
+            "comment": "Otwiera katalog Poradnikow Eksperckich w aplikacji iOS"
+          },
+          {
+            "/": "/poradniki/*",
+            "comment": "Otwiera artykuly inzynierskie bezposrednio w aplikacji iOS"
+          },
+          {
             "/": "/app/*",
             "comment": "Otwiera panel nauki i dashboard bezposrednio w aplikacji iOS"
           },

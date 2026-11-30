@@ -158,13 +158,13 @@ npm install
 npx eas-cli login
 
 # 3a. Opcjonalnie — build na Symulator iOS (bez płatnego Apple Developer):
-npx eas-cli build -p ios --profile simulator
+npm run build:ios-sim
 
-# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect:
-npx eas-cli build -p ios --profile production
+# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.1 build 11):
+npm run build:ios
 
-# 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect:
-npx eas-cli submit -p ios --profile production`;
+# 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect (TestFlight):
+npm run submit:ios`;
 
 const IOS_AASA_CONFIG: AppleAppSiteAssociation = {
   applinks: {
@@ -174,6 +174,8 @@ const IOS_AASA_CONFIG: AppleAppSiteAssociation = {
         appIDs: ['YOUR_APPLE_TEAM_ID.com.fullstackacademy.app'],
         components: [
           { '/': '/baza-wiedzy/*' },
+          { '/': '/poradniki' },
+          { '/': '/poradniki/*' },
           { '/': '/app/*' },
           { '/': '/o-nas' },
           { '/': '/kontakt' },
@@ -186,21 +188,33 @@ const IOS_AASA_CONFIG: AppleAppSiteAssociation = {
   },
 };
 
+const IOS_RELEASE_NOTES_PL = `Wersja 3.2.1 (Build 11):
+• Nowa sekcja 13 autorskich Poradników Eksperckich z przykładami produkcyjnego kodu.
+• Pełna obsługa Apple Universal Links (/poradniki/*, /baza-wiedzy/*, /app/*) oraz ulepszone Safe Area dla iPhone'a (Dynamic Island) i iPada.
+• Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.
+• Poprawki stabilności WKWebView, płynniejsze przewijanie i ulepszony tryb jasny/ciemny.`;
+
+const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated features (XP progress, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Account Management & Deletion), sign in with the test email/password account or register a new test account via Email & Password.`;
+
 const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
-  version: '3.0.0',
-  buildNumber: '4',
+  version: '3.2.1',
+  buildNumber: '11',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
   title: STORE_TITLE,
   subtitle: 'Nauka Kodu, React, SQL i Git',
   promotionalText:
-    'Nowość v3.0: Interaktywna Mapa Kursu (15 stref, 96 lekcji) z animowanymi przejściami, edytorem kodu na żywo, terminalem Bash/Git oraz Studio SQL.',
+    'Nowość v3.2.1: 13 Poradników Eksperckich, 96 interaktywnych lekcji w 15 strefach, natywne Universal Links, tryb ciemny/jasny oraz samodzielne zarządzanie kontem.',
   keywords:
     'programowanie,javascript,react,html,css,sql,git,nodejs,typescript,fullstack,kurs it,nauka kodu',
   description: STORE_FULL_DESC,
+  releaseNotes: {
+    'pl-PL': IOS_RELEASE_NOTES_PL,
+  },
+  appReviewNotes: IOS_APP_REVIEW_NOTES,
   category: 'Education',
   ageRating: '4+',
   usesNonExemptEncryption: false,
@@ -219,6 +233,12 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
       '/app-store/iphone-67-1-landing.png',
       '/app-store/iphone-67-2-map.png',
       '/app-store/iphone-67-3-lesson.png',
+      '/app-store/iphone-67-4-guides.png',
+    ],
+    ipad13Screenshots: [
+      '/app-store/ipad-13-1-landing.png',
+      '/app-store/ipad-13-2-guides.png',
+      '/app-store/ipad-13-3-lesson.png',
     ],
   },
 };
@@ -248,12 +268,12 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
       {
         id: 'expo-eas',
         title: isEn
-          ? 'Expo SDK 52 Project + EAS Build (buildType: "apk" & "app-bundle")'
-          : 'Projekt Expo SDK 52 + EAS Build (buildType: "apk" & "app-bundle")',
+          ? 'Expo SDK 54 Project + EAS Build (Android APK/AAB & iOS IPA)'
+          : 'Projekt Expo SDK 54 + EAS Build (Android APK/AAB & iOS IPA)',
         passed: true,
         details: isEn
-          ? 'Configured expo-mobile-app (app.json, eas.json, App.tsx with Back gesture & Offline handling) for Expo EAS cloud.'
-          : 'Skonfigurowano expo-mobile-app (app.json, eas.json, App.tsx z obsługą gestu Wstecz i Offline) pod chmurę Expo EAS.',
+          ? 'Configured expo-mobile-app v3.2.1 (build 11) with SafeAreaProvider, Universal Links, WKWebView tuning, and Offline fallback.'
+          : 'Skonfigurowano expo-mobile-app v3.2.1 (build 11) z SafeAreaProvider, Universal Links, optymalizacją WKWebView i ekranem Offline.',
       },
       {
         id: 'twa-manifest',
@@ -491,8 +511,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">
                       {isEn
-                        ? 'Compile .APK without Android Studio or Java JDK (Expo SDK 52 + EAS)'
-                        : 'Kompilacja .APK bez Android Studio i bez Java JDK (Expo SDK 52 + EAS)'}
+                        ? 'Compile .APK without Android Studio or Java JDK (Expo SDK 54 + EAS)'
+                        : 'Kompilacja .APK bez Android Studio i bez Java JDK (Expo SDK 54 + EAS)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -653,8 +673,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
                       {isEn
-                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.0.0 (Build 4)'
-                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.0.0 (Build 4)'}
+                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.1 (Build 11)'
+                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.1 (Build 11)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -664,11 +684,11 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                     <p className="text-xs text-slate-300 leading-relaxed">
                       {isEn ? (
                         <>
-                          Preconfigured <strong>Expo iOS WKWebView</strong> project with <strong>Privacy Manifest (CA92.1)</strong>, <code>associatedDomains</code> (<code>applinks:fsda.tech</code>), Xcode 26 Podfile fix, opaque <strong>1024×1024 RGB icon</strong>, and 3 native <strong>1290×2796 (iPhone 6.7")</strong> screenshots.
+                          Preconfigured <strong>Expo SDK 54 iOS WKWebView</strong> project with <strong>Privacy Manifest (CA92.1)</strong>, <code>associatedDomains</code> (<code>/poradniki/*</code>, <code>/baza-wiedzy/*</code>), Xcode 26 Podfile fix, in-app <strong>Account Deletion (Guideline 5.1.1(v))</strong>, opaque <strong>1024×1024 RGB icon</strong>, 4× <strong>iPhone 6.7&quot;</strong> &amp; 3× <strong>iPad 13&quot;</strong> screenshots.
                         </>
                       ) : (
                         <>
-                          Skonfigurowany projekt <strong>Expo iOS WKWebView</strong> z wymaganym przez Apple <strong>Privacy Manifest (CA92.1)</strong>, Universal Links (<code>applinks:fsda.tech</code>), poprawką Xcode Podfile, nieprzezroczystą ikoną <strong>1024×1024 RGB</strong> oraz 3 zrzutami <strong>1290×2796 (iPhone 6.7&quot;)</strong>.
+                          Skonfigurowany projekt <strong>Expo SDK 54 iOS WKWebView</strong> z <strong>Privacy Manifest (CA92.1)</strong>, Universal Links (<code>/poradniki/*</code>, <code>/baza-wiedzy/*</code>), poprawką Xcode 26 Podfile, usuwaniem konta w aplikacji (<strong>Guideline 5.1.1(v)</strong>), ikoną <strong>1024×1024 RGB</strong> oraz zrzutami <strong>iPhone 6.7&quot; (4×)</strong> i <strong>iPad 13&quot; (3×)</strong>.
                         </>
                       )}
                     </p>
@@ -836,16 +856,51 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+              {/* Release Notes (What's New v3.2.1) & App Review Notes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-emerald-400">
+                      {isEn ? "What's New in v3.2.1 (Build 11)" : 'Co nowego w wersji 3.2.1 (Build 11)'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(IOS_RELEASE_NOTES_PL, 'ios_release_notes')}
+                      className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold"
+                    >
+                      {copiedCode === 'ios_release_notes' ? (isEn ? 'Copied!' : 'Skopiowano!') : isEn ? 'Copy' : 'Kopiuj'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300 whitespace-pre-line leading-relaxed">{IOS_RELEASE_NOTES_PL}</p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-amber-400">
+                      {isEn ? 'App Review Notes (Guideline 5.1.1(v))' : 'Notatka dla Recenzenta Apple (App Review)'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(IOS_APP_REVIEW_NOTES, 'ios_review_notes')}
+                      className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold"
+                    >
+                      {copiedCode === 'ios_review_notes' ? (isEn ? 'Copied!' : 'Skopiowano!') : isEn ? 'Copy' : 'Kopiuj'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">{IOS_APP_REVIEW_NOTES}</p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-4">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
                   <ImageIcon className="h-4 w-4 text-sky-400" />
                   <span>
                     {isEn
-                      ? 'Apple App Store Icon (1024×1024 RGB) & iPhone 6.7" Screenshots (1290×2796):'
-                      : 'Ikona App Store (1024×1024 RGB bez alpha) & Zrzuty iPhone 6.7" (1290×2796):'}
+                      ? 'Apple App Store Icon (1024×1024 RGB), iPhone 6.7" (1290×2796) & iPad 13" (2048×2732):'
+                      : 'Ikona App Store (1024×1024 RGB), Zrzuty iPhone 6.7" (1290×2796) i iPad 13" (2048×2732):'}
                   </span>
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -921,6 +976,56 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                       {downloadedSuccessId === 'ios_shot3' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleDownloadSingle(
+                        'ios_shot4',
+                        '/app-store/iphone-67-4-guides.png',
+                        'iphone-67-4-guides.png',
+                        'image/png'
+                      )
+                    }
+                    className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center space-y-1.5 transition-colors flex flex-col items-center cursor-pointer"
+                  >
+                    <img src="/app-store/iphone-67-4-guides.png" alt="iPhone 6.7 Guides" className="h-14 w-7 rounded object-cover border border-slate-700" />
+                    <span className="block text-[11px] font-bold text-white">iPhone #4 Poradniki</span>
+                    <span className="block text-[10px] text-sky-400">
+                      {downloadedSuccessId === 'ios_shot4' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* iPad 13" Screenshots (Required for supportsTablet: true) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80">
+                  {[
+                    { id: 'ipad_shot1', src: '/app-store/ipad-13-1-landing.png', label: 'iPad 13" #1 Start' },
+                    { id: 'ipad_shot2', src: '/app-store/ipad-13-2-guides.png', label: 'iPad 13" #2 Poradniki' },
+                    { id: 'ipad_shot3', src: '/app-store/ipad-13-3-lesson.png', label: 'iPad 13" #3 Lekcja' },
+                  ].map((shot) => (
+                    <button
+                      key={shot.id}
+                      type="button"
+                      onClick={() =>
+                        handleDownloadSingle(
+                          shot.id,
+                          shot.src,
+                          shot.src.split('/').pop() || `${shot.id}.png`,
+                          'image/png'
+                        )
+                      }
+                      className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 flex items-center gap-3 text-left transition-colors cursor-pointer"
+                    >
+                      <img src={shot.src} alt={shot.label} className="h-14 w-11 rounded object-cover border border-slate-700 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="block text-[11px] font-bold text-white truncate">{shot.label}</span>
+                        <span className="block text-[10px] text-indigo-400">
+                          {downloadedSuccessId === shot.id ? (isEn ? 'Downloaded!' : 'Pobrano!') : '2048×2732 RGB'}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>

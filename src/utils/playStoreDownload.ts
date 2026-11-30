@@ -60,7 +60,7 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '4',
+        buildNumber: '11',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
@@ -68,6 +68,7 @@ const EXPO_APP_JSON = JSON.stringify(
         },
         infoPlist: {
           ITSAppUsesNonExemptEncryption: false,
+          CFBundleLocalizations: ['pl', 'en'],
         },
         privacyManifests: {
           NSPrivacyTracking: false,
@@ -194,14 +195,15 @@ const EXPO_APP_TSX = `import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   BackHandler,
+  Linking,
   Platform,
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
@@ -225,6 +227,7 @@ const ALLOWED_IN_APP_HOSTS = [
   'g.co',
   'firebaseapp.com',
   'web.app',
+  'appleid.apple.com',
 ];
 
 function isGoogleOrAuthHost(hostname: string): boolean {
@@ -247,11 +250,47 @@ function shouldKeepInWebView(url: string): boolean {
   }
 }
 
-export default function App() {
+function resolveAcademyDeepLink(incomingUrl: string | null | undefined): string | null {
+  if (!incomingUrl) return null;
+  try {
+    const parsed = new URL(incomingUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== '${PRODUCTION_HOST}' && host !== 'www.${PRODUCTION_HOST}') return null;
+    return \`https://${PRODUCTION_HOST}\${parsed.pathname}\${parsed.search}\${parsed.hash}\`;
+  } catch {
+    return null;
+  }
+}
+
+function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
+  const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
   const [canGoBack, setCanGoBack] = useState(false);
   const [hasLoadedInitialPage, setHasLoadedInitialPage] = useState(false);
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    Linking.getInitialURL()
+      .then((initialUrl) => {
+        if (!isMounted) return;
+        const resolved = resolveAcademyDeepLink(initialUrl);
+        if (resolved) setCurrentUri(resolved);
+      })
+      .catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      const resolved = resolveAcademyDeepLink(url);
+      if (resolved) {
+        setHasError(false);
+        setCurrentUri(resolved);
+      }
+    });
+    return () => {
+      isMounted = false;
+      sub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (hasLoadedInitialPage) return;
@@ -273,7 +312,7 @@ export default function App() {
   }, [canGoBack]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar barStyle="light-content" backgroundColor="#020617" />
       {hasError ? (
         <View style={styles.errorContainer}>
@@ -293,7 +332,7 @@ export default function App() {
         <View style={styles.webviewWrapper}>
           <WebView
             ref={webViewRef}
-            source={{ uri: ACADEMY_URL }}
+            source={{ uri: currentUri }}
             style={styles.webview}
             javaScriptEnabled={true}
             domStorageEnabled={true}
@@ -304,10 +343,20 @@ export default function App() {
             setSupportMultipleWindows={false}
             javaScriptCanOpenWindowsAutomatically={true}
             allowsInlineMediaPlayback={true}
+            allowsBackForwardNavigationGestures={true}
+            allowsLinkPreview={false}
+            bounces={true}
+            decelerationRate="normal"
+            contentInsetAdjustmentBehavior="automatic"
             userAgent={MOBILE_BROWSER_UA}
             injectedJavaScriptBeforeContentLoaded="window.__FSDA_MOBILE_APP__ = true; true;"
             onMessage={() => {}}
-            onShouldStartLoadWithRequest={(req) => shouldKeepInWebView(req.url)}
+            onShouldStartLoadWithRequest={(req) => {
+              if (req.url.startsWith('intent://')) return false;
+              if (shouldKeepInWebView(req.url)) return true;
+              Linking.openURL(req.url).catch(() => {});
+              return false;
+            }}
             onNavigationStateChange={(nav) => {
               setCanGoBack(nav.canGoBack);
               if (!nav.loading) {
@@ -346,12 +395,16 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AcademyShell />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#020617',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
-  },
+  container: { flex: 1, backgroundColor: '#020617' },
   webviewWrapper: { flex: 1, backgroundColor: '#020617' },
   webview: { flex: 1, backgroundColor: '#020617' },
   loadingOverlay: {
@@ -660,6 +713,10 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     { url: '/app-store/iphone-67-1-landing.png', zipPath: 'public/app-store/iphone-67-1-landing.png' },
     { url: '/app-store/iphone-67-2-map.png', zipPath: 'public/app-store/iphone-67-2-map.png' },
     { url: '/app-store/iphone-67-3-lesson.png', zipPath: 'public/app-store/iphone-67-3-lesson.png' },
+    { url: '/app-store/iphone-67-4-guides.png', zipPath: 'public/app-store/iphone-67-4-guides.png' },
+    { url: '/app-store/ipad-13-1-landing.png', zipPath: 'public/app-store/ipad-13-1-landing.png' },
+    { url: '/app-store/ipad-13-2-guides.png', zipPath: 'public/app-store/ipad-13-2-guides.png' },
+    { url: '/app-store/ipad-13-3-lesson.png', zipPath: 'public/app-store/ipad-13-3-lesson.png' },
     { url: '/apple-touch-icon.png', zipPath: 'public/apple-touch-icon.png' },
     { url: '/pwa-512x512.png', zipPath: 'expo-mobile-app/assets/icon.png' },
     { url: '/pwa-512x512.png', zipPath: 'expo-mobile-app/assets/splash.png' },

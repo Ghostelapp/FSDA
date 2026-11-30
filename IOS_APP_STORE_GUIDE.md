@@ -1,87 +1,94 @@
 # Full Stack Academy — Przewodnik Publikacji w Apple App Store (iOS / iPadOS)
 
-Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja `3.0.0`, `buildNumber: "4"`, domena produkcyjna `https://fsda.tech`).
+Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.1`**, `buildNumber: "11"`, domena produkcyjna `https://fsda.tech`).
 
 ---
 
-## 1. Co zostało przygotowane automatycznie w repozytorium?
+## 1. Co zostało przygotowane w repozytorium (v3.2.1 / Build 11)?
 
 1. **Projekt Expo SDK 54 + React Native WebView (`expo-mobile-app/`)**:
    - `app.json` zawiera:
      - `bundleIdentifier`: `com.fullstackacademy.app`
-     - `buildNumber`: `"4"` (`version: "3.0.0"`)
-     - `supportsTablet`: `true` (iPhone oraz iPad)
-     - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, bez kanału przezroczystości — wymagane przez App Store Connect)
+     - `version`: `"3.2.1"` oraz `buildNumber`: `"11"` (zgodne z wydaniem Android `versionCode: 11`)
+     - `supportsTablet`: `true` (natywne wsparcie dla iPhone oraz iPad)
+     - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, RGB bez kanału alpha — wymagane przez App Store Connect)
      - `associatedDomains`: `["applinks:fsda.tech", "webcredentials:fsda.tech"]`
-     - `infoPlist.ITSAppUsesNonExemptEncryption`: `false` (brak dodatkowych formularzy kryptograficznych przy publikacji w TestFlight)
+     - `infoPlist.ITSAppUsesNonExemptEncryption`: `false` oraz `CFBundleLocalizations: ["pl", "en"]`
      - `privacyManifests` (`PrivacyInfo.xcprivacy`): deklaracja `NSPrivacyTracking: false` oraz `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`), wymagana przez Apple od 2024 roku.
    - `plugins/withFmtConstevalFix.js` — poprawka Podfile dla Xcode 16 / Xcode 26 (`FMT_USE_CONSTEVAL=0`).
-   - `App.tsx` — natywny kontener `WKWebView` z obsługą gestów wstecz/dalej (`allowsBackForwardNavigationGestures`), `contentInsetAdjustmentBehavior="automatic"`, płynnym odświeżaniem, obsługą trybu offline i zewnętrznych linków.
-2. **Apple Universal Links (`public/.well-known/apple-app-site-association`)**:
-   - Skonfigurowany plik AASA + nagłówek `Content-Type: application/json` w `vercel.json`.
-   - Przed publikacją podmień `YOUR_APPLE_TEAM_ID` na swój 10-znakowy Team ID z [Apple Developer Portal](https://developer.apple.com/account).
-3. **Zasoby App Store Connect (`public/app-store/`)**:
-   - `karta-app-store.json` — opisy PL/EN, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), URL prywatności i wsparcia.
-   - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px.
-   - 3 prawdziwe zrzuty ekranu iPhone 6.7" (`1290×2796` px) gotowe do wgrania w App Store Connect.
-4. **Automatyczny workflow GitHub Actions (`.github/workflows/ios-app-store-publish.yml`)**:
-   - Generuje projekt Xcode na `macos-latest` (`npx expo prebuild --platform ios --clean`), instaluje CocoaPods i wykonuje weryfikację / archiwizację.
+   - `App.tsx` — natywny kontener `WKWebView` z `SafeAreaProvider` / `SafeAreaView` (`react-native-safe-area-context` — pełna zgodność z Dynamic Island i Home Indicator), obsługą Apple Universal Links (`Linking.getInitialURL` + listener), gestów wstecz/dalej (`allowsBackForwardNavigationGestures`), płynnego przewijania (`decelerationRate="normal"`), automatycznego odzyskiwania po zakończeniu procesu WebContent (`onContentProcessDidTerminate`) i ekranu Offline.
+2. **Zgodność z wymogami Apple App Review**:
+   - **Guideline 5.1.1(v) — Samodzielne usuwanie konta w aplikacji**: zalogowany kursant może trwale usunąć swoje konto (profil Firestore + konto Firebase Auth) w zakładce **Kariera & Backup → Strefa Konta → Usuń moje konto** z dwuetapowym potwierdzeniem.
+   - **Otwarty dostęp do treści**: cała Baza Wiedzy (96 lekcji w `/baza-wiedzy`) oraz 13 Poradników Eksperckich (`/poradniki`) działają bez wymuszania logowania.
+3. **Apple Universal Links (`public/.well-known/apple-app-site-association`)**:
+   - Skonfigurowane trasy: `/baza-wiedzy/*`, `/poradniki`, `/poradniki/*`, `/app/*`, `/o-nas`, `/kontakt` + nagłówek `Content-Type: application/json` w `vercel.json`.
+   - **Wymagany krok przed publikacją:** zamień `YOUR_APPLE_TEAM_ID` na swój 10-znakowy Team ID z [Apple Developer Portal](https://developer.apple.com/account).
+4. **Zasoby App Store Connect (`public/app-store/`)**:
+   - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.1` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
+   - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px RGB.
+   - **4 zrzuty ekranu iPhone 6.7"** (`1290×2796` px, RGB bez alpha): Start, Mapa Kursu, Lekcja, Poradniki Eksperckie.
+   - **3 zrzuty ekranu iPad 13"** (`2048×2732` px, RGB bez alpha — wymagane przez App Store Connect dla `supportsTablet: true`): Start, Poradniki, Lekcja.
+   - Gotowa paczka archiwum: `public/fullstack-academy-ios-app-pack.zip`.
+5. **Automatyczny workflow GitHub Actions (`.github/workflows/ios-app-store-publish.yml`)**:
+   - Weryfikuje `app.json` i ikonę 1024×1024 RGB, uruchamia `tsc --noEmit`, buduje projekt Xcode na `macos-latest` lub zleca podpisany build `.ipa` + wysyłkę do TestFlight przez Expo EAS (`EXPO_TOKEN`).
 
 ---
 
 ## 2. Sposób 1 (Najszybszy — bez komputera Mac): Expo EAS Cloud Build -> TestFlight / App Store
 
-Expo EAS kompiluje podpisany plik **`.ipa`** na serwerach Apple/Expo w chmurze — nie potrzebujesz lokalnego macOS ani Xcode!
+Expo EAS kompiluje podpisany plik **`.ipa`** na serwerach macOS w chmurze Expo — nie potrzebujesz lokalnego komputera Mac ani Xcode.
 
-> **Wymagania:** płatne konto Apple Developer Program ($99/rok) do wygenerowania podpisanego `.ipa` dla TestFlight / App Store (lub darmowe konto Expo do buildu na symulator iOS).
+> **Wymagania:** aktywne konto **Apple Developer Program** ($99/rok) do wygenerowania podpisanego `.ipa` dla TestFlight / App Store (lub darmowe konto Expo do buildu na symulator iOS).
 
 ```bash
-# 1. Wejdź do folderu expo-mobile-app (lub wypakuj fullstack-academy-ios-app-pack.zip)
+# 1. Wejdź do folderu expo-mobile-app (lub wypakuj public/fullstack-academy-ios-app-pack.zip)
 cd expo-mobile-app
 npm install
 
 # 2. Zaloguj się do konta Expo (https://expo.dev)
 npx eas-cli login
 
-# 3a. Opcjonalnie — build do testów na Symulatorze iOS (bez płatnego Apple Developer):
+# 3a. Opcjonalnie — testowy build na Symulator iOS (bez płatnego Apple Developer):
 npm run build:ios-sim
 
 # 3b. Wygeneruj podpisany plik .IPA gotowy do TestFlight i App Store Connect:
-npx eas-cli build -p ios --profile production
+npm run build:ios
 
 # 4. Wyślij zbudowane .IPA bezpośrednio do App Store Connect (TestFlight):
-npx eas-cli submit -p ios --profile production
+npm run submit:ios
 ```
 
-Podczas pierwszego uruchomienia `eas build -p ios --profile production` narzędzie EAS zapyta o login Apple ID i automatycznie wygeneruje certyfikat dystrybucyjny oraz profil `Distribution Provisioning Profile`.
+Podczas pierwszego uruchomienia `npm run build:ios` narzędzie EAS zapyta o login Apple ID i automatycznie wygeneruje certyfikat dystrybucyjny oraz `Distribution Provisioning Profile`.
 
 ---
 
-## 3. Sposób 2 (Lokalnie na macOS + Xcode)
+## 3. Sposób 2 (GitHub Actions z `EXPO_TOKEN` lub lokalnie na macOS + Xcode)
 
-Jeśli posiadasz komputer Mac z zainstalowanym Xcode 16+ i CocoaPods:
+### Przez GitHub Actions (automatycznie w chmurze):
+1. Dodaj sekret `EXPO_TOKEN` w ustawieniach repozytorium GitHub (*Settings → Secrets and variables → Actions*).
+2. W zakładce **Actions → Build iOS App (Xcode / EAS) & Prepare App Store Release** kliknij **Run workflow** i wybierz `eas-cloud` (lub `eas-cloud-and-submit`).
 
+### Lokalnie na macOS z Xcode 16+:
 ```bash
 cd expo-mobile-app
 npm install
-
-# Wygeneruj natywny projekt Xcode (folder ios/) z zastosowaniem withFmtConstevalFix.js
 npx expo prebuild --platform ios --clean
-
-# Zainstaluj zależności CocoaPods
 cd ios && pod install && cd ..
-
-# Otwórz projekt w Xcode: Product -> Archive -> Distribute App
 open ios/FullStackAcademy.xcworkspace
+# W Xcode: Product -> Archive -> Distribute App -> App Store Connect
 ```
 
 ---
 
-## 4. Publikacja w App Store Connect — lista kontrolna
+## 4. Lista kontrolna przed wysłaniem do Apple App Review
 
-1. W [App Store Connect](https://appstoreconnect.apple.com) utwórz nową aplikację z Bundle ID **`com.fullstackacademy.app`**.
-2. Skopiuj swój **Apple Team ID** (np. `A1B2C3D4E5`) i podmień `YOUR_APPLE_TEAM_ID` w `public/.well-known/apple-app-site-association`.
-3. Wgraj zbudowany plik `.ipa` przez `eas submit -p ios` lub aplikację Apple **Transporter**.
-4. W karcie aplikacji uzupełnij teksty z `public/app-store/karta-app-store.json` oraz wgraj zrzuty ekranu z `public/app-store/iphone-67-*.png` i ikonę `app-store-icon-1024x1024.png`.
-5. Jako URL Polityki Prywatności wpisz: `https://fsda.tech/privacy-policy.html`.
-6. Pamiętaj o **App Review Notes**: aplikacja loguje użytkownika przez Firebase Auth (Google / E-mail) — w formularzu App Review w App Store Connect podaj testowe dane logowania e-mail, aby recenzent Apple mógł przetestować chronione lekcje bez konta Google.
+1. W [App Store Connect](https://appstoreconnect.apple.com) utwórz aplikację z Bundle ID **`com.fullstackacademy.app`**.
+2. Skopiuj swój **Apple Team ID** (10 znaków, np. `A1B2C3D4E5`) i podmień `YOUR_APPLE_TEAM_ID` w `public/.well-known/apple-app-site-association`, a następnie zrób deploy `fsda.tech`.
+3. Wgraj plik `.ipa` przez `npm run submit:ios` (lub aplikację Apple **Transporter**).
+4. W karcie aplikacji uzupełnij teksty i „Co nowego w tej wersji” z `public/app-store/karta-app-store.json` oraz wgraj:
+   - Zrzuty iPhone 6.7": `public/app-store/iphone-67-*.png` (4 szt., `1290×2796` px)
+   - Zrzuty iPad 13": `public/app-store/ipad-13-*.png` (3 szt., `2048×2732` px)
+   - Ikonę `public/app-store/app-store-icon-1024x1024.png`
+5. Ustaw **Privacy Policy URL**: `https://fsda.tech/privacy-policy.html` oraz **Support URL**: `https://fsda.tech/kontakt`.
+6. **App Review Information → Sign-In Required**: podaj testowy e-mail i hasło konta kursanta oraz wklej notatkę `appReviewNotes` z `karta-app-store.json`.
+7. **Uwaga nt. Guideline 4.8 (Sign in with Apple):** aplikacja oferuje logowanie przez e-mail/hasło oraz Google Sign-In. Jeśli Apple App Review w trakcie weryfikacji poprosi o dodanie **Sign in with Apple**, włącz dostawcę *Apple* w Firebase Console (*Authentication → Sign-in method*) i dodaj klucz Services ID dla `fsda.tech`.

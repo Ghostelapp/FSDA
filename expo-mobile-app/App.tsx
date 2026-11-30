@@ -4,13 +4,13 @@ import {
   BackHandler,
   Linking,
   Platform,
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
@@ -35,6 +35,7 @@ const ALLOWED_IN_APP_HOSTS = [
   'g.co',
   'firebaseapp.com',
   'web.app',
+  'appleid.apple.com',
 ];
 
 function isGoogleOrAuthHost(hostname: string): boolean {
@@ -64,11 +65,53 @@ function shouldKeepInWebView(url: string): boolean {
   }
 }
 
-export default function App() {
+function resolveAcademyDeepLink(incomingUrl: string | null | undefined): string | null {
+  if (!incomingUrl) return null;
+  try {
+    const parsed = new URL(incomingUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'fsda.tech' && host !== 'www.fsda.tech') return null;
+    return `https://fsda.tech${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
+  const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
   const [canGoBack, setCanGoBack] = useState(false);
   const [hasLoadedInitialPage, setHasLoadedInitialPage] = useState(false);
   const [hasError, setHasError] = useState(false);
+
+  // Obsługa Apple Universal Links i Android App Links (np. https://fsda.tech/poradniki/... lub /baza-wiedzy/...)
+  useEffect(() => {
+    let isMounted = true;
+
+    Linking.getInitialURL()
+      .then((initialUrl) => {
+        if (!isMounted) return;
+        const resolved = resolveAcademyDeepLink(initialUrl);
+        if (resolved) {
+          setCurrentUri(resolved);
+        }
+      })
+      .catch(() => {});
+
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      const resolved = resolveAcademyDeepLink(url);
+      if (resolved) {
+        setHasError(false);
+        setCurrentUri(resolved);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.remove();
+    };
+  }, []);
 
   // Zabezpieczenie: ekran startowy nigdy nie może zablokować aplikacji na stałe
   useEffect(() => {
@@ -100,7 +143,7 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar barStyle="light-content" backgroundColor="#020617" />
 
       {hasError ? (
@@ -118,7 +161,7 @@ export default function App() {
         <View style={styles.webviewWrapper}>
           <WebView
             ref={webViewRef}
-            source={{ uri: ACADEMY_URL }}
+            source={{ uri: currentUri }}
             style={styles.webview}
             javaScriptEnabled={true}
             domStorageEnabled={true}
@@ -131,6 +174,9 @@ export default function App() {
             allowsInlineMediaPlayback={true}
             mediaPlaybackRequiresUserAction={false}
             allowsBackForwardNavigationGestures={true}
+            allowsLinkPreview={false}
+            bounces={true}
+            decelerationRate="normal"
             contentInsetAdjustmentBehavior="automatic"
             pullToRefreshEnabled={true}
             userAgent={MOBILE_BROWSER_UA}
@@ -188,11 +234,18 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AcademyShell />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#020617',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
   },
   webviewWrapper: {
     flex: 1,

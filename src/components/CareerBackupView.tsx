@@ -20,6 +20,8 @@ import {
   Code2,
   Cloud,
   RefreshCw,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 
 export const CareerBackupView: React.FC = () => {
@@ -33,11 +35,35 @@ export const CareerBackupView: React.FC = () => {
     isSyncingCloud,
     loginWithGoogle,
     syncNowToCloud,
+    deleteOwnAccount,
   } = useApp();
   const isEn = language === 'en';
   const [copiedMd, setCopiedMd] = useState(false);
   const [backupJsonInput, setBackupJsonInput] = useState('');
   const [importStatus, setImportStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<string | null>(null);
+
+  const requiredDeleteKeyword = isEn ? 'DELETE' : 'USUŃ';
+  const isDeleteKeywordValid = deleteConfirmText.trim().toUpperCase() === requiredDeleteKeyword;
+  const isProtectedAdminAccount = currentUser.role === 'admin' || currentUser.id === 'user-admin';
+
+  const handleConfirmDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isDeleteKeywordValid || isDeletingAccount || isProtectedAdminAccount) return;
+    setIsDeletingAccount(true);
+    setDeleteFeedback(null);
+    try {
+      const res = await deleteOwnAccount();
+      if (!res.success) {
+        setDeleteFeedback(res.message);
+      }
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   const safeLessons = currentUser.completedLessons || [];
   const safeProjects = currentUser.completedProjects || [];
@@ -420,6 +446,90 @@ export const CareerBackupView: React.FC = () => {
               <span>{isEn ? 'Import & Restore Profile' : 'Zaimportuj i przywróć profil'}</span>
             </button>
           </form>
+
+          {/* Self-Service Account Deletion (Apple App Store Guideline 5.1.1(v) & GDPR) */}
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-950/15 p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+              <h3 className="text-sm font-bold text-white">
+                {isEn ? 'Account Management & Deletion' : 'Zarządzanie Kontem i Usuwanie Danych'}
+              </h3>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {isEn
+                ? 'In accordance with GDPR and Apple App Store guidelines, you can permanently delete your Full Stack Academy account and all saved cloud progress at any time.'
+                : 'Zgodnie z RODO i wytycznymi Apple App Store możesz w każdej chwili trwale usunąć swoje konto Full Stack Academy oraz wszystkie zapisane postępy w chmurze.'}
+            </p>
+
+            {isProtectedAdminAccount ? (
+              <p className="text-xs text-amber-300 font-medium">
+                {isEn
+                  ? 'Administrator account is protected from self-deletion.'
+                  : 'Konto administratora jest chronione przed samousunięciem.'}
+              </p>
+            ) : !showDeleteConfirm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeleteConfirm(true);
+                  setDeleteConfirmText('');
+                  setDeleteFeedback(null);
+                }}
+                className="w-full flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-600/15 hover:bg-rose-600/25 py-2.5 px-4 text-xs font-bold text-rose-300 transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{isEn ? 'Delete My Account' : 'Usuń moje konto'}</span>
+              </button>
+            ) : (
+              <form onSubmit={handleConfirmDeleteAccount} className="space-y-3 pt-1">
+                <label
+                  htmlFor="delete-account-confirm-input"
+                  className="block text-xs font-semibold text-rose-200"
+                >
+                  {isEn
+                    ? `Type "${requiredDeleteKeyword}" to permanently delete ${currentUser.email}:`
+                    : `Wpisz „${requiredDeleteKeyword}”, aby trwale usunąć konto ${currentUser.email}:`}
+                </label>
+                <input
+                  id="delete-account-confirm-input"
+                  type="text"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder={requiredDeleteKeyword}
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-rose-500/40 bg-slate-950 px-3 py-2 text-xs font-mono text-white focus:border-rose-400 focus:outline-none"
+                />
+                {deleteFeedback && (
+                  <p className="text-xs font-medium text-rose-300">{deleteFeedback}</p>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDeleteConfirm(false);
+                      setDeleteConfirmText('');
+                      setDeleteFeedback(null);
+                    }}
+                    className="flex-1 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs font-semibold text-slate-200 transition-colors"
+                  >
+                    {isEn ? 'Cancel' : 'Anuluj'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!isDeleteKeywordValid || isDeletingAccount}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-45 disabled:cursor-not-allowed py-2 px-3 text-xs font-bold text-white transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>
+                      {isDeletingAccount
+                        ? isEn ? 'Deleting...' : 'Usuwanie...'
+                        : isEn ? 'Confirm Permanent Deletion' : 'Potwierdź trwałe usunięcie'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>

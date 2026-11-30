@@ -171,7 +171,7 @@ service cloud.firestore {
            hasOnlyOwnerEditableChanges()) ||
           isAdmin()
         );
-      allow delete: if isAdmin();
+      allow delete: if (isOwner(userId) && resource.data.role != 'admin') || isAdmin();
     }
 
     function isValidTokenId(token) {

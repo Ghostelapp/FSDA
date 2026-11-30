@@ -157,6 +157,7 @@ import {
   setUserStatusInCloud,
   setUserProStatusInCloud,
   deleteUserProfileFromCloud,
+  deleteCurrentFirebaseAccount,
   CloudLifeAction,
   subscribeToUserProfile,
   subscribeToCloudAnnouncements,
@@ -276,6 +277,11 @@ interface AppContextType {
   switchUser: (userId: string) => void;
   logout: () => void;
   deleteUser: (userId: string) => void;
+  deleteOwnAccount: () => Promise<{
+    success: boolean;
+    message: string;
+    requiresRecentLogin?: boolean;
+  }>;
   setUserStatus: (userId: string, status: UserStatus, reason?: string) => void;
   resetUserPassword: (
     email: string
@@ -2382,6 +2388,68 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
+  const deleteOwnAccount = async (): Promise<{
+    success: boolean;
+    message: string;
+    requiresRecentLogin?: boolean;
+  }> => {
+    const lang = languageRef.current;
+    const isEn = lang === 'en';
+
+    if (!isAuthenticated) {
+      const msg = isEn ? 'You must be signed in to delete your account.' : 'Musisz być zalogowany, aby usunąć konto.';
+      return { success: false, message: msg };
+    }
+
+    if (currentUser.id === 'user-admin' || currentUser.role === 'admin') {
+      const msg = isEn
+        ? 'Primary administrator account cannot be self-deleted.'
+        : 'Główne konto administratora jest chronione przed samousunięciem.';
+      showToast(msg, 'danger');
+      return { success: false, message: msg };
+    }
+
+    const targetId = currentUser.id;
+    const targetEmail = currentUser.email;
+
+    if (firebaseUid && isCloudConnected) {
+      const res = await deleteCurrentFirebaseAccount();
+      if (!res.ok) {
+        if (res.requiresRecentLogin) {
+          const msg = isEn
+            ? 'For security, please sign out and sign back in, then confirm account deletion again.'
+            : 'Ze względów bezpieczeństwa wyloguj się, zaloguj ponownie i powtórz usunięcie konta.';
+          showToast(msg, 'danger');
+          return { success: false, message: msg, requiresRecentLogin: true };
+        }
+        const msg = isEn
+          ? 'Could not permanently delete your cloud account. Please try again.'
+          : 'Nie udało się trwale usunąć konta w chmurze. Spróbuj ponownie.';
+        showToast(msg, 'danger');
+        return { success: false, message: msg };
+      }
+    }
+
+    setAllUsers((prev) => prev.filter((u) => u.id !== targetId && u.email !== targetEmail));
+    setFirebaseUid(null);
+    setIsCloudConnected(false);
+    setIsAuthenticated(false);
+    setCurrentUser(createGuestUser(lang));
+    setActiveTabState('landing');
+    try {
+      window.localStorage.removeItem(STORAGE_KEY_USER);
+      window.localStorage.removeItem(STORAGE_KEY_AUTH);
+    } catch {
+      // ignore storage errors
+    }
+
+    const successMsg = isEn
+      ? 'Your account and saved progress have been permanently deleted.'
+      : 'Twoje konto i zapisane postępy zostały trwale usunięte.';
+    showToast(successMsg, 'info');
+    return { success: true, message: successMsg };
+  };
+
   const setUserStatus = (userId: string, status: UserStatus, reason?: string) => {
     const lang = languageRef.current;
     const isEn = lang === 'en';
@@ -3562,6 +3630,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         switchUser,
         logout,
         deleteUser,
+        deleteOwnAccount,
         setUserStatus,
         resetUserPassword,
         verifyUserAntiBot,

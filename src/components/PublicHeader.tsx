@@ -51,7 +51,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ onOpenAuthModal, act
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06080E]/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-6 px-3 sm:px-8 py-3 sm:py-3.5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 xl:gap-6 px-3 sm:px-6 xl:px-8 py-3 sm:py-3.5">
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, 'landing')}
@@ -63,7 +63,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ onOpenAuthModal, act
 
         <nav
           aria-label={isEn ? 'Public navigation' : 'Nawigacja publiczna'}
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#94A3B8]"
+          className="hidden lg:flex items-center gap-4 xl:gap-6 text-xs xl:text-sm font-medium text-[#94A3B8]"
         >
           {navItems.map((item) => {
             const href = buildPublicPath(item.tab) || '/';
@@ -86,37 +86,37 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ onOpenAuthModal, act
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <LanguageToggle variant="compact" />
           <ThemeToggle variant="compact" />
           <a
             href="/poradniki"
             onClick={(e) => handleLinkClick(e, 'guides')}
-            className="hidden sm:inline-flex md:hidden px-2 py-1.5 text-[11px] font-semibold text-[#CBD5E1] border border-white/15 rounded-lg hover:text-white whitespace-nowrap"
+            className="hidden sm:inline-flex lg:hidden px-2 py-1.5 text-[11px] font-semibold text-[#CBD5E1] border border-white/15 rounded-lg hover:text-white whitespace-nowrap"
           >
             {isEn ? 'Guides' : 'Poradniki'}
           </a>
           <a
             href="/baza-wiedzy"
             onClick={(e) => handleLinkClick(e, 'knowledge_base')}
-            className="hidden sm:inline-flex md:hidden px-2 py-1.5 text-[11px] font-semibold text-[#CBD5E1] border border-white/15 rounded-lg hover:text-white whitespace-nowrap"
+            className="hidden sm:inline-flex lg:hidden px-2 py-1.5 text-[11px] font-semibold text-[#CBD5E1] border border-white/15 rounded-lg hover:text-white whitespace-nowrap"
           >
             {isEn ? 'Docs' : 'Baza'}
           </a>
           <button
             type="button"
             onClick={handlePrimaryApp}
-            className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="px-2.5 sm:px-3.5 xl:px-4 py-1.5 sm:py-2 text-xs xl:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             {isAuthenticated ? (
               <>
-                <span className="hidden sm:inline">{isEn ? 'Dashboard →' : 'Pulpit Kursanta →'}</span>
-                <span className="sm:hidden">{isEn ? 'Dashboard →' : 'Pulpit →'}</span>
+                <span className="hidden xl:inline">{isEn ? 'Dashboard →' : 'Pulpit Kursanta →'}</span>
+                <span className="xl:hidden">{isEn ? 'App →' : 'Pulpit →'}</span>
               </>
             ) : (
               <>
-                <span className="hidden sm:inline">{isEn ? 'Launch App →' : 'Uruchom Aplikację →'}</span>
-                <span className="sm:hidden">{isEn ? 'App →' : 'Aplikacja →'}</span>
+                <span className="hidden xl:inline">{isEn ? 'Launch App →' : 'Uruchom Aplikację →'}</span>
+                <span className="xl:hidden">{isEn ? 'Start →' : 'Start →'}</span>
               </>
             )}
           </button>

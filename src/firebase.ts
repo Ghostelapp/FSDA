@@ -18,6 +18,7 @@ import {
   sendPasswordResetEmail,
   updateProfile,
   updatePassword,
+  deleteUser as deleteFirebaseAuthUser,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User as FirebaseUser,
@@ -1280,6 +1281,38 @@ export async function updateFirebaseUserProfile(updates: {
 export async function signOutFromFirebase(): Promise<void> {
   if (auth.currentUser) {
     await firebaseSignOut(auth);
+  }
+}
+
+export async function deleteCurrentFirebaseAccount(): Promise<{
+  ok: boolean;
+  requiresRecentLogin?: boolean;
+  error?: unknown;
+}> {
+  const current = auth.currentUser;
+  if (!current) {
+    return { ok: true };
+  }
+
+  const uid = current.uid;
+
+  try {
+    // Delete the Firestore profile while the user still holds a valid Auth token
+    try {
+      await deleteDoc(doc(db, 'users', uid));
+    } catch (docErr) {
+      handleFirestoreError(docErr, OperationType.DELETE, `users/${uid}`);
+      // Continue attempting Firebase Auth deletion unless permission failed on auth itself
+    }
+
+    await deleteFirebaseAuthUser(current);
+    return { ok: true };
+  } catch (error) {
+    const code = (error as { code?: string })?.code || '';
+    if (code === 'auth/requires-recent-login') {
+      return { ok: false, requiresRecentLogin: true, error };
+    }
+    return { ok: false, error };
   }
 }
 

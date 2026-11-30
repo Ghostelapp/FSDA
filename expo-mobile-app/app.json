@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "4",
+      "buildNumber": "11",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",
@@ -25,7 +25,11 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "pl",
+          "en"
+        ]
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,

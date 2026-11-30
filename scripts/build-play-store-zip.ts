@@ -129,8 +129,8 @@ console.log(`Successfully built valid Full ZIP archive: ${outFullZipPath} (${ful
 
 // C. Build dedicated Apple App Store / iOS release archive: public/fullstack-academy-ios-app-pack.zip
 const IOS_QUICK_START_TXT = `========================================================================
-  FULL STACK ACADEMY — PAKIET PUBLIKACJI APPLE APP STORE / TESTFLIGHT (v3.0.0)
-  Bundle ID: com.fullstackacademy.app | Build: 4 | Domena: https://fsda.tech
+  FULL STACK ACADEMY — PAKIET PUBLIKACJI APPLE APP STORE / TESTFLIGHT (v3.2.1)
+  Bundle ID: com.fullstackacademy.app | Build: 11 | Domena: https://fsda.tech
 ========================================================================
 
 SPOSÓB 1 — NAJSZYBSZY (BEZ KOMPUTERA MAC): EXPO EAS CLOUD -> .IPA / TESTFLIGHT
@@ -140,11 +140,11 @@ SPOSÓB 1 — NAJSZYBSZY (BEZ KOMPUTERA MAC): EXPO EAS CLOUD -> .IPA / TESTFLIGH
 2. Zaloguj się do konta Expo (https://expo.dev):
      npx eas-cli login
 3. Opcjonalnie — testowy build na Symulator iOS (bez płatnego konta Apple Developer):
-     npx eas-cli build -p ios --profile simulator
+     npm run build:ios-sim
 4. Zbuduj podpisany plik .IPA gotowy do TestFlight i App Store Connect:
-     npx eas-cli build -p ios --profile production
+     npm run build:ios
 5. Wyślij plik .IPA do App Store Connect:
-     npx eas-cli submit -p ios --profile production
+     npm run submit:ios
 
 ------------------------------------------------------------------------
 SPOSÓB 2 — LOKALNIE NA MACOS + XCODE:
@@ -155,8 +155,11 @@ SPOSÓB 2 — LOKALNIE NA MACOS + XCODE:
 3. Otwórz ios/*.xcworkspace w Xcode -> Product -> Archive -> Distribute App.
 
 WAŻNE:
-W pliku public/.well-known/apple-app-site-association zamień YOUR_APPLE_TEAM_ID
-na swój 10-znakowy Apple Team ID z https://developer.apple.com/account.
+1. W pliku public/.well-known/apple-app-site-association zamień YOUR_APPLE_TEAM_ID
+   na swój 10-znakowy Apple Team ID z https://developer.apple.com/account.
+2. W App Store Connect wgraj zarówno zrzuty iPhone 6.7" (1290x2796), jak i iPad 13" (2048x2732).
+3. Funkcja samodzielnego usuwania konta (Apple Guideline 5.1.1(v)) znajduje się w aplikacji
+   w zakładce: Kariera & Backup -> Zarządzanie Kontem i Usuwanie Danych.
 ========================================================================
 `;
 

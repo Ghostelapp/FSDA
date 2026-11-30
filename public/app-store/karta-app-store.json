@@ -1,16 +1,21 @@
 {
   "platform": "ios",
   "bundleId": "com.fullstackacademy.app",
-  "version": "3.0.0",
-  "buildNumber": "4",
+  "version": "3.2.1",
+  "buildNumber": "11",
   "minimumOSVersion": "15.1",
   "supportsTablet": true,
   "defaultLanguage": "pl-PL",
   "title": "Full Stack Academy — Kurs IT",
   "subtitle": "Nauka Kodu, React, SQL i Git",
-  "promotionalText": "Nowość v3.0: Interaktywna Mapa Kursu (15 stref, 96 lekcji) z animowanymi przejściami, edytorem kodu na żywo, terminalem Bash/Git oraz Studio SQL.",
+  "promotionalText": "Nowość v3.2.1: 13 Poradników Eksperckich, 96 interaktywnych lekcji w 15 strefach, natywne Universal Links, tryb ciemny/jasny oraz samodzielne zarządzanie kontem.",
   "keywords": "programowanie,javascript,react,html,css,sql,git,nodejs,typescript,fullstack,kurs it,nauka kodu",
-  "description": "Zostań profesjonalnym Full Stack Developerem z aplikacją mobilną Full Stack Academy na iPhone'a i iPada!\n\nUcz się programowania krok po kroku poprzez Interaktywną Mapę Kursu z 96 lekcjami w 15 strefach, praktyczne zadania w edytorze kodu na żywo, symulator terminala Bash/Git, Studio REST API oraz Studio Bazy Danych SQL.\n\nGŁÓWNE FUNKCJE APLIKACJI (WERSJA 3.0):\n• Interaktywna Mapa Kursu (15 stref i 96 lekcji) z płynnymi animacjami przejść oraz inspektorem postępów na żywo.\n• Pełna ścieżka programisty: Internet, HTML5, CSS3, JavaScript ES6+, Git, TypeScript, React, Node.js, Express, PostgreSQL/Prisma, OAuth2/JWT, Stripe, Vitest/Playwright, Docker/CI/CD, Next.js oraz Scrum.\n• Wbudowana Piaskownica Kodu (HTML/CSS/JS) z automatyczną weryfikacją testów jednostkowych i AST.\n• Symulator Terminala UNIX/Bash, systemu Git, Studio Bazy Danych SQL oraz Wizualizator JavaScript Event Loop.\n• Fiszki SM-2, ściągi techniczne, Kreator CV IT oraz Egzaminy Live Coding (Mock Interviews).\n• Grywalizacja: punkty XP, ligi tygodniowe, Wyzwanie Dnia, odznaki oraz imienny Certyfikat Ukończenia Kursu.\n• Edycja Otwarta 0 zł i tryb Offline umożliwiający powtarzanie materiałów w podróży.",
+  "description": "Zostań profesjonalnym Full Stack Developerem z aplikacją mobilną Full Stack Academy na iPhone'a i iPada!\n\nUcz się programowania krok po kroku poprzez Interaktywną Mapę Kursu z 96 lekcjami w 15 strefach, 13 autorskich Poradników Eksperckich z przykładami produkcyjnego kodu, praktyczne zadania w edytorze kodu na żywo, symulator terminala Bash/Git, Studio REST API oraz Studio Bazy Danych SQL.\n\nGŁÓWNE FUNKCJE APLIKACJI (WERSJA 3.2.1):\n• Interaktywna Mapa Kursu (15 stref i 96 lekcji) z płynnymi animacjami przejść oraz inspektorem postępów na żywo.\n• 13 autorskich Poradników Eksperckich (architektura Full Stack, Event Loop, React 19, PostgreSQL, bezpieczeństwo JWT/OWASP, Docker, CI/CD, Playwright).\n• Pełna ścieżka programisty: Internet, HTML5, CSS3, JavaScript ES6+, Git, TypeScript, React, Node.js, Express, PostgreSQL/Prisma, OAuth2/JWT, Stripe, Vitest/Playwright, Docker/CI/CD, Next.js oraz Scrum.\n• Wbudowana Piaskownica Kodu (HTML/CSS/JS) z automatyczną weryfikacją testów jednostkowych i AST.\n• Symulator Terminala UNIX/Bash, systemu Git, Studio Bazy Danych SQL oraz Wizualizator JavaScript Event Loop.\n• Fiszki SM-2, ściągi techniczne, Kreator CV IT, synchronizacja z GitHub oraz Egzaminy Live Coding (Mock Interviews).\n• Grywalizacja: punkty XP, ligi tygodniowe, Wyzwanie Dnia, odznaki oraz imienny Certyfikat Ukończenia Kursu.\n• Edycja Otwarta 0 zł z pełnym wsparciem trybu jasnego i ciemnego, bez barier logowania w bazie wiedzy i poradnikach.",
+  "releaseNotes": {
+    "pl-PL": "Wersja 3.2.1 (Build 11):\n• Nowa sekcja 13 autorskich Poradników Eksperckich z przykładami produkcyjnego kodu.\n• Pełna obsługa Apple Universal Links (/poradniki/*, /baza-wiedzy/*, /app/*) oraz ulepszone Safe Area dla iPhone'a (Dynamic Island) i iPada.\n• Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.\n• Poprawki stabilności WKWebView, płynniejsze przewijanie i ulepszony tryb jasny/ciemny.",
+    "en-US": "Version 3.2.1 (Build 11):\n• New Engineering Guides library with 13 original long-form technical articles and production code examples.\n• Full Apple Universal Links deep-linking (/poradniki/*, /baza-wiedzy/*, /app/*) and upgraded Safe Area handling for iPhone & iPad.\n• Self-service in-app account deletion and JSON progress backup in Career & Backup.\n• WKWebView stability improvements, smoother native iOS scrolling, and refined Dark/Light themes."
+  },
+  "appReviewNotes": "Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated features (XP progress, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the email/password demo account provided in App Store Connect Sign-In Information or register a new test account via Email & Password.",
   "category": "Education",
   "secondaryCategory": "Developer Tools",
   "ageRating": "4+",
@@ -30,7 +35,13 @@
     "iphone67Screenshots": [
       "/app-store/iphone-67-1-landing.png",
       "/app-store/iphone-67-2-map.png",
-      "/app-store/iphone-67-3-lesson.png"
+      "/app-store/iphone-67-3-lesson.png",
+      "/app-store/iphone-67-4-guides.png"
+    ],
+    "ipad13Screenshots": [
+      "/app-store/ipad-13-1-landing.png",
+      "/app-store/ipad-13-2-guides.png",
+      "/app-store/ipad-13-3-lesson.png"
     ]
   }
 }

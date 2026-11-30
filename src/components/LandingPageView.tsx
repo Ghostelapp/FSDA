@@ -412,7 +412,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           TOP BAR CONTRACT (Strict 3-Zone Dark Obsidian Glass Header + Scroll Progress)
       ===================================================================== */}
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06080E]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-6 lg:gap-8 px-3 sm:px-8 py-3 sm:py-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 xl:gap-6 px-3 sm:px-6 xl:px-8 py-3 sm:py-3.5">
           <a
             href="#top"
             onClick={(e) => {
@@ -422,22 +422,22 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             aria-label={isEn ? 'Full Stack Academy — Back to top' : 'Full Stack Academy — Powrót na górę strony'}
             className="whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg p-0.5 sm:p-1"
           >
-            <span className="sm:hidden">
+            <span className="xl:hidden">
               <BrandLogo compact />
             </span>
-            <span className="hidden sm:inline">
+            <span className="hidden xl:inline">
               <BrandLogo />
             </span>
           </a>
 
           <nav
             aria-label={isEn ? 'Landing navigation' : 'Nawigacja strony głównej'}
-            className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium text-[#94A3B8]"
+            className="hidden lg:flex items-center gap-3.5 xl:gap-6 text-xs xl:text-sm font-medium text-[#94A3B8]"
           >
             <button
               type="button"
               onClick={() => scrollToSection('metoda-nauki')}
-              className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
             >
               {isEn ? 'Method' : 'Metoda nauki'}
             </button>
@@ -458,7 +458,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             <button
               type="button"
               onClick={() => scrollToSection('plany-dostepu')}
-              className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
             >
               {isEn ? 'Free Access' : 'Darmowy dostęp'}
             </button>
@@ -486,24 +486,24 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <LanguageToggle variant="compact" />
             <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={handlePrimaryAction}
               data-testid="landing-top-cta"
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="px-2.5 sm:px-3.5 xl:px-4 py-1.5 sm:py-2 text-xs xl:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               {isAuthenticated ? (
                 <>
-                  <span className="hidden sm:inline">{isEn ? 'Dashboard →' : 'Pulpit Kursanta →'}</span>
-                  <span className="sm:hidden">{isEn ? 'Dashboard →' : 'Pulpit →'}</span>
+                  <span className="hidden xl:inline">{isEn ? 'Dashboard →' : 'Pulpit Kursanta →'}</span>
+                  <span className="xl:hidden">{isEn ? 'App →' : 'Pulpit →'}</span>
                 </>
               ) : (
                 <>
-                  <span className="hidden sm:inline">{isEn ? 'Start Free →' : 'Rozpocznij za darmo →'}</span>
-                  <span className="sm:hidden">{isEn ? 'Start →' : 'Start 0 zł →'}</span>
+                  <span className="hidden xl:inline">{isEn ? 'Start Free →' : 'Rozpocznij za darmo →'}</span>
+                  <span className="xl:hidden">{isEn ? 'Start →' : 'Start 0 zł →'}</span>
                 </>
               )}
             </button>

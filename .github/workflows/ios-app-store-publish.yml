@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Tryb budowania iOS (xcode-archive lub eas-cloud)'
+        description: 'Tryb budowania iOS (xcode-archive, eas-cloud lub eas-cloud-and-submit)'
         required: true
         default: 'xcode-archive'
+        type: choice
+        options:
+          - xcode-archive
+          - eas-cloud
+          - eas-cloud-and-submit
   push:
     branches:
       - release/ios-app-store
@@ -28,20 +33,40 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      - name: Weryfikacja metadanych App Store i zasobów iOS (v3.2.1 build 11)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const appJson = JSON.parse(fs.readFileSync("expo-mobile-app/app.json", "utf8"));
+            if (appJson.expo.ios.bundleIdentifier !== "com.fullstackacademy.app") throw new Error("Invalid bundleIdentifier");
+            if (Number(appJson.expo.ios.buildNumber) < 11) throw new Error("buildNumber must be >= 11");
+            const icon = fs.readFileSync("expo-mobile-app/assets/ios-icon-1024x1024.png");
+            if (icon.readUInt32BE(16) !== 1024 || icon.readUInt32BE(20) !== 1024 || icon[25] !== 2) {
+              throw new Error("iOS icon must be 1024x1024 opaque RGB PNG");
+            }
+            console.log("iOS config & 1024x1024 RGB icon verified:", appJson.expo.version, "build", appJson.expo.ios.buildNumber);
+          '
+
       - name: Instalacja zależności projektu Expo iOS
         working-directory: ./expo-mobile-app
         run: npm install
 
+      - name: Sprawdzenie typów TypeScript (expo-mobile-app)
+        working-directory: ./expo-mobile-app
+        run: npx tsc --noEmit
+
       - name: Wygeneruj natywny projekt Xcode (expo prebuild --platform ios)
+        if: ${{ github.event.inputs.mode == 'xcode-archive' || github.event_name == 'push' }}
         working-directory: ./expo-mobile-app
         run: npx expo prebuild --platform ios --clean
 
       - name: Instalacja CocoaPods
+        if: ${{ github.event.inputs.mode == 'xcode-archive' || github.event_name == 'push' }}
         working-directory: ./expo-mobile-app/ios
         run: pod install
 
       - name: Zbuduj niepodpisane archiwum weryfikacyjne Xcode (Release / Generic iOS)
-        if: ${{ github.event.inputs.mode != 'eas-cloud' }}
+        if: ${{ github.event.inputs.mode == 'xcode-archive' || github.event_name == 'push' }}
         working-directory: ./expo-mobile-app/ios
         run: |
           WORKSPACE=$(find . -maxdepth 1 -name "*.xcworkspace" | head -n 1)
@@ -67,16 +92,23 @@ jobs:
           fi
 
       - name: Zbuduj podpisany plik .IPA w Expo EAS Cloud (gdy ustawiono EXPO_TOKEN)
-        if: github.event.inputs.mode == 'eas-cloud' && steps.ios-config.outputs.has_expo_token == 'true'
+        if: (github.event.inputs.mode == 'eas-cloud' || github.event.inputs.mode == 'eas-cloud-and-submit') && steps.ios-config.outputs.has_expo_token == 'true'
         working-directory: ./expo-mobile-app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli build -p ios --profile production --non-interactive
 
+      - name: Wyślij zbudowane .IPA do TestFlight / App Store Connect (gdy wybrano eas-cloud-and-submit)
+        if: github.event.inputs.mode == 'eas-cloud-and-submit' && steps.ios-config.outputs.has_expo_token == 'true'
+        working-directory: ./expo-mobile-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli submit -p ios --profile production --latest --non-interactive
+
       - name: Udostępnij wygenerowany projekt iOS i metadane App Store
         uses: actions/upload-artifact@v4
         with:
-          name: fullstack-academy-ios-app-store-artifacts
+          name: fullstack-academy-ios-v3.2.1-build11-artifacts
           path: |
             public/app-store/*
             public/.well-known/apple-app-site-association

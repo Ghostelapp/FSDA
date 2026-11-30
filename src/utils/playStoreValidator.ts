@@ -204,6 +204,11 @@ export interface AppStoreListingMeta {
   promotionalText: string;
   keywords: string;
   description: string;
+  releaseNotes?: {
+    'pl-PL'?: string;
+    'en-US'?: string;
+  };
+  appReviewNotes?: string;
   category: string;
   ageRating: string;
   usesNonExemptEncryption: boolean;
@@ -219,6 +224,7 @@ export interface AppStoreListingMeta {
     icon1024Opaque: string;
     appleTouchIcon180: string;
     iphone67Screenshots: string[];
+    ipad13Screenshots?: string[];
   };
 }
 
@@ -263,6 +269,8 @@ export function validateAppStoreListing(listing: AppStoreListingMeta): PlayStore
   const keywordsLen = listing.keywords.trim().length;
   const promoLen = listing.promotionalText.trim().length;
   const descLen = listing.description.trim().length;
+  const ipadShots = listing.assets.ipad13Screenshots || [];
+  const hasRequiredIpadShots = !listing.supportsTablet || ipadShots.length >= 3;
 
   return [
     {
@@ -307,9 +315,12 @@ export function validateAppStoreListing(listing: AppStoreListingMeta): PlayStore
     },
     {
       id: 'ios-assets',
-      title: `Grafiki App Store (Ikona 1024x1024 RGB bez alpha, ${listing.assets.iphone67Screenshots.length} zrzuty iPhone 6.7")`,
-      passed: Boolean(listing.assets.icon1024Opaque) && listing.assets.iphone67Screenshots.length >= 3,
-      details: 'Ikona 1024×1024 RGB bez przezroczystości oraz zrzuty 1290×2796 (iPhone 6.7") gotowe.',
+      title: `Grafiki App Store (Ikona 1024x1024 RGB, ${listing.assets.iphone67Screenshots.length}× iPhone 6.7", ${ipadShots.length}× iPad 13")`,
+      passed:
+        Boolean(listing.assets.icon1024Opaque) &&
+        listing.assets.iphone67Screenshots.length >= 3 &&
+        hasRequiredIpadShots,
+      details: `Ikona 1024×1024 RGB bez alpha, ${listing.assets.iphone67Screenshots.length} zrzuty 1290×2796 (iPhone 6.7") oraz ${ipadShots.length} zrzuty 2048×2732 (iPad 13").`,
     },
   ];
 }

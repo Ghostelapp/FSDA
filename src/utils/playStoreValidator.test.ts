@@ -142,6 +142,11 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   ) as AppleAppSiteAssociation;
   const aasaRes = validateAppleAssociation(aasa, 'com.fullstackacademy.app');
   assert.equal(aasaRes.valid, true, `AASA errors: ${aasaRes.errors.join(', ')}`);
+  const aasaComponents = aasa.applinks?.details?.[0]?.components || [];
+  assert.ok(
+    aasaComponents.some((c) => c['/'] === '/poradniki/*'),
+    'apple-app-site-association must include /poradniki/* Universal Link route'
+  );
 
   const badAasaRes = validateAppleAssociation({}, 'com.fullstackacademy.app');
   assert.equal(badAasaRes.valid, false);
@@ -149,6 +154,11 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   const appStoreMeta = JSON.parse(
     fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8')
   ) as AppStoreListingMeta;
+  assert.equal(appStoreMeta.version, '3.2.1');
+  assert.equal(appStoreMeta.buildNumber, '11');
+  assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
+  assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
+
   const iosChecks = validateAppStoreListing(appStoreMeta);
   assert.equal(iosChecks.length, 5);
   for (const check of iosChecks) {
@@ -156,9 +166,11 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   }
 
   const expoAppJson = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/app.json'), 'utf-8'));
+  assert.equal(expoAppJson.expo.version, '3.2.1');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
-  assert.equal(expoAppJson.expo.ios.buildNumber, '4');
+  assert.equal(expoAppJson.expo.ios.buildNumber, '11');
   assert.ok(expoAppJson.expo.ios.associatedDomains.includes('applinks:fsda.tech'));
+  assert.deepEqual(expoAppJson.expo.ios.infoPlist.CFBundleLocalizations, ['pl', 'en']);
   assert.equal(
     expoAppJson.expo.ios.privacyManifests.NSPrivacyAccessedAPITypes[0].NSPrivacyAccessedAPIType,
     'NSPrivacyAccessedAPICategoryUserDefaults'
@@ -167,21 +179,46 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
     expoAppJson.expo.ios.privacyManifests.NSPrivacyAccessedAPITypes[0].NSPrivacyAccessedAPITypeReasons.includes('CA92.1')
   );
 
+  const expoAppTsx = fs.readFileSync(path.resolve('expo-mobile-app/App.tsx'), 'utf-8');
+  assert.match(expoAppTsx, /SafeAreaProvider/);
+  assert.match(expoAppTsx, /resolveAcademyDeepLink/);
+  assert.match(expoAppTsx, /allowsBackForwardNavigationGestures/);
+
+  const firestoreRules = fs.readFileSync(path.resolve('firestore.rules'), 'utf-8');
+  assert.match(
+    firestoreRules,
+    /allow delete:\s*if \(isOwner\(userId\) && resource\.data\.role != 'admin'\) \|\| isAdmin\(\);/,
+    'firestore.rules must allow non-admin owners to self-delete their profile (Apple Guideline 5.1.1(v))'
+  );
+
   // Verify 1024x1024 iOS icon is RGB (color type 2 = opaque, no alpha channel)
   const iconBuf = fs.readFileSync(path.resolve('public/app-store/app-store-icon-1024x1024.png'));
   assert.equal(iconBuf.readUInt32BE(16), 1024);
   assert.equal(iconBuf.readUInt32BE(20), 1024);
   assert.equal(iconBuf[25], 2, 'iOS App Store icon must be opaque RGB (colorType 2)');
 
-  // Verify all 3 iPhone 6.7" screenshots are 1290x2796 RGB
+  // Verify all 4 iPhone 6.7" screenshots are 1290x2796 RGB
   for (const shotName of [
     'public/app-store/iphone-67-1-landing.png',
     'public/app-store/iphone-67-2-map.png',
     'public/app-store/iphone-67-3-lesson.png',
+    'public/app-store/iphone-67-4-guides.png',
   ]) {
     const buf = fs.readFileSync(path.resolve(shotName));
     assert.equal(buf.readUInt32BE(16), 1290, `${shotName} width must be 1290`);
     assert.equal(buf.readUInt32BE(20), 2796, `${shotName} height must be 2796`);
+    assert.equal(buf[25], 2, `${shotName} must be opaque RGB (colorType 2)`);
+  }
+
+  // Verify all 3 iPad 13" screenshots are 2048x2732 RGB (required when supportsTablet: true)
+  for (const shotName of [
+    'public/app-store/ipad-13-1-landing.png',
+    'public/app-store/ipad-13-2-guides.png',
+    'public/app-store/ipad-13-3-lesson.png',
+  ]) {
+    const buf = fs.readFileSync(path.resolve(shotName));
+    assert.equal(buf.readUInt32BE(16), 2048, `${shotName} width must be 2048`);
+    assert.equal(buf.readUInt32BE(20), 2732, `${shotName} height must be 2732`);
     assert.equal(buf[25], 2, `${shotName} must be opaque RGB (colorType 2)`);
   }
 
@@ -192,7 +229,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
     fs.readFileSync(path.resolve('public/fullstack-academy-ios-app-pack.zip'))
   );
   assert.equal(isValidZipBuffer(iosZip), true, 'public/fullstack-academy-ios-app-pack.zip must be a valid PKZIP archive');
-  assert.ok(iosZip.length > 400_000, 'iOS ZIP archive should include Expo project, App Store 1290x2796 screenshots, and 1024x1024 icon');
+  assert.ok(iosZip.length > 400_000, 'iOS ZIP archive should include Expo project, App Store screenshots, and 1024x1024 icon');
 });
 
 test('GitHub Actions workflows avoid invalid secrets in step if-conditions and Android TWA manifest resources exist', () => {
