@@ -94,9 +94,9 @@ console.log(greeting);`,
           'Wywołaj console.log(courseName, lessonsCompleted);',
         ],
         rules: [
-          { id: 'r1', description: 'Deklaracja stałej courseName', ruleType: 'js_contains', target: 'courseName' },
-          { id: 'r2', description: 'Użycie słowa kluczowego const', ruleType: 'js_contains', target: 'const' },
-          { id: 'r3', description: 'Wywołanie console.log obecne', ruleType: 'js_contains', target: 'console.log' },
+          { id: 'r1', description: 'Użycie słowa kluczowego const', ruleType: 'js_contains', target: 'const' },
+          { id: 'r2', description: 'Zmienna courseName ma wartość "Full Stack Academy", a lessonsCompleted to liczba 5', ruleType: 'js_runtime_assert', target: 'typeof courseName === "string" && courseName === "Full Stack Academy" && lessonsCompleted === 5' },
+          { id: 'r3', description: 'Konsola wypisuje "Full Stack Academy" oraz 5', ruleType: 'js_runtime_assert', target: '__logs.some(l => l.includes("Full Stack Academy") && l.includes("5"))' },
         ],
       },
       independentTask: {
@@ -195,27 +195,29 @@ console.log("Witaj,", wyswietlanaNazwa);`,
       ],
       interactiveExercise: {
         id: 'ex-js-conditionals',
-        title: 'Oceń wynik egzaminu za pomocą instrukcji if / else',
-        instructions: 'W pliku app.js zadeklaruj const points = 85; a następnie użyj instrukcji if (points >= 70), aby wypisać w console.log("Egzamin zdany!"), a w bloku else wypisz "Wymagana poprawka".',
-        task: 'Zastosuj instrukcję if / else sprawdzającą points >= 70.',
+        title: 'Napisz funkcję oceniającą wynik egzaminu (if / else)',
+        instructions: 'W pliku app.js napisz funkcję evaluateExam(points), która za pomocą if (points >= 70) zwraca "Egzamin zdany!", a w bloku else zwraca "Wymagana poprawka". Następnie wypisz w console.log(evaluateExam(85)).',
+        task: 'Zaimplementuj funkcję evaluateExam(points) z instrukcją if / else i przetestuj ją w console.log.',
         starterCode: {
           html: '<h2>Kalkulator Wyniku Egzaminu</h2>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: 'const points = 85;\n// Dopisz instrukcję if / else poniżej:\n',
+          js: 'function evaluateExam(points) {\n  // Użyj if (points >= 70) / else i zwróć odpowiedni napis\n}\n\nconsole.log(evaluateExam(85));\n',
         },
         solutionCode: {
           html: '<h2>Kalkulator Wyniku Egzaminu</h2>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: 'const points = 85;\nif (points >= 70) {\n  console.log("Egzamin zdany!");\n} else {\n  console.log("Wymagana poprawka");\n}',
+          js: 'function evaluateExam(points) {\n  if (points >= 70) {\n    return "Egzamin zdany!";\n  } else {\n    return "Wymagana poprawka";\n  }\n}\n\nconsole.log(evaluateExam(85));',
         },
         hints: [
-          'Wpisz: if (points >= 70) { console.log("Egzamin zdany!"); }',
-          'Dopisz: else { console.log("Wymagana poprawka"); }',
+          'Sprawdź warunek: if (points >= 70) { return "Egzamin zdany!"; }',
+          'W bloku else zwróć: return "Wymagana poprawka";',
+          'Wywołaj console.log(evaluateExam(85)); aby zobaczyć wynik w konsoli.',
         ],
         rules: [
-          { id: 'r1', description: 'Instrukcja warunkowa if użyta', ruleType: 'js_contains', target: 'if' },
-          { id: 'r2', description: 'Blok else obecny', ruleType: 'js_contains', target: 'else' },
-          { id: 'r3', description: 'Tekst "Egzamin zdany!" obecny', ruleType: 'js_contains', target: 'Egzamin zdany!' },
+          { id: 'r1', description: 'Instrukcja warunkowa if oraz blok else użyte w kodzie', ruleType: 'js_contains', target: 'if' },
+          { id: 'r2', description: 'evaluateExam(85) oraz evaluateExam(70) zwracają "Egzamin zdany!"', ruleType: 'js_runtime_assert', target: 'typeof evaluateExam === "function" && evaluateExam(85) === "Egzamin zdany!" && evaluateExam(70) === "Egzamin zdany!"' },
+          { id: 'r3', description: 'evaluateExam(50) oraz evaluateExam(69) zwracają "Wymagana poprawka"', ruleType: 'js_runtime_assert', target: 'typeof evaluateExam === "function" && evaluateExam(50) === "Wymagana poprawka" && evaluateExam(69) === "Wymagana poprawka"' },
+          { id: 'r4', description: 'Wynik "Egzamin zdany!" został wypisany w konsoli', ruleType: 'js_console_output', target: 'Egzamin zdany!' },
         ],
       },
       independentTask: {
@@ -334,9 +336,9 @@ console.log(\`Liczba transakcji: \${expenses.length}, Suma: \${total} zł\`);`,
           'Napisz pętlę: for (const mod of modules) { console.log(mod); }',
         ],
         rules: [
-          { id: 'r1', description: 'Tablica modules zdefiniowana', ruleType: 'js_contains', target: 'modules' },
-          { id: 'r2', description: 'Pętla for obecna w kodzie', ruleType: 'js_contains', target: 'for' },
-          { id: 'r3', description: 'Wywołanie console.log wewnątrz skryptu', ruleType: 'js_contains', target: 'console.log' },
+          { id: 'r1', description: 'Pętla for użyta do iteracji po tablicy', ruleType: 'js_contains', target: 'for' },
+          { id: 'r2', description: 'Tablica modules zawiera ["HTML", "CSS", "JS"]', ruleType: 'js_runtime_assert', target: 'Array.isArray(modules) && modules.length === 3 && modules[0] === "HTML" && modules[1] === "CSS" && modules[2] === "JS"' },
+          { id: 'r3', description: 'Konsola wypisuje kolejno "HTML", "CSS" oraz "JS"', ruleType: 'js_runtime_assert', target: '__logs.length >= 3 && __logs.some(l => l.includes("HTML")) && __logs.some(l => l.includes("CSS")) && __logs.some(l => l.includes("JS"))' },
         ],
       },
       independentTask: {
@@ -461,9 +463,8 @@ console.log(laptopPrice, bookPrice);`,
           'Wywołaj: console.log(calculateArea(5, 4));',
         ],
         rules: [
-          { id: 'r1', description: 'Funkcja calculateArea zdefiniowana', ruleType: 'js_contains', target: 'calculateArea' },
-          { id: 'r2', description: 'Słowo kluczowe return lub funkcja strzałkowa => obecne', ruleType: 'js_contains', target: 'calculateArea(' },
-          { id: 'r3', description: 'Wypisanie wyniku w console.log', ruleType: 'js_contains', target: 'console.log' },
+          { id: 'r1', description: 'Funkcja calculateArea jest zdefiniowana i poprawnie mnoży argumenty', ruleType: 'js_runtime_assert', target: 'typeof calculateArea === "function" && calculateArea(5, 4) === 20 && calculateArea(7, 3) === 21 && calculateArea(0, 10) === 0' },
+          { id: 'r2', description: 'Wywołanie calculateArea(5, 4) zostało wypisane w konsoli (wynik 20)', ruleType: 'js_console_output', target: '20' },
         ],
       },
       independentTask: {
@@ -589,9 +590,8 @@ console.log(\`Motyw: \${theme}, Cel dzienny: \${dailyGoalMinutes} min\`);`,
           'Wywołaj: console.log(name, level);',
         ],
         rules: [
-          { id: 'r1', description: 'Obiekt student zdefiniowany', ruleType: 'js_contains', target: 'student' },
-          { id: 'r2', description: 'Właściwość name obecna', ruleType: 'js_contains', target: 'name' },
-          { id: 'r3', description: 'Wypisanie wyniku w console.log', ruleType: 'js_contains', target: 'console.log' },
+          { id: 'r1', description: 'Obiekt student posiada pola name: "Kamil" oraz level: 4', ruleType: 'js_runtime_assert', target: 'student && typeof student === "object" && student.name === "Kamil" && student.level === 4' },
+          { id: 'r2', description: 'Wartości pól obiektu zostały wypisane w konsoli ("Kamil" i "4")', ruleType: 'js_runtime_assert', target: '__logs.some(l => l.includes("Kamil") && l.includes("4"))' },
         ],
       },
       independentTask: {
@@ -712,9 +712,9 @@ console.log("Łączne XP aktywnych:", totalActiveXp); // 900`,
           'Wypisz wynik: console.log(passedScores);',
         ],
         rules: [
-          { id: 'r1', description: 'Wywołanie metody filter', ruleType: 'js_contains', target: '.filter(' },
-          { id: 'r2', description: 'Zmienna passedScores obecna', ruleType: 'js_contains', target: 'passedScores' },
-          { id: 'r3', description: 'Warunek progu 80 w kodzie', ruleType: 'js_contains', target: '80' },
+          { id: 'r1', description: 'Wywołanie metody .filter() na tablicy scores', ruleType: 'js_contains', target: '.filter(' },
+          { id: 'r2', description: 'Zmienna passedScores zwraca dokładnie [82, 95, 90] bez mutowania scores', ruleType: 'js_runtime_assert', target: 'Array.isArray(passedScores) && JSON.stringify(passedScores) === "[82,95,90]" && scores.length === 5' },
+          { id: 'r3', description: 'Przefiltrowane oceny zostały wypisane w konsoli', ruleType: 'js_console_output', target: '82' },
         ],
       },
       independentTask: {
@@ -836,9 +836,9 @@ btn.addEventListener('click', () => {
           'W środku funkcji ustaw title.textContent = "Zadanie Wykonane!";',
         ],
         rules: [
-          { id: 'r1', description: 'Pobranie elementu querySelector', ruleType: 'js_contains', target: 'document.querySelector' },
-          { id: 'r2', description: 'Rejestracja addEventListener z click', ruleType: 'js_contains', target: 'addEventListener' },
-          { id: 'r3', description: 'Zmiana właściwości textContent', ruleType: 'js_contains', target: 'textContent' },
+          { id: 'r1', description: 'Zarejestrowano obsługę zdarzenia przez addEventListener', ruleType: 'js_contains', target: 'addEventListener' },
+          { id: 'r2', description: 'Przed kliknięciem nagłówek #headingTitle zachowuje pierwotny tekst', ruleType: 'js_runtime_assert', target: '__document.querySelector("#headingTitle").textContent !== "Zadanie Wykonane!"' },
+          { id: 'r3', description: 'Kliknięcie w #actionBtn zmienia tekst #headingTitle na "Zadanie Wykonane!"', ruleType: 'js_runtime_assert', target: '(() => { const b = __document.querySelector("#actionBtn"); const h = __document.querySelector("#headingTitle"); b.click(); return h.textContent === "Zadanie Wykonane!"; })()' },
         ],
       },
       independentTask: {
@@ -898,15 +898,26 @@ btn.addEventListener('click', () => {
         'Pisać synchronicznie wyglądający kod asynchroniczny z użyciem słów kluczowych async i await',
       ],
       prerequisites: ['Lekcje 1-3 z modułu JS'],
-      theoryMarkdown: `JavaScript wykonuje kod w **jednym głównym wątku (Single-Threaded)**. Gdyby długie operacje — takie jak zapytanie sieciowe do bazy danych czy odczyt dużego pliku — blokowały ten wątek, cała strona zamarzłaby całkowicie na kilka sekund. Przeglądarka i Node.js rozwiązują ten problem dzięki **architekturze asynchronicznej opartej na Event Loop**.
+      theoryMarkdown: `JavaScript wykonuje kod w **jednym głównym wątku (Single-Threaded)** — w danej chwili potrafi robić tylko jedną rzecz naraz. Gdyby czekanie na odpowiedź serwera (np. 2 sekundy) zatrzymywało ten wątek, strona całkowicie by zamarzła i nie reagowała na żadne kliknięcie.
 
-**1. Jak naprawdę działa Pętla Zdarzeń (Event Loop)?**
-1. **Call Stack (Stos wywołań):** Wykonuje bieżące funkcje synchroniczne.
-2. **Web APIs:** Przeglądarka przejmuje zadania oczekujące w tle (timery \`setTimeout\`, operacje sieciowe \`fetch\`, nasłuchiwacze kliknięć), zwalniając główny wątek dla płynnych animacji 60 FPS.
-3. **Microtask Queue vs Macrotask (Callback) Queue:** Gdy zakończy się \`Promise\`, jego kontynuacja trafia do priorytetowej kolejki **Microtasks** i wykona się natychmiast po wyczyszczeniu stosu wywołań — zawsze przed callbackami z \`setTimeout(..., 0)\` czekającymi w kolejce makrozadań!
+**1. Event Loop na prostym przykładzie restauracji:**
+Wyobraź sobie małą restaurację z **jednym kelnerem** (główny wątek JS):
+- **Call Stack (Blat kelnera):** Szybkie czynności wykonywane od razu (np. podanie karty, \`console.log\`).
+- **Web APIs (Kuchnia w tle):** Wolne zadania, na które trzeba poczekać — np. gotowanie zupy (\`fetch\` z serwera) lub minutnik (\`setTimeout\`). Kelner przekazuje zamówienie do kuchni i **wraca obsługiwać innych gości**, zamiast stać bezczynnie pod drzwiami!
+- **Kolejka Microtasks (Priorytetowe dzwonki — \`Promise\`):** Gdy danie VIP jest gotowe, kelner odbiera je natychmiast, jak tylko skończy bieżące zdanie.
+- **Kolejka Macrotasks (Zwykła kolejka — \`setTimeout\`):** Zwykłe dzwonki czekają, aż kelner skończy zadania natychmiastowe i wszystkie Microtaski.
 
-**2. Cykl życia obietnicy \`Promise\` i rewolucja \`async / await\`:**
-Obiekt \`Promise\` reprezentuje przyszłą wartość i może znajdować się w jednym z trzech stanów: *pending* (w toku), *fulfilled* (spełniona) lub *rejected* (odrzucona). Zamiast nieczytelnego łańcucha zagnieżdżonych callbacków lub długiego \`.then().then()\`, nowoczesny standard ES2017 daje nam składnię **\`async / await\`**:
+Sprawdź to krok po kroku na klasycznym przykładzie:
+\`\`\`javascript
+console.log('1. Start');                                      // Call Stack (od razu)
+setTimeout(() => console.log('2. Timer 0ms'), 0);             // Macrotask (na samym końcu!)
+Promise.resolve().then(() => console.log('3. Promise'));      // Microtask (przed timerem!)
+console.log('4. Koniec kodu synchronicznego');                // Call Stack (od razu)
+// Kolejność w konsoli: 1 -> 4 -> 3 -> 2
+\`\`\`
+
+**2. Cykl życia obietnicy \`Promise\` i wygoda \`async / await\`:**
+Obiekt \`Promise\` to „kwitek z numerkiem zamówienia” reprezentujący przyszłą wartość. Ma 3 stany: *pending* (w trakcie), *fulfilled* (gotowe) lub *rejected* (błąd). Zamiast plątać się w długich \`.then().then()\`, używamy czytelnego zapisu **\`async / await\`** — wygląda jak zwykły kod linijka po linijce, ale nie blokuje przeglądarki:
 
 \`\`\`javascript
 async function loadUserData(userId) {
@@ -920,7 +931,7 @@ async function loadUserData(userId) {
 }
 \`\`\`
 
-**3. Równoległość (\`Promise.all\` i \`Promise.allSettled\`):**
+**3. Równoległe pobieranie (\`Promise.all\`):**
 Gdy dwa zapytania nie zależą od siebie (np. profil użytkownika i lista powiadomień), nie czekaj na nie po kolei dwoma osobnymi \`await\`, bo podwoisz czas ładowania. Uruchom je jednocześnie przez \`await Promise.all([fetchUser(), fetchAlerts()])\`, a obie odpowiedzi spłyną w czasie najwolniejszego z nich.`,
       codeExamples: [
         {
@@ -965,9 +976,9 @@ runDemo();`,
           'Wywołaj fetchGreeting();',
         ],
         rules: [
-          { id: 'r1', description: 'Słowo kluczowe async obecne', ruleType: 'js_contains', target: 'async function' },
-          { id: 'r2', description: 'Blok try/catch zdefiniowany', ruleType: 'js_contains', target: 'try' },
-          { id: 'r3', description: 'Wywołanie console.log z powitaniem', ruleType: 'js_contains', target: 'Pobieranie powitania' },
+          { id: 'r1', description: 'Użyto funkcji async oraz bloku try/catch', ruleType: 'js_contains', target: 'try' },
+          { id: 'r2', description: 'fetchGreeting jest funkcją asynchroniczną zwracającą obiekt Promise', ruleType: 'js_runtime_assert', target: 'typeof fetchGreeting === "function" && fetchGreeting() instanceof Promise' },
+          { id: 'r3', description: 'Funkcja po wywołaniu wypisuje w konsoli "Pobieranie powitania..."', ruleType: 'js_console_output', target: 'Pobieranie powitania' },
         ],
       },
       independentTask: {
@@ -1110,9 +1121,9 @@ Gdy użytkownik szybko wpisuje frazy w wyszukiwarkę lub przełącza zakładki z
           'Pobierz JSON: const post = await response.json();',
         ],
         rules: [
-          { id: 'r1', description: 'Wywołanie fetch obecne', ruleType: 'js_contains', target: 'fetch(' },
-          { id: 'r2', description: 'Weryfikacja response.ok', ruleType: 'js_contains', target: 'response.ok' },
-          { id: 'r3', description: 'Parsowanie response.json()', ruleType: 'js_contains', target: 'response.json()' },
+          { id: 'r1', description: 'Kod weryfikuje status response.ok i parsuje odpowiedź przez response.json()', ruleType: 'js_contains', target: 'response.ok' },
+          { id: 'r2', description: 'getPosts jest funkcją asynchroniczną zwracającą Promise', ruleType: 'js_runtime_assert', target: 'typeof getPosts === "function" && getPosts() instanceof Promise' },
+          { id: 'r3', description: 'Funkcja realnie wywołuje fetch() pod wskazany endpoint jsonplaceholder', ruleType: 'js_runtime_assert', target: '__fetchCalls.some(c => c.url.includes("jsonplaceholder.typicode.com/posts/1"))' },
         ],
       },
       independentTask: {

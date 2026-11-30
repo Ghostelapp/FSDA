@@ -888,9 +888,9 @@ function validateAge(age) {
           'Przypisz wynik do document.getElementById("price-out").textContent.',
         ],
         rules: [
-          { id: 'r1', description: 'Użyto konstrukcji try', ruleType: 'js_contains', target: 'try' },
-          { id: 'r2', description: 'Użyto konstrukcji catch', ruleType: 'js_contains', target: 'catch' },
-          { id: 'r3', description: 'Użyto API Intl.NumberFormat', ruleType: 'js_contains', target: 'Intl.NumberFormat' },
+          { id: 'r1', description: 'Użyto konstrukcji try / catch', ruleType: 'js_contains', target: 'try' },
+          { id: 'r2', description: 'Użyto API Intl.NumberFormat', ruleType: 'js_contains', target: 'Intl.NumberFormat' },
+          { id: 'r3', description: 'Element #price-out zawiera sformatowaną kwotę 249,99 zł / PLN', ruleType: 'js_runtime_assert', target: '(() => { const t = __document.getElementById("price-out").textContent; return (t.includes("249,99") || t.includes("249.99")) && (t.includes("zł") || t.includes("PLN")); })()' },
         ],
       },
       independentTask: {
@@ -1132,9 +1132,9 @@ Klasyczna sesja z identyfikatorem w **Redisie** daje natychmiastową możliwoś�
           'Dodaj właściwość sameSite: "strict".',
         ],
         rules: [
-          { id: 'r1', description: 'Flaga httpOnly: true ustawiona', ruleType: 'js_contains', target: 'httpOnly: true' },
-          { id: 'r2', description: 'Flaga secure: true ustawiona', ruleType: 'js_contains', target: 'secure: true' },
-          { id: 'r3', description: 'Polityka sameSite ustawiona na strict', ruleType: 'js_contains', target: 'strict' },
+          { id: 'r1', description: 'Obiekt cookieOptions ma httpOnly ustawione na boolean true', ruleType: 'js_runtime_assert', target: 'cookieOptions && cookieOptions.httpOnly === true' },
+          { id: 'r2', description: 'Obiekt cookieOptions ma secure ustawione na boolean true', ruleType: 'js_runtime_assert', target: 'cookieOptions && cookieOptions.secure === true' },
+          { id: 'r3', description: 'Polityka sameSite ustawiona na "strict" (lub "lax")', ruleType: 'js_runtime_assert', target: 'cookieOptions && (cookieOptions.sameSite === "strict" || cookieOptions.sameSite === "lax")' },
         ],
       },
       independentTask: {

@@ -719,9 +719,9 @@ JS defines seven primitives (\`string\`, \`number\`, \`boolean\`, \`undefined\`,
         'Call console.log(courseName, lessonsCompleted);',
       ],
       ruleDescriptions: {
-        r1: 'Declared constant courseName',
-        r2: 'Used the const keyword',
-        r3: 'console.log() call present',
+        r1: 'Used the const keyword',
+        r2: 'courseName equals "Full Stack Academy" and lessonsCompleted equals 5',
+        r3: 'Console output prints both "Full Stack Academy" and 5',
       },
     },
     independentTask: {
@@ -922,19 +922,18 @@ React compares object references via \`Object.is\`. Mutating \`todos.push(newIte
       { step: 3, title: 'Return a valid JSX tree', description: 'Return a single root wrapper or <>...</> fragment.' },
     ],
     interactiveExercise: {
-      title: 'Interactive React Like Counter Structure',
+      title: 'Build Immutable State & an Interactive Like Counter (useState Pattern)',
       instructions:
-        'Design the visual markup of a React LikeButton widget: a container with class like-widget, a button labeled "Polubienie" / Like, and a counter badge <span class="badge">42</span>.',
-      task: 'Create a .like-widget wrapper containing a button ("Polubienie") and <span class="badge">.',
+        'In the JS tab implement a pure function incrementLikes(state) returning a NEW object { ...state, count: state.count + 1 } without mutating state, and attach a click listener on #likeBtn that updates likeState and #likeCount (42 -> 43 -> 44).',
+      task: 'Implement immutable incrementLikes(state) and wire #likeBtn clicks to update #likeCount.',
       hints: [
-        'Use <div class="like-widget">.',
-        'Include <button type="button">Polubienie</button>.',
-        'Include <span class="badge">42</span>.',
+        'Inside incrementLikes(state), return a fresh object: return { ...state, count: state.count + 1 };',
+        'Inside the click listener, assign likeState = incrementLikes(likeState);',
+        'Update DOM text: counter.textContent = String(likeState.count);',
       ],
       ruleDescriptions: {
-        r1: 'Container class .like-widget is present',
-        r2: 'Interactive button element is present',
-        r3: 'Counter badge with class .badge is present',
+        r1: 'incrementLikes(state) returns a new object with count + 1 without mutating the input',
+        r2: 'Clicking #likeBtn twice updates #likeCount from 42 to 43 and then 44',
       },
     },
     independentTask: {
@@ -1032,19 +1031,18 @@ Each middleware receives \`(req, res, next)\`:
       { step: 3, title: 'Declare GET/POST route handlers', description: 'Return structured payloads via res.json().' },
     ],
     interactiveExercise: {
-      title: 'Express Server Health Status Widget',
+      title: 'Write a Real Express Auth Middleware authMiddleware(req, res, next)',
       instructions:
-        'Design an Express status banner containing a .server-status container, the route snippet <code>GET /api/courses</code>, and status badge <span class="status-200">200 OK</span>.',
-      task: 'Build a .server-status widget showing GET /api/courses and 200 OK.',
+        'In the JS tab implement authMiddleware(req, res, next): if req.headers.authorization equals "Bearer secret123", call next(); otherwise return res.status(401).json({ error: "Unauthorized" }) without calling next().',
+      task: 'Implement authMiddleware(req, res, next) checking the Authorization header.',
       hints: [
-        'Wrap in <div class="server-status">.',
-        'Include <code>GET /api/courses</code>.',
-        'Include <span class="status-200">200 OK</span>.',
+        'Read the header safely: const auth = req.headers && req.headers.authorization;',
+        'When auth === "Bearer secret123", call return next();',
+        'Otherwise return res.status(401).json({ error: "Unauthorized" });',
       ],
       ruleDescriptions: {
-        r1: 'Container class .server-status is present',
-        r2: 'Endpoint route GET /api/courses is rendered',
-        r3: 'HTTP 200 OK status badge is rendered',
+        r1: 'Valid "Bearer secret123" header invokes next() without returning 401',
+        r2: 'Missing or invalid header responds with 401 JSON error and does NOT invoke next()',
       },
     },
     independentTask: {

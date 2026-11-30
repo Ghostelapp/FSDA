@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   REQUIRED_QUIZ_SCORE,
   validateExerciseCode,
+  executeSandboxedJsAssertion,
   generateSandboxDocument,
   stripCodeComments,
   checkLessonCompletionEligibility,
@@ -312,6 +313,135 @@ test('MODULES_DATA enforces sequential 1..N lesson order, pedagogical progressio
   for (const id of ['html-10', 'html-11', 'html-12', 'html-13', 'html-14', 'css-9', 'js-10', 'git-6', 'sec-5', 'fullstack-4', 'fullstack-5', 'test-4', 'devops-4', 'next-4', 'career-4']) {
     assert.ok(seenLessonIds.has(id), `Expected lesson ${id} to be included in MODULES_DATA`);
   }
+
+  // Module 1 introduces Internet, VS Code, Terminal and DevTools BEFORE HTML (Module 2) -> CSS (Module 3) -> JS (Module 4)
+  assert.equal(MODULES_DATA[0].id, 1);
+  assert.equal(MODULES_DATA[0].lessons[0].id, 'fund-1');
+  assert.equal(MODULES_DATA[1].id, 2);
+  assert.equal(MODULES_DATA[1].lessons[0].id, 'html-7');
+  assert.equal(MODULES_DATA[2].id, 3);
+  assert.equal(MODULES_DATA[3].id, 4);
+  assert.equal(MODULES_DATA[3].lessons[0].id, 'js-1');
+  assert.ok(MODULES_DATA[0].prerequisites[0].toLowerCase().includes('brak'));
+  assert.ok(MODULES_DATA[1].prerequisites[0].includes('Moduł 1'));
+  assert.ok(MODULES_DATA[2].prerequisites[0].includes('Moduł 2'));
+  assert.ok(MODULES_DATA[3].prerequisites[0].includes('Moduł 3'));
 });
+
+test('Runtime exercise verification rejects keyword-spoofing cheats and buggy logic while passing alternative valid implementations', () => {
+  const byId = new Map(MODULES_DATA.flatMap((m) => m.lessons).map((l) => [l.id, l]));
+
+  // 1. js-1: mere presence of "const", "courseName", "console.log" with wrong values MUST fail
+  const js1 = byId.get('js-1')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(js1, {
+      ...js1.starterCode,
+      js: 'const courseName = "Zly Kurs"; let lessonsCompleted = 99; console.log("nic");',
+    }).allPassed,
+    false
+  );
+  // Alternative valid JS (single quotes + template literal) MUST pass
+  assert.equal(
+    validateExerciseCode(js1, {
+      ...js1.starterCode,
+      js: "const courseName = 'Full Stack Academy'; let lessonsCompleted = 5; console.log(`${courseName}: ${lessonsCompleted}`);",
+    }).allPassed,
+    true
+  );
+
+  // 2. js-6: hardcoded always-pass function MUST fail; valid ternary/if-else MUST pass
+  const js6 = byId.get('js-6')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(js6, {
+      ...js6.starterCode,
+      js: 'function evaluateExam(points) { if (points >= 0) return "Egzamin zdany!"; else return "Egzamin zdany!"; } console.log(evaluateExam(85));',
+    }).allPassed,
+    false
+  );
+
+  // 3. js-8: arrow function returning width * height MUST pass; broken constant return 20 MUST fail
+  const js8 = byId.get('js-8')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(js8, {
+      ...js8.starterCode,
+      js: 'const calculateArea = () => 20; console.log(calculateArea(5, 4));',
+    }).allPassed,
+    false
+  );
+  assert.equal(
+    validateExerciseCode(js8, {
+      ...js8.starterCode,
+      js: 'const calculateArea = (w, h) => w * h; console.log(calculateArea(5, 4));',
+    }).allPassed,
+    true
+  );
+
+  // 4. react-1: mutating state.count++ in place MUST fail immutability assertion
+  const react1 = byId.get('react-1')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(react1, {
+      ...react1.starterCode,
+      js: 'let likeState = { count: 42 }; function incrementLikes(state) { state.count += 1; return state; } const btn = document.querySelector("#likeBtn"); const c = document.querySelector("#likeCount"); btn.addEventListener("click", () => { likeState = incrementLikes(likeState); c.textContent = String(likeState.count); });',
+    }).allPassed,
+    false
+  );
+
+  // 5. react-3: mutating cartReducer via state.push() MUST fail
+  const react3 = byId.get('react-3')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(react3, {
+      ...react3.starterCode,
+      js: 'function cartReducer(state, action) { if (action.type === "ADD") { state.push(action.item); return state; } return []; }',
+    }).allPassed,
+    false
+  );
+
+  // 6. node-1: middleware that always calls next() without checking Authorization MUST fail
+  const node1 = byId.get('node-1')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(node1, {
+      ...node1.starterCode,
+      js: 'function authMiddleware(req, res, next) { next(); }',
+    }).allPassed,
+    false
+  );
+
+  // 7. fullstack-1: static HTML with technology badges and no real API wiring MUST fail
+  const fs1 = byId.get('fullstack-1')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(fs1, {
+      html: '<div class="fullstack-card"><code>React + Express + PostgreSQL</code><span>End-to-End Type Safety</span></div>',
+      css: '',
+      js: 'console.log("Static card only");',
+    }).allPassed,
+    false
+  );
+
+  // 8. fullstack-3: webhook handler skipping signature validation or idempotency MUST fail
+  const fs3 = byId.get('fullstack-3')!.interactiveExercise;
+  assert.equal(
+    validateExerciseCode(fs3, {
+      ...fs3.starterCode,
+      js: 'function handleStripeWebhook(event, sig, secret, ids) { return { status: 200, duplicate: false, activated: true }; }',
+    }).allPassed,
+    false
+  );
+});
+
+test('executeSandboxedJsAssertion blocks unsafe global/prototype escapes while allowing valid ES6 class constructors', () => {
+  assert.equal(executeSandboxedJsAssertion('', 'const x = window.location;', 'true').ok, false);
+  assert.equal(executeSandboxedJsAssertion('', 'const x = globalThis;', 'true').ok, false);
+  assert.equal(executeSandboxedJsAssertion('', 'const x = "".constructor.constructor("return 1")();', 'true').ok, false);
+  assert.equal(executeSandboxedJsAssertion('', 'const c = document.cookie;', 'true').ok, false);
+
+  const classResult = executeSandboxedJsAssertion(
+    '',
+    'class CustomErr extends Error { constructor(code, msg) { super(msg); this.code = code; } }',
+    'new CustomErr(404, "Missing").code === 404'
+  );
+  assert.equal(classResult.ok, true);
+  assert.equal(classResult.passed, true);
+});
+
 
 

@@ -952,8 +952,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
               </p>
               <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                 {isEn
-                  ? 'Full learning roadmap from HTML5 and CSS through React 19, Node.js, and SQL up to Docker.'
-                  : 'Kompletna ścieżka od podstaw HTML5 i CSS przez React 19, Node.js i SQL aż po Docker.'}
+                  ? 'Full learning roadmap from Internet & Developer Tools through HTML5, CSS, React 19, Node.js, and SQL up to Docker.'
+                  : 'Kompletna ścieżka od narzędzi programisty, HTML5 i CSS przez React 19, Node.js i SQL aż po Docker.'}
               </p>
             </div>
             <div className="lg:px-8">
@@ -2068,13 +2068,16 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <p className="text-sm text-[#CBD5E1] leading-relaxed">
                     {isEn ? (
                       <>
-                        Recommended start: <strong>Module 01: HTML5 Foundations</strong> (Lesson 1:
-                        First HTML Tags). You can launch the interactive workspace right away.
+                        Recommended start: <strong>Module 01: Developer Tools &amp; Internet</strong>{' '}
+                        (Lesson 1: How the Internet Works, VS Code &amp; Terminal), followed right away by{' '}
+                        <strong>Module 02: HTML5 Foundations</strong>.
                       </>
                     ) : (
                       <>
-                        Rekomendowany start to <strong>Moduł 01: Podstawy HTML5</strong> (Lekcja 1:
-                        Pierwsze znaczniki HTML). Możesz od razu uruchomić interaktywną aplikację.
+                        Rekomendowany start to{' '}
+                        <strong>Moduł 01: Start i Narzędzia Programisty</strong> (Lekcja 1: Jak działa
+                        Internet, VS Code i Terminal), a zaraz po nim{' '}
+                        <strong>Moduł 02: Podstawy HTML</strong>.
                       </>
                     )}
                   </p>

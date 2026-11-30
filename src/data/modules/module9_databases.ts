@@ -591,12 +591,17 @@ CREATE TABLE enrollments (
 );
 \`\`\`
 
-**2. Transakcje ACID — Wszystko albo nic!**
-Wyobraź sobie przelew 100 zł z konta A na konto B:
-1. Odejmujemy 100 zł z konta A.
-2. *(W tym ułamku sekundy pada zasilanie serwera lub pojawia się błąd!)*
-3. Dodajemy 100 zł do konta B.
-Bez transakcji 100 zł wyparowałoby z systemu! **Transakcja** gwarantuje **Atomowość (Atomicity)**: albo wszystkie operacje wewnątrz bloku zakończą się sukcesem (\`COMMIT\`), albo w razie jakiegokolwiek błędu baza cofnie wszystkie dotychczasowe zmiany (\`ROLLBACK\`), jakby nic się nie wydarzyło.
+**2. Transakcje ACID — prosta gwarancja „wszystko albo nic”:**
+Wyobraź sobie przelew 100 zł z konta Ani na konto Bartka. To dwa osobne kroki w bazie:
+1. Odejmujemy 100 zł z konta Ani.
+2. *(W tym ułamku sekundy gaśnie prąd w serwerowni lub pojawia się błąd!)*
+3. Dodajemy 100 zł do konta Bartka.
+
+Bez transakcji 100 zł zniknęłoby w powietrzu! **Transakcja** pakuje oba kroki w jedną niepodzielną paczkę opisaną skrótem **ACID**:
+- **A — Atomicity (Atomowość / wszystko albo nic):** Albo udają się *wszystkie* kroki (\`COMMIT\`), albo w razie najmniejszego błędu baza cofa wszystko do stanu sprzed przelewu (\`ROLLBACK\`).
+- **C — Consistency (Spójność):** Baza pilnuje reguł — np. suma pieniędzy na obu kontach przed i po przelewie pozostaje taka sama, a saldo nie może spaść poniżej zera, jeśli zabrania tego warunek \`CHECK\`.
+- **I — Isolation (Izolacja):** Gdy dwa przelewy dzieją się w tej samej milisekundzie, nie przeszkadzają sobie nawzajem — inni użytkownicy nie zobaczą „pół-przelewu” w trakcie wykonywania.
+- **D — Durability (Trwałość):** Gdy baza odpowie \`COMMIT\`, zmiana jest trwale zapisana na dysku i nie zniknie nawet po nagłym restarcie serwera.
 
 \`\`\`typescript
 // Transakcja interaktywna w Prisma ORM:

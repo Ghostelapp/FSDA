@@ -112,7 +112,10 @@ test('all 96 lessons across 15 modules (including 14 HTML5 lessons) have valid i
   const { validateExerciseCode } = await import('./codeRunner');
 
   assert.equal(MODULES_DATA.length, 15);
-  assert.equal(MODULES_DATA[0].lessons.length, 14);
+  assert.equal(MODULES_DATA[0].lessons.length, 6);
+  assert.equal(MODULES_DATA[0].lessons[0].id, 'fund-1');
+  assert.equal(MODULES_DATA[1].lessons.length, 14);
+  assert.equal(MODULES_DATA[1].lessons[0].id, 'html-7');
 
   const allLessons = MODULES_DATA.flatMap((m) => m.lessons);
   assert.equal(allLessons.length, 96);

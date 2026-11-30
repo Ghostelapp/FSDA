@@ -649,19 +649,19 @@ export function getLandingFaqItems(language: AppLanguage, totalLessonsCount: num
         id: 'faq-1',
         question: 'I have never coded before. Can I succeed starting from Module 01?',
         answer:
-          'Yes. Module 01 (HTML5 Foundations) is built specifically for complete beginners. Every concept starts with a clear everyday analogy and glossary before placing you inside an 80% pre-built scaffold where you fill in missing lines step by step.',
+          'Yes. Module 01 (Developer Tools & Internet) is built specifically for complete beginners: you first learn how the web works, VS Code, the Terminal, and DevTools, and then move smoothly into Module 02 (HTML5) with everyday analogies and hands-on code exercises.',
       },
       {
         id: 'faq-2',
         question: 'How does this platform differ from traditional video courses?',
         answer:
-          'Video courses often leave you staring at a blank editor after hours of passive watching. Here you write real code in the browser from minute one, practice across 6 built-in simulators (Bash/Git Terminal, SQL Studio, REST API Client, JS Event Loop), and get instant rule feedback.',
+          'Video courses often leave you staring at a blank editor after hours of passive watching. Here you write real code in the browser from minute one, practice across 6 built-in simulators (Bash/Git Terminal, SQL Studio, REST API Client, JS Event Loop), and get instant runtime verification.',
       },
       {
         id: 'faq-3',
         question: 'Do I need to install heavy software on my computer to begin?',
         answer:
-          'No. The code editor, live visual preview, SQL engine, and terminal simulator run directly inside your browser on desktop, tablet, and mobile. Later modules also walk you step-by-step through installing VS Code, Git, and Docker locally.',
+          'No. The code editor, live visual preview, SQL engine, and terminal simulator run directly inside your browser on desktop, tablet, and mobile. Module 01 also introduces VS Code and the terminal before HTML, while later modules guide you through Git and Docker locally.',
       },
       {
         id: 'faq-4',
@@ -682,19 +682,19 @@ export function getLandingFaqItems(language: AppLanguage, totalLessonsCount: num
       id: 'faq-1',
       question: 'Nigdy wcześniej nie programowałem. Czy poradzę sobie od pierwszego modułu?',
       answer:
-        'Tak. Moduł 01 (Podstawy HTML5) jest ułożony specjalnie dla osób startujących całkowicie od zera. Każde pojęcie wyjaśniamy najpierw prostą analogią z codziennego życia i krótkim słowniczkiem, a w edytorze otrzymujesz gotowy w 80% szkielet kodu, w którym dopisujesz brakujące linijki.',
+        'Tak. Moduł 01 (Start i Narzędzia Programisty) jest ułożony specjalnie dla osób startujących całkowicie od zera — najpierw poznajesz działanie Internetu, edytor VS Code, Terminal i DevTools, a następnie płynnie przechodzisz do Modułu 02 (Podstawy HTML5) z prostymi analogiami i praktycznymi zadaniami.',
     },
     {
       id: 'faq-2',
       question: 'Czym ta platforma różni się od zwykłych kursów wideo?',
       answer:
-        'W kursach wideo spędzasz dziesiątki godzin na biernym oglądaniu, po czym zostajesz przed pustym edytorem. Tutaj od pierwszej minuty piszesz kod w przeglądarce, trenujesz w 6 symulatorach (Terminal Bash/Git, Studio SQL, Klient REST API, Event Loop) i widzisz natychmiastowe sprawdzenie kroków.',
+        'W kursach wideo spędzasz dziesiątki godzin na biernym oglądaniu, po czym zostajesz przed pustym edytorem. Tutaj od pierwszej minuty piszesz kod w przeglądarce, trenujesz w 6 symulatorach (Terminal Bash/Git, Studio SQL, Klient REST API, Event Loop) i widzisz natychmiastową weryfikację działania kodu.',
     },
     {
       id: 'faq-3',
       question: 'Czy muszę instalować specjalne programy na komputerze?',
       answer:
-        'Nie. Cały edytor kodu, podgląd strony na żywo, baza SQL oraz symulator terminala działają od razu w przeglądarce na komputerze, tablecie i telefonie. W dalszych modułach przeprowadzimy Cię też krok po kroku przez instalację VS Code, Gita i Dockera.',
+        'Nie. Cały edytor kodu, podgląd strony na żywo, baza SQL oraz symulator terminala działają od razu w przeglądarce na komputerze, tablecie i telefonie. Już w Module 01 poznasz jednak podstawy VS Code i terminala, a w kolejnych modułach instalację Gita oraz Dockera.',
     },
     {
       id: 'faq-4',

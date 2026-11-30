@@ -2,22 +2,22 @@ import { Module } from '../../types';
 
 export const MODULE_1: Module = {
   id: 1,
-  title: 'Jak działa Internet, Edytor Kodu i Terminal (Narzędzia)',
+  title: 'Start i Narzędzia Programisty — Internet, VS Code i Terminal',
   category: 'Podstawy',
-  description: 'Gdy potrafisz już budować strony w HTML, CSS i JavaScript, dowiedz się jak przeglądarka łączy się z serwerem (HTTP/DNS), jak pracować w edytorze VS Code, używać Terminala oraz Narzędzi Deweloperskich (F12).',
+  description: 'Krótkie, praktyczne wprowadzenie przed pierwszą lekcją HTML: zrozumiesz jak przeglądarka rozmawia z serwerem (HTTP/DNS), skonfigurujesz edytor VS Code, opanujesz podstawy Terminala i Narzędzi Deweloperskich (F12).',
   badgeName: 'Pionier Terminala',
   badgeIcon: 'Terminal',
   durationHours: 16,
   totalXp: 480,
-  prerequisites: ['Podstawy HTML, CSS i JavaScript'],
+  prerequisites: ['Brak — zaczynamy całkowicie od zera!'],
   topics: [
-    'Jak działa internet: przeglądarka (Klient), serwer i kody HTTP (200, 404)',
-    'Jak komputer wykonuje kod: algorytmy i zmienne w pamięci',
+    'Jak działa internet: przeglądarka (Klient), serwer, DNS i kody HTTP (200, 404)',
+    'Jak komputer wykonuje kod: myślenie algorytmiczne i zmienne w pamięci',
     'Konfiguracja środowiska: VS Code, skróty klawiszowe i Prettier',
     'Terminal od podstaw: tworzenie folderów i nawigacja po plikach',
     'Narzędzia przeglądarki (DevTools F12) oraz pliki konfiguracyjne .env',
   ],
-  projectBrief: 'Konfiguracja bezpiecznego środowiska programistycznego i skrypt startowy w bash.',
+  projectBrief: 'Konfiguracja bezpiecznego środowiska programistycznego i przygotowanie warsztatu przed pisaniem HTML.',
   lessons: [
     {
       id: 'fund-1',

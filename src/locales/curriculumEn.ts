@@ -35,9 +35,24 @@ export interface LocalizedProjectFields {
 
 export const MODULES_EN: Record<number, LocalizedModuleFields> = {
   1: {
+    title: 'Getting Started & Developer Tools — How the Web Works, VS Code & Terminal',
+    description:
+      'A concise, beginner-friendly foundation before your first HTML lesson: learn how browsers talk to servers (HTTP/DNS), set up VS Code, master basic Terminal navigation, and inspect pages with DevTools (F12).',
+    categoryLabel: 'Foundations',
+    badgeName: 'Terminal Pioneer',
+    topics: [
+      'How the internet works: browser (Client), server, DNS, and HTTP status codes (200, 404)',
+      'How computers execute code: algorithms and variables in memory',
+      'Environment setup: VS Code, keyboard shortcuts, and Prettier',
+      'Terminal from scratch: creating folders and navigating files',
+      'Browser DevTools (F12) and .env configuration files',
+    ],
+    projectBrief: 'Configuring a clean developer workspace before writing your first HTML page.',
+  },
+  2: {
     title: 'HTML Foundations — Building Your First Pages from Scratch',
     description:
-      'The easiest start into web development! Step by step, without confusing jargon and with ready hints, learn to add headings, text, lists, images, links, and forms.',
+      'Step by step, without confusing jargon and with ready hints, learn to add headings, text, lists, images, links, tables, and accessible forms.',
     categoryLabel: 'Foundations',
     badgeName: 'HTML Foundations Master',
     topics: [
@@ -59,7 +74,7 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
     projectBrief:
       'Module Capstone: Your first online business card with a headline, photo, skills list, and contact form.',
   },
-  2: {
+  3: {
     title: 'CSS — Modern Styling & Layouts',
     description:
       'Selectors, specificity, the Box Model, flexible Flexbox, two-dimensional CSS Grid, Mobile-First approach, animations, and CSS variables.',
@@ -78,7 +93,7 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
     ],
     projectBrief: 'Module Project: A fully responsive SaaS product landing page with animations and dark mode.',
   },
-  3: {
+  4: {
     title: 'JavaScript — Logic & Interactivity',
     description:
       'Variables (const, let), primitive and reference types, arrow functions, DOM manipulation, event handling, async programming (Promises, async/await), and Fetch API.',
@@ -97,21 +112,6 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
       'Fetching network data: Fetch API, headers, JSON parsing, and graceful try/catch error handling',
     ],
     projectBrief: 'Module Project: TaskFlow task manager app with filtering, LocalStorage persistence, and animations.',
-  },
-  4: {
-    title: 'How the Internet Works, Code Editor & Terminal (Tools)',
-    description:
-      'Now that you can build pages in HTML, CSS, and JavaScript, learn how browsers talk to servers (HTTP/DNS), work in VS Code, use the Terminal, and inspect with DevTools (F12).',
-    categoryLabel: 'Foundations',
-    badgeName: 'Terminal Pioneer',
-    topics: [
-      'How the internet works: browser (Client), server, and HTTP status codes (200, 404)',
-      'How computers execute code: algorithms and variables in memory',
-      'Environment setup: VS Code, keyboard shortcuts, and Prettier',
-      'Terminal from scratch: creating folders and navigating files',
-      'Browser DevTools (F12) and .env configuration files',
-    ],
-    projectBrief: 'Configuring a secure developer environment and writing a startup bash script.',
   },
   5: {
     title: 'Git & GitHub — Version Control & Team Workflow',
@@ -1495,6 +1495,10 @@ function translateRuleDescriptionEn(rule: ExerciseRule): string {
       return `CSS stylesheet includes "${rule.target}"`;
     case 'js_contains':
       return `JavaScript includes "${rule.target}"`;
+    case 'js_console_output':
+      return `Console output prints "${rule.target}" at runtime`;
+    case 'js_runtime_assert':
+      return `Runtime behavior check passes (${rule.id})`;
     default:
       return rule.description;
   }

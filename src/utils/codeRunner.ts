@@ -247,6 +247,411 @@ function checkHtmlAttributeInOpeningTag(
   return false;
 }
 
+const BLOCKED_EXERCISE_RUNTIME_PATTERNS =
+  /(?:\.\s*constructor\b|\[\s*['"`]constructor['"`]\s*\]|\b(?:__proto__|globalThis|window|self|top|parent|frames|navigator|location|history|process|require|module|exports|eval|importScripts|XMLHttpRequest|WebSocket|indexedDB|sessionStorage)\b|\bFunction\s*\(|\bdocument\s*\.\s*(?:cookie|domain|write|writeln)\b)/;
+
+const EXERCISE_SHADOWED_GLOBALS = [
+  'window',
+  'self',
+  'globalThis',
+  'top',
+  'parent',
+  'frames',
+  'navigator',
+  'location',
+  'history',
+  'process',
+  'require',
+  'module',
+  'exports',
+  'Function',
+  'XMLHttpRequest',
+  'WebSocket',
+  'indexedDB',
+  'sessionStorage',
+  'alert',
+  'confirm',
+  'prompt',
+  'open',
+  'setTimeout',
+  'setInterval',
+] as const;
+
+interface MiniDomElement {
+  tagName: string;
+  id: string;
+  className: string;
+  value: string;
+  disabled: boolean;
+  children: MiniDomElement[];
+  parentElement: MiniDomElement | null;
+  textContent: string;
+  innerHTML: string;
+  classList: {
+    add: (...cls: string[]) => void;
+    remove: (...cls: string[]) => void;
+    toggle: (cls: string, force?: boolean) => boolean;
+    contains: (cls: string) => boolean;
+  };
+  addEventListener: (event: string, listener: (evt: Record<string, unknown>) => void) => void;
+  removeEventListener: (event: string, listener: (evt: Record<string, unknown>) => void) => void;
+  dispatchEvent: (eventOrType: string | { type: string; preventDefault?: () => void }) => boolean;
+  click: () => void;
+  appendChild: (child: MiniDomElement) => MiniDomElement;
+  remove: () => void;
+  querySelector: (selector: string) => MiniDomElement | null;
+  querySelectorAll: (selector: string) => MiniDomElement[];
+  getAttribute: (name: string) => string | null;
+  setAttribute: (name: string, val: string) => void;
+}
+
+function createMiniElement(
+  tagName: string,
+  attrs: Record<string, string> = {},
+  initialText = ''
+): MiniDomElement {
+  const listeners = new Map<string, Array<(evt: Record<string, unknown>) => void>>();
+  const attrMap = new Map<string, string>(
+    Object.entries(attrs).map(([k, v]) => [k.toLowerCase(), v])
+  );
+  let textVal = initialText;
+  let htmlVal = initialText;
+
+  const getClasses = () =>
+    (attrMap.get('class') || '')
+      .split(/\s+/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+  const setClasses = (classes: string[]) => {
+    attrMap.set('class', Array.from(new Set(classes)).join(' '));
+  };
+
+  const el: MiniDomElement = {
+    tagName: tagName.toUpperCase(),
+    get id() {
+      return attrMap.get('id') || '';
+    },
+    set id(v: string) {
+      attrMap.set('id', String(v));
+    },
+    get className() {
+      return attrMap.get('class') || '';
+    },
+    set className(v: string) {
+      attrMap.set('class', String(v));
+    },
+    value: attrs.value ?? '',
+    disabled: 'disabled' in attrs,
+    children: [],
+    parentElement: null,
+    get textContent() {
+      if (this.children.length > 0 && !textVal) {
+        return this.children.map((c) => c.textContent).join(' ');
+      }
+      return textVal;
+    },
+    set textContent(v: string) {
+      textVal = String(v ?? '');
+      htmlVal = textVal;
+      this.children = [];
+    },
+    get innerHTML() {
+      if (this.children.length > 0) {
+        return this.children
+          .map((c) => `<${c.tagName.toLowerCase()}>${c.innerHTML}</${c.tagName.toLowerCase()}>`)
+          .join('');
+      }
+      return htmlVal;
+    },
+    set innerHTML(v: string) {
+      htmlVal = String(v ?? '');
+      textVal = htmlVal.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      this.children = [];
+    },
+    classList: {
+      add: (...cls: string[]) => {
+        setClasses([...getClasses(), ...cls]);
+      },
+      remove: (...cls: string[]) => {
+        const removeSet = new Set(cls);
+        setClasses(getClasses().filter((c) => !removeSet.has(c)));
+      },
+      toggle: (cls: string, force?: boolean) => {
+        const current = getClasses();
+        const has = current.includes(cls);
+        const shouldHave = typeof force === 'boolean' ? force : !has;
+        if (shouldHave && !has) setClasses([...current, cls]);
+        if (!shouldHave && has) setClasses(current.filter((c) => c !== cls));
+        return shouldHave;
+      },
+      contains: (cls: string) => getClasses().includes(cls),
+    },
+    addEventListener: (event, listener) => {
+      const key = event.toLowerCase();
+      const existing = listeners.get(key) || [];
+      existing.push(listener);
+      listeners.set(key, existing);
+    },
+    removeEventListener: (event, listener) => {
+      const key = event.toLowerCase();
+      const existing = listeners.get(key) || [];
+      listeners.set(
+        key,
+        existing.filter((fn) => fn !== listener)
+      );
+    },
+    dispatchEvent: (eventOrType) => {
+      const evtObj =
+        typeof eventOrType === 'string'
+          ? { type: eventOrType, preventDefault: () => {}, target: el }
+          : { preventDefault: () => {}, target: el, ...eventOrType };
+      const handlers = listeners.get(String(evtObj.type).toLowerCase()) || [];
+      for (const fn of handlers) {
+        fn(evtObj);
+      }
+      return true;
+    },
+    click: () => {
+      el.dispatchEvent('click');
+    },
+    appendChild: (child: MiniDomElement) => {
+      child.parentElement = el;
+      el.children.push(child);
+      return child;
+    },
+    remove: () => {
+      if (el.parentElement) {
+        el.parentElement.children = el.parentElement.children.filter((c) => c !== el);
+        el.parentElement = null;
+      }
+    },
+    querySelector: (selector: string) => el.querySelectorAll(selector)[0] || null,
+    querySelectorAll: (selector: string) => {
+      const all: MiniDomElement[] = [];
+      const walk = (node: MiniDomElement) => {
+        for (const child of node.children) {
+          if (matchesSimpleSelector(child, selector)) all.push(child);
+          walk(child);
+        }
+      };
+      walk(el);
+      return all;
+    },
+    getAttribute: (name: string) => attrMap.get(name.toLowerCase()) ?? null,
+    setAttribute: (name: string, val: string) => {
+      attrMap.set(name.toLowerCase(), String(val));
+    },
+  };
+
+  return el;
+}
+
+function matchesSimpleSelector(el: MiniDomElement, rawSelector: string): boolean {
+  const selector = rawSelector.trim();
+  if (!selector) return false;
+  if (selector.startsWith('#')) {
+    return el.id === selector.slice(1);
+  }
+  if (selector.startsWith('.')) {
+    return el.classList.contains(selector.slice(1));
+  }
+  const tagIdMatch = selector.match(/^([a-zA-Z0-9-]+)#([a-zA-Z0-9_-]+)$/);
+  if (tagIdMatch) {
+    return el.tagName.toLowerCase() === tagIdMatch[1].toLowerCase() && el.id === tagIdMatch[2];
+  }
+  const tagClassMatch = selector.match(/^([a-zA-Z0-9-]+)\.([a-zA-Z0-9_-]+)$/);
+  if (tagClassMatch) {
+    return (
+      el.tagName.toLowerCase() === tagClassMatch[1].toLowerCase() &&
+      el.classList.contains(tagClassMatch[2])
+    );
+  }
+  return el.tagName.toLowerCase() === selector.toLowerCase();
+}
+
+function createMiniDom(html: string) {
+  const body = createMiniElement('body');
+  const flatElements: MiniDomElement[] = [];
+  const tagRegex = /<([a-zA-Z][a-zA-Z0-9-]*)([^>]*?)(?:\/>|>([\s\S]*?)<\/\1\s*>|>)/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = tagRegex.exec(html || '')) !== null) {
+    const [, tagName, rawAttrs = '', inner = ''] = match;
+    const attrs: Record<string, string> = {};
+    const attrRegex = /([a-zA-Z0-9_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let attrMatch: RegExpExecArray | null;
+    while ((attrMatch = attrRegex.exec(rawAttrs)) !== null) {
+      const key = attrMatch[1];
+      const val = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '';
+      attrs[key.toLowerCase()] = val;
+    }
+    const cleanText = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const el = createMiniElement(tagName, attrs, cleanText);
+    flatElements.push(el);
+    body.children.push(el);
+    el.parentElement = body;
+
+    // Also parse direct nested elements inside containers so querySelector finds buttons/spans inside divs/forms
+    if (inner && /<[a-zA-Z]/.test(inner)) {
+      const nestedRegex = /<([a-zA-Z][a-zA-Z0-9-]*)([^>]*?)(?:\/>|>([\s\S]*?)<\/\1\s*>|>)/g;
+      let nestedMatch: RegExpExecArray | null;
+      while ((nestedMatch = nestedRegex.exec(inner)) !== null) {
+        const [, nTag, nRawAttrs = '', nInner = ''] = nestedMatch;
+        const nAttrs: Record<string, string> = {};
+        let nAttrMatch: RegExpExecArray | null;
+        while ((nAttrMatch = attrRegex.exec(nRawAttrs)) !== null) {
+          nAttrs[nAttrMatch[1].toLowerCase()] = nAttrMatch[2] ?? nAttrMatch[3] ?? nAttrMatch[4] ?? '';
+        }
+        const nText = nInner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const childEl = createMiniElement(nTag, nAttrs, nText);
+        flatElements.push(childEl);
+        el.appendChild(childEl);
+      }
+    }
+  }
+
+  return {
+    body,
+    getElementById: (id: string) => flatElements.find((el) => el.id === id) || null,
+    querySelector: (selector: string) =>
+      flatElements.find((el) => matchesSimpleSelector(el, selector)) || body.querySelector(selector),
+    querySelectorAll: (selector: string) => {
+      const matched = flatElements.filter((el) => matchesSimpleSelector(el, selector));
+      if (matched.length > 0) return matched;
+      return body.querySelectorAll(selector);
+    },
+    createElement: (tag: string) => createMiniElement(tag),
+  };
+}
+
+export interface SandboxedJsEvalResult {
+  ok: boolean;
+  passed: boolean;
+  logs: string[];
+  errors: string[];
+  errorMessage?: string;
+}
+
+export function executeSandboxedJsAssertion(
+  html: string,
+  userJs: string,
+  assertionExpr: string,
+  language: AppLanguage = 'pl'
+): SandboxedJsEvalResult {
+  const isEn = language === 'en';
+  const stripped = stripCodeComments(userJs || '', 'js');
+  if (BLOCKED_EXERCISE_RUNTIME_PATTERNS.test(stripped)) {
+    return {
+      ok: false,
+      passed: false,
+      logs: [],
+      errors: [],
+      errorMessage: isEn
+        ? 'Blocked restricted browser/global API in exercise code.'
+        : 'Zablokowano niedozwolone API przeglądarki lub obiekt globalny w kodzie ćwiczenia.',
+    };
+  }
+
+  const logs: string[] = [];
+  const errors: string[] = [];
+  const fetchCalls: Array<{ url: string; options?: Record<string, unknown> }> = [];
+  const storageMap = new Map<string, string>();
+  const miniDocument = createMiniDom(html);
+
+  const mockConsole = {
+    log: (...args: unknown[]) => {
+      logs.push(
+        args
+          .map((a) => {
+            if (typeof a === 'string') return a;
+            try {
+              return JSON.stringify(a);
+            } catch {
+              return String(a);
+            }
+          })
+          .join(' ')
+      );
+    },
+    error: (...args: unknown[]) => {
+      errors.push(args.map((a) => String(a)).join(' '));
+    },
+    warn: (...args: unknown[]) => {
+      logs.push(args.map((a) => String(a)).join(' '));
+    },
+    info: (...args: unknown[]) => {
+      logs.push(args.map((a) => String(a)).join(' '));
+    },
+  };
+
+  const mockLocalStorage = {
+    getItem: (key: string) => (storageMap.has(String(key)) ? storageMap.get(String(key))! : null),
+    setItem: (key: string, val: string) => {
+      storageMap.set(String(key), String(val));
+    },
+    removeItem: (key: string) => {
+      storageMap.delete(String(key));
+    },
+    clear: () => {
+      storageMap.clear();
+    },
+  };
+
+  const mockFetch = (url: string, options?: Record<string, unknown>) => {
+    fetchCalls.push({ url: String(url), options });
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 1, title: 'Sample Post', body: 'Mock API payload' }),
+    });
+  };
+
+  const argNames = [
+    ...EXERCISE_SHADOWED_GLOBALS,
+    'console',
+    'document',
+    'localStorage',
+    'fetch',
+    '__logs',
+    '__errors',
+    '__document',
+    '__localStorage',
+    '__fetchCalls',
+  ];
+  const argValues = [
+    ...EXERCISE_SHADOWED_GLOBALS.map(() => undefined),
+    mockConsole,
+    miniDocument,
+    mockLocalStorage,
+    mockFetch,
+    logs,
+    errors,
+    miniDocument,
+    mockLocalStorage,
+    fetchCalls,
+  ];
+
+  try {
+    // eslint-disable-next-line no-new-func
+    const runner = new Function(
+      ...argNames,
+      `'use strict';\n${userJs || ''}\n;\nreturn Boolean((() => { return (${assertionExpr}); })());`
+    );
+    const passed = Boolean(runner(...argValues));
+    return { ok: true, passed, logs, errors };
+  } catch (err: unknown) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      passed: false,
+      logs,
+      errors,
+      errorMessage: isEn ? `JS runtime/syntax error: ${rawMsg}` : `Błąd wykonania/składni JS: ${rawMsg}`,
+    };
+  }
+}
+
 export function validateExerciseCode(
   exercise: InteractiveExercise,
   code: { html: string; css: string; js: string },
@@ -340,6 +745,38 @@ export function validateExerciseCode(
           message = isEn
             ? `JavaScript code should include: "${rule.target}"`
             : `Kod JavaScript powinien zawierać: "${rule.target}"`;
+        }
+        break;
+      }
+
+      case 'js_runtime_assert': {
+        const evalRes = executeSandboxedJsAssertion(cleanHtml, cleanJs, rule.target, language);
+        passed = evalRes.ok && evalRes.passed;
+        if (!passed) {
+          message =
+            evalRes.errorMessage ||
+            (isEn
+              ? `Runtime check failed: ${rule.description}`
+              : `Test uruchomieniowy niezaliczony: ${rule.description}`);
+        }
+        break;
+      }
+
+      case 'js_console_output': {
+        const expectedOut = rule.target.toLowerCase();
+        const evalRes = executeSandboxedJsAssertion(
+          cleanHtml,
+          cleanJs,
+          `__logs.some((line) => String(line).toLowerCase().includes(${JSON.stringify(expectedOut)}))`,
+          language
+        );
+        passed = evalRes.ok && evalRes.passed;
+        if (!passed) {
+          message =
+            evalRes.errorMessage ||
+            (isEn
+              ? `Expected console.log output containing "${rule.target}"`
+              : `Oczekiwano wyniku w console.log zawierającego "${rule.target}"`);
         }
         break;
       }

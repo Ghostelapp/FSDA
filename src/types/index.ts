@@ -138,8 +138,15 @@ export interface TestRule {
 export interface ExerciseRule {
   id: string;
   description: string;
-  // Serialized rule check type for robust execution
-  ruleType: 'html_contains' | 'html_tag_exists' | 'html_attr_exists' | 'css_contains' | 'js_contains';
+  // Serialized rule check type for static & sandboxed runtime execution
+  ruleType:
+    | 'html_contains'
+    | 'html_tag_exists'
+    | 'html_attr_exists'
+    | 'css_contains'
+    | 'js_contains'
+    | 'js_runtime_assert'
+    | 'js_console_output';
   target: string;
   param?: string;
 }

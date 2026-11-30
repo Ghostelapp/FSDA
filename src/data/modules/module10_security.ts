@@ -50,11 +50,18 @@ const passwordHash = await bcrypt.hash(rawPassword, 12);
 const isMatch = await bcrypt.compare(candidatePassword, passwordHash);
 \`\`\`
 
-**2. Budowa i weryfikacja tokenów JSON Web Token (JWT):**
-Token JWT składa się z trzech fragmentów kodowanych w Base64Url i oddzielonych kropkami: \`Header.Payload.Signature\`.
-- **Header:** opisuje algorytm podpisu kryptograficznego (np. \`HS256\`).
-- **Payload:** ładunek z danymi sesji (np. \`{ sub: "usr_123", role: "student", exp: 1730000000 }\`). **Uwaga krytyczna:** Payload **nie jest zaszyfrowany**, a jedynie zakodowany — każdy może go odczytać! Nigdy nie wkładaj tam haseł ani danych poufnych.
-- **Signature (Podpis):** gwarancja integralności wyliczona przy użyciu tajnego klucza serwera (\`JWT_SECRET\`). Jeśli ktokolwiek zmieni choćby jeden znak w Payload (np. \`student\` na \`admin\`), podpis przestanie się zgadzać i \`jwt.verify()\` natychmiast odrzuci token. Tokeny przechowuj wyłącznie w ciasteczkach \`HttpOnly\`, a nie w \`localStorage\`.`,
+**2. Jak działa JSON Web Token (JWT) na prostym przykładzie?**
+Wyobraź sobie **opaskę na festiwal muzyczny**, na której wydrukowano Twoje imię i strefę „VIP”, a organizator przybił na niej trudny do podrobienia hologram. Każdy może przeczytać napis na opasce, ale nikt bez pieczęci organizatora nie dopisze sobie uprawnień „ADMIN”. Dokładnie tak działa JWT złożony z 3 części oddzielonych kropkami: \`Header.Payload.Signature\`:
+- **Header:** opisuje algorytm podpisu kryptograficznego (np. \`HS256\` lub asymetryczny \`RS256\`).
+- **Payload:** dane sesji (np. \`{ sub: "usr_123", role: "student", exp: 1730000000 }\`). **Uwaga:** Payload jest jedynie zakodowany w Base64Url, **nie jest zaszyfrowany** — nigdy nie wkładaj tam haseł ani danych poufnych.
+- **Signature (Podpis):** kryptograficzna pieczęć wyliczona tajnym kluczem serwera (\`JWT_SECRET\`). Zmiana nawet jednego znaku w Payload unieważnia podpis i \`jwt.verify()\` natychmiast odrzuca token.
+
+**3. Gdzie przechowywać tokeny? Wybór zależy od architektury (XSS vs CSRF):**
+Nie ma jednego jedynego modelu dla każdego systemu — wybór zależy od tego, jaki klient łączy się z Twoim API:
+- **Aplikacje webowe i architektura BFF (najczęstszy, bezpieczny wybór):** Przechowywanie tokenu sesyjnego lub Refresh Tokenu w ciasteczku z flagami **\`HttpOnly + Secure + SameSite\`** chroni przed kradzieżą tokenu przez JavaScript w razie ataku XSS (wymaga jednak ochrony przed CSRF przez \`SameSite\` lub token anty-CSRF).
+- **SPA z krótkotrwałym Access Tokenem:** Krótko żyjący Access Token (np. 5–15 min) trzymany wyłącznie w pamięci RAM aplikacji (zmienna w JS, bez \`localStorage\`) i wysyłany w nagłówku \`Authorization: Bearer\`, odświeżany przez \`HttpOnly\` Refresh Token.
+- **Aplikacje mobilne (iOS / Android) i API serwer-serwer:** Natywne bezpieczne magazyny systemu (**Keychain / Android Keystore**) oraz nagłówek \`Authorization: Bearer\`, często w połączeniu z OAuth 2.0 + PKCE i rotacją tokenów.
+- **Dlaczego unikamy \`localStorage\` w przeglądarce?** Każdy skrypt na stronie ma do niego odczyt, więc nawet pojedyncza podatność XSS pozwala trwale wykraść zapisany tam token.`,
       codeExamples: [
         {
           title: 'Wzorzec generowania i weryfikacji tokena JWT w Express',
@@ -178,7 +185,7 @@ export function verifyToken(token: string) {
 **1. Cross-Site Scripting (XSS):**
 Atak polegający na wstrzyknięciu złośliwego skryptu JavaScript do przeglądarki ofiary (np. przez niesanitizowany komentarz).
 - **Zagrożenie:** Kradzież ciasteczek sesyjnych, tokenów z localStorage, podsłuchiwanie klawiatury (keylogger).
-- **Obrona:** Unikaj \`dangerouslySetInnerHTML\`, stosuj bibliotekę DOMPurify, a wrażliwe tokeny przechowuj wyłącznie w ciasteczkach z flagą **\`HttpOnly\`** (do których JavaScript nie ma dostępu!).
+- **Obrona:** Unikaj \`dangerouslySetInnerHTML\`, stosuj bibliotekę DOMPurify oraz odpowiedni model przechowywania tokenów (w aplikacjach webowych najczęściej ciasteczka **\`HttpOnly\`** z \`SameSite\`, a w SPA krótkotrwały token w pamięci RAM zamiast trwałego zapisu w \`localStorage\`).
 
 **2. Cross-Site Request Forgery (CSRF):**
 Zmuszenie zalogowanej przeglądarki ofiary do wykonania niepożądanej akcji na zaufanej stronie (np. wysłanie formularza przelewu).

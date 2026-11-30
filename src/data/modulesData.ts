@@ -178,19 +178,19 @@ export function normalizeAndOrderModules(rawModules: Module[]): Module[] {
 }
 
 /**
- * Pedagogical Module Order:
- * 1. Podstawy HTML (Tworzenie Pierwszych Stron od Zera)
- * 2. Podstawy CSS (Kolory, Czcionki i Układ Strony)
- * 3. Podstawy JavaScript (Ożywianie Stron i Logika)
- * 4. Narzędzia Programisty (Jak działa Internet, Edytor Kodu i Terminal)
+ * Pedagogical Module Order (strictly from zero-knowledge foundations to production Full Stack):
+ * 1. Start i Narzędzia Programisty (Jak działa Internet, Algorytmy, VS Code, Terminal, DevTools F12)
+ * 2. Podstawy HTML (Tworzenie Pierwszych Stron od Zera — 14 lekcji)
+ * 3. Podstawy CSS (Kolory, Czcionki i Układ Strony — 9 lekcji)
+ * 4. Podstawy JavaScript (Logika, DOM, Event Loop, Async/Await i Fetch API — 10 lekcji)
  * 5. Git i Współpraca Zespołowa
  * 6–15. TypeScript, React, Node.js, Bazy danych, Bezpieczeństwo, Full Stack, Testy, DevOps, Next.js, Kariera
  */
 const RAW_MODULES: Module[] = [
-  MODULE_2, // 1: Podstawy HTML
-  MODULE_3, // 2: CSS
-  MODULE_4, // 3: JavaScript
-  MODULE_1, // 4: Jak działa Internet, Edytor i Terminal
+  MODULE_1, // 1: Start i Narzędzia Programisty (Internet, VS Code, Terminal, DevTools)
+  MODULE_2, // 2: Podstawy HTML
+  MODULE_3, // 3: CSS
+  MODULE_4, // 4: JavaScript
   MODULE_5, // 5: Git
   MODULE_6,
   MODULE_7,
