@@ -26,6 +26,9 @@ Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.ful
 4. **Zasoby App Store Connect (`public/app-store/`)**:
    - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.1` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
    - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px RGB.
+   - `app-store-header-universal-5244x2950.png` — uniwersalna grafika **Header + Search Results** (`5244×2950` px, 16:9, PNG24 RGB bez alpha).
+   - `app-store-header-3840x1646.png` — dedykowana grafika **Header** (`3840×1646` px, 21:9, PNG24 RGB bez alpha).
+   - `app-store-search-3840x2560.png` — dedykowana grafika **Search Results** (`3840×2560` px, 3:2, PNG24 RGB bez alpha).
    - **4 zrzuty ekranu iPhone 6.7"** (`1290×2796` px, RGB bez alpha): Start, Mapa Kursu, Lekcja, Poradniki Eksperckie.
    - **3 zrzuty ekranu iPad 13"** (`2048×2732` px, RGB bez alpha — wymagane przez App Store Connect dla `supportsTablet: true`): Start, Poradniki, Lekcja.
    - Gotowa paczka archiwum: `public/fullstack-academy-ios-app-pack.zip`.

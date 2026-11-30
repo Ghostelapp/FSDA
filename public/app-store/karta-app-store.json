@@ -32,6 +32,9 @@
   "assets": {
     "icon1024Opaque": "/app-store/app-store-icon-1024x1024.png",
     "appleTouchIcon180": "/apple-touch-icon.png",
+    "headerUniversal5244x2950": "/app-store/app-store-header-universal-5244x2950.png",
+    "headerDedicated3840x1646": "/app-store/app-store-header-3840x1646.png",
+    "searchResults3840x2560": "/app-store/app-store-search-3840x2560.png",
     "iphone67Screenshots": [
       "/app-store/iphone-67-1-landing.png",
       "/app-store/iphone-67-2-map.png",

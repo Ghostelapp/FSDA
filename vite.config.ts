@@ -59,11 +59,12 @@ export default defineConfig(() => {
           importScripts: ['/sw-notifications.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff,woff2,json}'],
-          globIgnores: ['promo/**', 'play-store/**', '__/**'],
+          globIgnores: ['promo/**', 'play-store/**', 'app-store/**', 'assets/aistudio/**', '__/**'],
           navigateFallbackDenylist: [
             /^\/__\//,
             /^\/promo\//,
             /^\/play-store\//,
+            /^\/app-store\//,
             /^\/\.well-known\//,
             /\.(txt|xml|zip|tar|gz|keystore|aab|apk|json|png|jpg|jpeg|webp|ico|svg|html|webmanifest)$/i,
           ],
