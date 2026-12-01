@@ -243,17 +243,24 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   },
 };
 
-export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
+export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { initialTab?: 'expo_apk' | 'ios_app_store' | 'release_pack' | 'store_listing' | 'install' | 'checklist' }> = ({
   isOpen,
   onClose,
+  initialTab = 'ios_app_store',
 }) => {
   const { currentUser, isAuthenticated, language } = useApp();
   const isEn = language === 'en';
   const { isInstallable, isInstalled, install } = usePWAInstall();
-  const [activeTab, setActiveTab] = useState<'expo_apk' | 'ios_app_store' | 'release_pack' | 'store_listing' | 'install' | 'checklist'>('expo_apk');
+  const [activeTab, setActiveTab] = useState<'expo_apk' | 'ios_app_store' | 'release_pack' | 'store_listing' | 'install' | 'checklist'>(initialTab);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadedSuccessId, setDownloadedSuccessId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
 
   const isAdmin = isAuthenticated && currentUser.role === 'admin';
 

@@ -193,6 +193,57 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
         </div>
       </div>
 
+      {/* Apple App Store Connect Screenshots (1179x2556, 1206x2622, 2048x2732) */}
+      <div className="rounded-2xl border border-emerald-500/40 bg-slate-950/90 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              Apple App Store Connect • iPhone with Dynamic Island (medium display) &amp; iPad 13&quot;
+            </span>
+            <h3 className="text-sm font-bold text-white mt-0.5">
+              Zrzuty ekranu iOS (1179×2556 px, 1206×2622 px oraz iPad 2048×2732 px — PNG RGB)
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => void downloadViaBlob('/fullstack-academy-ios-app-pack.zip', 'fullstack-academy-ios-app-pack.zip', 'ios-pack-zip')}
+            disabled={downloadingId === 'ios-pack-zip'}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+          >
+            <Archive className="h-4 w-4" />
+            <span>{downloadingId === 'ios-pack-zip' ? 'Pobieranie...' : 'Pobierz cały pakiet iOS (.ZIP)'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { id: 'p61-1', file: 'iphone-61-1-landing.png', label: 'iPhone 6.1" #1 Start (1179×2556)' },
+            { id: 'p61-2', file: 'iphone-61-2-map.png', label: 'iPhone 6.1" #2 Mapa (1179×2556)' },
+            { id: 'p61-3', file: 'iphone-61-3-lesson.png', label: 'iPhone 6.1" #3 Lekcja (1179×2556)' },
+            { id: 'p61-4', file: 'iphone-61-4-guides.png', label: 'iPhone 6.1" #4 Poradniki (1179×2556)' },
+            { id: 'p63-1', file: 'iphone-63-1-landing.png', label: 'iPhone 6.3" #1 Start (1206×2622)' },
+            { id: 'p63-2', file: 'iphone-63-2-map.png', label: 'iPhone 6.3" #2 Mapa (1206×2622)' },
+            { id: 'p63-3', file: 'iphone-63-3-lesson.png', label: 'iPhone 6.3" #3 Lekcja (1206×2622)' },
+            { id: 'p63-4', file: 'iphone-63-4-guides.png', label: 'iPhone 6.3" #4 Poradniki (1206×2622)' },
+            { id: 'pipad-1', file: 'ipad-13-1-landing.png', label: 'iPad 13" #1 Start (2048×2732)' },
+            { id: 'pipad-2', file: 'ipad-13-2-guides.png', label: 'iPad 13" #2 Poradniki (2048×2732)' },
+            { id: 'pipad-3', file: 'ipad-13-3-lesson.png', label: 'iPad 13" #3 Lekcja (2048×2732)' },
+            { id: 'picon', file: 'app-store-icon-1024x1024.png', label: 'Ikona 1024×1024 RGB' },
+          ].map((shot) => (
+            <button
+              key={shot.id}
+              type="button"
+              onClick={() => void downloadViaBlob(`/app-store/${shot.file}`, shot.file, shot.id)}
+              disabled={downloadingId === shot.id}
+              className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-bold text-white truncate">{shot.label}</span>
+              <Download className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Promo Videos Showcase (30s New + 15s Original) */}
       <div className="rounded-2xl border border-indigo-500/30 bg-slate-950/90 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
