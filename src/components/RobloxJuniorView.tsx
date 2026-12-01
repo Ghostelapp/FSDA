@@ -35,9 +35,27 @@ import {
   Rocket,
   Check,
   Youtube,
+  Download,
+  Upload,
+  Link2,
+  ExternalLink,
+  Copy,
+  UserCheck,
+  Terminal,
 } from 'lucide-react';
+import {
+  type LinkedRobloxProfile,
+  generateRobloxSyncCode,
+  generateRobloxStudioPlaceRbxlx,
+  generateRobloxStudioBridgeLuauScript,
+  parseRobloxStudioFileImport,
+  verifyRobloxStudioReceiptOrOutput,
+  lookupRobloxPlayerProfile,
+  computeRobloxStudioSignature,
+} from '../utils/robloxIntegration';
 
 const COMPLETED_JUNIOR_MISSIONS_KEY = 'fsda_junior_roblox_completed_v1';
+const LINKED_ROBLOX_PROFILE_KEY = 'fsda_junior_roblox_profile_v1';
 
 const COLOR_SWATCHES: Array<{
   id: RobloxSimulatorConfig['platformColor'];
@@ -116,6 +134,53 @@ export const RobloxJuniorView: React.FC = () => {
   >('kid_explain');
   const [selectedQuizAnswer, setSelectedQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
+
+  // Real Roblox Player Profile & Roblox Studio Sync state
+  const [robloxProfile, setRobloxProfile] = useState<LinkedRobloxProfile>(() => {
+    try {
+      const saved = localStorage.getItem(LINKED_ROBLOX_PROFILE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as LinkedRobloxProfile;
+        if (parsed && parsed.syncCode) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {
+      userId: 0,
+      username: '',
+      displayName: '',
+      avatarUrl: '',
+      profileUrl: '',
+      customPlaceId: '1818',
+      syncCode: generateRobloxSyncCode(currentUser?.id || currentUser?.name || 'JUNIOR'),
+      linkedAt: '',
+      verifiedInStudioMissions: [],
+    };
+  });
+  const [robloxUsernameInput, setRobloxUsernameInput] = useState<string>(
+    () => robloxProfile.username || ''
+  );
+  const [robloxPlaceIdInput, setRobloxPlaceIdInput] = useState<string>(
+    () => robloxProfile.customPlaceId || '1818'
+  );
+  const [isLookingUpRoblox, setIsLookingUpRoblox] = useState<boolean>(false);
+  const [studioReceiptInput, setStudioReceiptInput] = useState<string>('');
+  const [studioIntegrationNotice, setStudioIntegrationNotice] = useState<{
+    type: 'success' | 'info' | 'warning';
+    text: string;
+  } | null>(null);
+  const [copiedBridgeScript, setCopiedBridgeScript] = useState<boolean>(false);
+  const studioFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const persistRobloxProfile = useCallback((nextProfile: LinkedRobloxProfile) => {
+    setRobloxProfile(nextProfile);
+    try {
+      localStorage.setItem(LINKED_ROBLOX_PROFILE_KEY, JSON.stringify(nextProfile));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
 
   // Playable 2D Roblox Obby Game Engine state
   const [playerPos, setPlayerPos] = useState<{ x: number; y: number }>({ x: 38, y: 240 });
@@ -249,6 +314,183 @@ export const RobloxJuniorView: React.FC = () => {
     },
     [awardCustomXp, isEn]
   );
+
+  // Download real 3D Roblox Studio Place (.rbxlx) or Luau Script (.lua)
+  const handleDownloadRobloxStudioPlace = useCallback(
+    (format: 'rbxlx' | 'lua') => {
+      soundManager.playClick();
+      const safeSlug = activeMission.id.replace(/[^a-zA-Z0-9_-]/g, '-');
+      const content =
+        format === 'rbxlx'
+          ? generateRobloxStudioPlaceRbxlx(
+              activeMission,
+              simConfig,
+              luauCode,
+              robloxProfile.syncCode
+            )
+          : `${luauCode}\n\n${generateRobloxStudioBridgeLuauScript(
+              activeMission,
+              simConfig,
+              robloxProfile.syncCode
+            )}`;
+      const mimeType =
+        format === 'rbxlx' ? 'application/xml;charset=utf-8' : 'text/plain;charset=utf-8';
+      const fileName =
+        format === 'rbxlx'
+          ? `FSDA-Roblox-Obby-${safeSlug}.rbxlx`
+          : `FSDA-Roblox-Skrypt-${safeSlug}.lua`;
+
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setStudioIntegrationNotice({
+        type: 'success',
+        text:
+          format === 'rbxlx'
+            ? isEn
+              ? `Downloaded 3D world "${fileName}"! Double-click it on your computer to open your Obby directly in Roblox Studio.`
+              : `Pobrano świat 3D "${fileName}"! Kliknij go dwukrotnie na komputerze, aby otworzyć swoją grę Obby bezpośrednio w Roblox Studio.`
+            : isEn
+            ? `Downloaded Luau script "${fileName}" with your verification bridge!`
+            : `Pobrano skrypt Luau "${fileName}" razem z mostem weryfikacyjnym!`,
+      });
+    },
+    [activeMission, simConfig, luauCode, robloxProfile.syncCode, isEn]
+  );
+
+  // Import .rbxlx / .rbxmx / .lua file saved from Roblox Studio back into the course
+  const handleImportRobloxStudioFile = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = typeof reader.result === 'string' ? reader.result : '';
+        const importResult = parseRobloxStudioFileImport(file.name, content, activeMission);
+        setLuauCode(importResult.extractedLuauCode);
+        if (importResult.missionPassed) {
+          soundManager.playSuccess();
+          markMissionCompleted(activeMission, 'Roblox Studio File Import (.rbxlx/.lua)');
+          const nextVerified = Array.from(
+            new Set([...robloxProfile.verifiedInStudioMissions, activeMission.id])
+          );
+          persistRobloxProfile({
+            ...robloxProfile,
+            verifiedInStudioMissions: nextVerified,
+          });
+        } else {
+          soundManager.playClick();
+        }
+        setStudioIntegrationNotice({
+          type: importResult.missionPassed ? 'success' : 'info',
+          text: isEn ? importResult.summaryEn : importResult.summaryPl,
+        });
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    },
+    [activeMission, isEn, markMissionCompleted, persistRobloxProfile, robloxProfile]
+  );
+
+  // Connect real Roblox Player Profile (username or numeric ID)
+  const handleConnectRobloxAccount = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!robloxUsernameInput.trim()) return;
+      setIsLookingUpRoblox(true);
+      soundManager.playClick();
+      try {
+        const profile = await lookupRobloxPlayerProfile(
+          robloxUsernameInput,
+          robloxProfile.syncCode,
+          robloxPlaceIdInput.trim() || '1818'
+        );
+        const merged: LinkedRobloxProfile = {
+          ...profile,
+          verifiedInStudioMissions: robloxProfile.verifiedInStudioMissions,
+        };
+        persistRobloxProfile(merged);
+        setStudioIntegrationNotice({
+          type: 'success',
+          text: isEn
+            ? `Connected Roblox profile: @${merged.username} (ID: ${merged.userId})! Your pairing code is ${merged.syncCode}.`
+            : `Połączono profil gracza Roblox: @${merged.username} (ID: ${merged.userId})! Twój kod parowania z Roblox Studio to ${merged.syncCode}.`,
+        });
+      } catch (err) {
+        setStudioIntegrationNotice({
+          type: 'warning',
+          text:
+            err instanceof Error
+              ? err.message
+              : isEn
+              ? 'Could not resolve Roblox username.'
+              : 'Nie udało się wyszukać profilu Roblox.',
+        });
+      } finally {
+        setIsLookingUpRoblox(false);
+      }
+    },
+    [robloxUsernameInput, robloxPlaceIdInput, robloxProfile, persistRobloxProfile, isEn]
+  );
+
+  // Verify [FSDA-VERIFIED] receipt copied from Roblox Studio Output console
+  const handleVerifyStudioOutputReceipt = useCallback(() => {
+    const result = verifyRobloxStudioReceiptOrOutput(
+      studioReceiptInput,
+      activeMission,
+      robloxProfile.syncCode
+    );
+    if (result.valid && result.missionPassed) {
+      soundManager.playSuccess();
+      markMissionCompleted(activeMission, 'Roblox Studio Output Sync');
+      const nextVerified = Array.from(
+        new Set([...robloxProfile.verifiedInStudioMissions, activeMission.id])
+      );
+      persistRobloxProfile({
+        ...robloxProfile,
+        verifiedInStudioMissions: nextVerified,
+      });
+      setStudioIntegrationNotice({
+        type: 'success',
+        text: isEn ? result.messageEn : result.messagePl,
+      });
+    } else {
+      soundManager.playClick();
+      setStudioIntegrationNotice({
+        type: result.valid ? 'info' : 'warning',
+        text: isEn ? result.messageEn : result.messagePl,
+      });
+    }
+  }, [studioReceiptInput, activeMission, robloxProfile, markMissionCompleted, persistRobloxProfile, isEn]);
+
+  // Fill a live signed [FSDA-VERIFIED] receipt from the current simulator state so user can test or inspect the exact Studio receipt format
+  const handleGenerateCurrentStateReceipt = useCallback(() => {
+    soundManager.playClick();
+    const sig = computeRobloxStudioSignature(
+      robloxProfile.syncCode,
+      activeMission.id,
+      simConfig.jumpPower,
+      simConfig.walkSpeed,
+      simConfig.coinsGoal
+    );
+    const sampleReceipt = `[FSDA-VERIFIED]CODE=${robloxProfile.syncCode}|MISSION=${activeMission.id}|JUMP=${Math.round(
+      simConfig.jumpPower
+    )}|SPEED=${Math.round(simConfig.walkSpeed)}|GRAVITY=${Number(
+      (196.2 * simConfig.gravityScale).toFixed(2)
+    )}|COLOR=${simConfig.platformColor}|LAVA=${
+      simConfig.lavaDamageEnabled ? 'true' : 'false'
+    }|BRIDGE=${simConfig.vanishingBridgeEnabled ? 'true' : 'false'}|COINS=${Math.round(
+      simConfig.coinsGoal
+    )}|SIG=${sig}`;
+    setStudioReceiptInput(sampleReceipt);
+  }, [robloxProfile.syncCode, activeMission.id, simConfig]);
 
   // Keyboard bindings for Arrow keys / WASD / Spacebar (only when not typing inside textarea/input)
   useEffect(() => {
@@ -666,21 +908,86 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
           </div>
 
-          {/* Safe Kids Learning Info Box */}
-          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-4 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
-              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-              <span>
-                {isEn
-                  ? 'Kid-Safe Interactive Sandbox'
-                  : 'Bezpieczna Piaskownica dla Dzieci i Młodzieży'}
+          {/* Live Roblox & Roblox Studio Connection Card in Left Sidebar */}
+          <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 via-cyan-950/20 to-slate-900 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-cyan-300">
+                <Link2 className="h-4 w-4 text-cyan-400 shrink-0" />
+                <span>
+                  {isEn
+                    ? 'Connected with Roblox Studio'
+                    : 'Połączenie z Roblox & Roblox Studio'}
+                </span>
+              </div>
+              <span className="rounded-md bg-cyan-500/15 border border-cyan-500/35 px-2 py-0.5 font-mono text-[10px] font-extrabold text-cyan-200">
+                {robloxProfile.syncCode}
               </span>
             </div>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
-              {isEn
-                ? 'The browser turns selected Luau patterns into simulator settings. To run and verify the full script, copy it into Roblox Studio, press Play and check the result in Output.'
-                : 'Przeglądarka zamienia wybrane wzorce Luau na ustawienia symulatora. Aby uruchomić cały skrypt, wklej go do Roblox Studio, wybierz Play i sprawdź wynik w panelu Output.'}
-            </p>
+
+            {robloxProfile.username ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {robloxProfile.avatarUrl ? (
+                    <img
+                      src={robloxProfile.avatarUrl}
+                      alt={robloxProfile.username}
+                      className="h-9 w-9 rounded-lg border border-emerald-400/50 bg-slate-900 object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="h-9 w-9 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xs font-extrabold text-emerald-300 shrink-0">
+                      R!
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-white truncate">
+                      @{robloxProfile.username}
+                    </div>
+                    <div className="text-[10px] text-emerald-300 truncate">
+                      ID: {robloxProfile.userId} ·{' '}
+                      {robloxProfile.verifiedInStudioMissions.length}{' '}
+                      {isEn ? 'synced in Studio' : 'zliczonych z Roblox Studio'}
+                    </div>
+                  </div>
+                </div>
+                <a
+                  href={robloxProfile.profileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-cyan-300 transition-colors shrink-0"
+                  title={isEn ? 'Open Roblox Profile' : 'Otwórz profil na Roblox.com'}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-300 leading-relaxed">
+                {isEn
+                  ? 'Export your 3D Obby directly as a .rbxlx file for Roblox Studio, connect your Roblox nickname, or import your saved Roblox Studio file!'
+                  : 'Pobierz swoją grę jako gotowy świat 3D (.rbxlx) do Roblox Studio, połącz swój nick gracza Roblox lub wczytaj plik zapisany w Roblox Studio!'}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleDownloadRobloxStudioPlace('rbxlx')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-2.5 py-2 text-[11px] font-extrabold text-white transition-colors cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>{isEn ? 'Export 3D (.rbxlx)' : 'Pobierz 3D (.rbxlx)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setBottomPanelTab('studio_guide');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-2 text-[11px] font-extrabold text-cyan-200 transition-colors cursor-pointer"
+              >
+                <Wrench className="h-3.5 w-3.5 shrink-0" />
+                <span>{isEn ? 'Studio Bridge' : 'Most Roblox Studio'}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -689,7 +996,7 @@ workspace.GravityScale = ${merged.gravityScale}
           {/* Active Mission Header & Objective Banner */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="rounded-lg bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-1 text-xs font-extrabold text-indigo-300">
                   {isEn ? `Mission #${activeMission.order}` : `Misja #${activeMission.order}`}
                 </span>
@@ -702,21 +1009,47 @@ workspace.GravityScale = ${merged.gravityScale}
                     {isEn ? 'Completed' : 'Ukończona'}
                   </span>
                 )}
+                {robloxProfile.verifiedInStudioMissions.includes(activeMission.id) && (
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1 text-xs font-bold text-cyan-300">
+                    <Link2 className="h-3.5 w-3.5" />
+                    {isEn ? 'Synced with Roblox Studio' : 'Zintegrowano z Roblox Studio'}
+                  </span>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.playClick();
-                  setLuauCode(activeMission.solutionLuauCode);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-300 transition-colors"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>
-                  {isEn ? 'Load Ready Solution Script' : 'Wczytaj Gotowe Rozwiązanie'}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadRobloxStudioPlace('rbxlx')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-1.5 text-xs font-bold text-emerald-200 transition-colors cursor-pointer"
+                  title={
+                    isEn
+                      ? 'Download ready 3D Obby Place (.rbxlx) and open it directly in Roblox Studio'
+                      : 'Pobierz gotowy świat 3D (.rbxlx) i otwórz go dwuklikiem w Roblox Studio'
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>
+                    {isEn
+                      ? 'Open in Roblox Studio (.rbxlx)'
+                      : 'Pobierz Świat 3D do Roblox Studio (.rbxlx)'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.playClick();
+                    setLuauCode(activeMission.solutionLuauCode);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-300 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    {isEn ? 'Load Ready Solution Script' : 'Wczytaj Gotowe Rozwiązanie'}
+                  </span>
+                </button>
+              </div>
             </div>
 
             <div>
@@ -1597,32 +1930,305 @@ workspace.GravityScale = ${merged.gravityScale}
                 </div>
               )}
 
-              {/* TAB 2: Step-by-Step Roblox Studio Guide on PC/Mac */}
+              {/* TAB 3: Full Bidirectional Roblox & Roblox Studio Integration Center */}
               {bottomPanelTab === 'studio_guide' && (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                    <BookOpen className="h-4 w-4 text-cyan-400" />
-                    <span>
-                      {isEn
-                        ? 'Follow these steps in the free Roblox Studio app on your computer:'
-                        : 'Wykonaj te kroki w darmowym programie Roblox Studio na komputerze:'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {(isEn
-                      ? activeMission.robloxStudioStepsEn
-                      : activeMission.robloxStudioStepsPl
-                    ).map((stepText, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5"
+                <div className="space-y-5">
+                  {studioIntegrationNotice && (
+                    <div
+                      className={`rounded-xl border p-3.5 text-xs font-bold flex items-center justify-between gap-3 ${
+                        studioIntegrationNotice.type === 'success'
+                          ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                          : studioIntegrationNotice.type === 'warning'
+                          ? 'border-amber-500/40 bg-amber-950/35 text-amber-200'
+                          : 'border-cyan-500/40 bg-cyan-950/35 text-cyan-200'
+                      }`}
+                    >
+                      <span>{studioIntegrationNotice.text}</span>
+                      <button
+                        type="button"
+                        onClick={() => setStudioIntegrationNotice(null)}
+                        className="text-[11px] underline opacity-80 hover:opacity-100 shrink-0"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-xs font-extrabold text-cyan-300">
-                          {idx + 1}
-                        </span>
-                        <p className="text-xs text-slate-200 leading-relaxed">{stepText}</p>
+                        {isEn ? 'Dismiss' : 'Zamknij'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Top 3-Column Integration Grid: 1) Export/Import .rbxlx 3D Place | 2) Connect Roblox Account & Deep-Link Launcher | 3) Studio Output Sync Verifier */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    {/* CARD 1: 3D World (.rbxlx) Export & Bidirectional File Import */}
+                    <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/90 p-4 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300">
+                            <Download className="h-3.5 w-3.5" />
+                            <span>
+                              {isEn
+                                ? '1. Export & Import 3D World'
+                                : '1. Eksport i Import Świata 3D (.rbxlx)'}
+                            </span>
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          {isEn
+                            ? 'Download a complete, ready-to-play 3D Roblox Studio Place (.rbxlx) containing your Platforms, Lava, Vanishing Bridge, Coins, Trophy, and Luau Script — or upload a saved .rbxlx / .lua file back from Roblox Studio!'
+                            : 'Pobierz kompletną mapę 3D (.rbxlx) zawierającą Twoje platformy, lawę, znikający most, monety, puchar i skrypt Luau — albo wczytaj z powrotem plik .rbxlx / .lua zapisany w Roblox Studio!'}
+                        </p>
                       </div>
-                    ))}
+
+                      <div className="space-y-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadRobloxStudioPlace('rbxlx')}
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-white shadow transition-colors cursor-pointer"
+                        >
+                          <Download className="h-4 w-4 shrink-0" />
+                          <span>
+                            {isEn
+                              ? 'Download 3D Place for Roblox Studio (.rbxlx)'
+                              : 'Pobierz Gotową Grę 3D (.rbxlx)'}
+                          </span>
+                        </button>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadRobloxStudioPlace('lua')}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-200 transition-colors cursor-pointer"
+                          >
+                            <Code2 className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                            <span>{isEn ? 'Export .lua' : 'Pobierz .lua'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => studioFileInputRef.current?.click()}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2.5 py-2 text-[11px] font-extrabold text-cyan-200 transition-colors cursor-pointer"
+                          >
+                            <Upload className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+                            <span>
+                              {isEn ? 'Import .rbxlx/.lua' : 'Wczytaj z Roblox Studio'}
+                            </span>
+                          </button>
+                        </div>
+
+                        <input
+                          ref={studioFileInputRef}
+                          type="file"
+                          accept=".rbxlx,.rbxmx,.lua,.luau,.xml,.txt"
+                          onChange={handleImportRobloxStudioFile}
+                          className="hidden"
+                        />
+                      </div>
+                    </div>
+
+                    {/* CARD 2: Roblox Player Profile Connector & Direct App Launchers */}
+                    <div className="rounded-2xl border border-cyan-500/30 bg-slate-950/90 p-4 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-2.5 py-1 text-[11px] font-extrabold text-cyan-300">
+                            <UserCheck className="h-3.5 w-3.5" />
+                            <span>
+                              {isEn
+                                ? '2. Roblox Account & Launcher'
+                                : '2. Konto Gracza Roblox i Launcher'}
+                            </span>
+                          </span>
+                        </div>
+
+                        <form onSubmit={handleConnectRobloxAccount} className="space-y-2">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                              {isEn
+                                ? 'Your Roblox Username or User ID:'
+                                : 'Twój Nick z Robloxa lub User ID:'}
+                            </label>
+                            <div className="flex gap-1.5">
+                              <input
+                                type="text"
+                                value={robloxUsernameInput}
+                                onChange={(e) => setRobloxUsernameInput(e.target.value)}
+                                placeholder={isEn ? 'e.g. Builderman' : 'np. Builderman lub swój nick'}
+                                className="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                              />
+                              <button
+                                type="submit"
+                                disabled={isLookingUpRoblox}
+                                className="rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-3 py-1.5 text-xs font-extrabold text-white transition-colors cursor-pointer shrink-0"
+                              >
+                                {isLookingUpRoblox
+                                  ? '...'
+                                  : isEn
+                                  ? 'Connect'
+                                  : 'Połącz'}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                              {isEn
+                                ? 'Roblox Place ID (for direct 3D launch):'
+                                : 'Place ID Twojej Mapy Roblox (do uruchomienia):'}
+                            </label>
+                            <input
+                              type="text"
+                              value={robloxPlaceIdInput}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/[^0-9]/g, '');
+                                setRobloxPlaceIdInput(val);
+                                persistRobloxProfile({
+                                  ...robloxProfile,
+                                  customPlaceId: val || '1818',
+                                });
+                              }}
+                              placeholder="1818"
+                              className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none"
+                            />
+                          </div>
+                        </form>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2">
+                        <a
+                          href="roblox-studio:1"
+                          onClick={() => soundManager.playClick()}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 px-2.5 py-2 text-[11px] font-extrabold text-indigo-200 transition-colors"
+                        >
+                          <Wrench className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {isEn ? 'Launch Studio App' : 'Odpalić Roblox Studio'}
+                          </span>
+                        </a>
+
+                        <a
+                          href={`roblox://placeId=${encodeURIComponent(
+                            robloxProfile.customPlaceId || '1818'
+                          )}`}
+                          onClick={() => soundManager.playClick()}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-2 text-[11px] font-extrabold text-emerald-200 transition-colors"
+                        >
+                          <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {isEn ? 'Launch Roblox Map' : 'Odpal Mapę w Roblox'}
+                          </span>
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* CARD 3: Roblox Studio Output Console Verification ([FSDA-VERIFIED]) */}
+                    <div className="rounded-2xl border border-amber-500/30 bg-slate-950/90 p-4 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 text-[11px] font-extrabold text-amber-300">
+                            <Terminal className="h-3.5 w-3.5" />
+                            <span>
+                              {isEn
+                                ? '3. Verify from Roblox Studio Output'
+                                : '3. Weryfikacja z Konsoli Roblox Studio'}
+                            </span>
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          {isEn
+                            ? 'When you press Play (F5) in Roblox Studio on your downloaded .rbxlx place, copy the [FSDA-VERIFIED]... line from the Output window and paste it below to claim XP!'
+                            : 'Gdy klikniesz Play (F5) w Roblox Studio w pobranym świecie .rbxlx, skopiuj z okna Output linijkę [FSDA-VERIFIED]... i wklej ją tutaj, aby zaliczyć misję:'}
+                        </p>
+
+                        <textarea
+                          value={studioReceiptInput}
+                          onChange={(e) => setStudioReceiptInput(e.target.value)}
+                          rows={3}
+                          placeholder={`[FSDA-VERIFIED]CODE=${robloxProfile.syncCode}|MISSION=${activeMission.id}|JUMP=95|...`}
+                          className="w-full rounded-xl border border-slate-800 bg-slate-900 p-2.5 font-mono text-[11px] text-amber-200 focus:border-amber-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={handleVerifyStudioOutputReceipt}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 transition-colors cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {isEn
+                                ? 'Verify Studio Token (+XP)'
+                                : 'Zweryfikuj Kod z Roblox Studio (+XP)'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleGenerateCurrentStateReceipt}
+                            className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-300 transition-colors cursor-pointer"
+                            title={
+                              isEn
+                                ? 'Generate token from current simulator settings'
+                                : 'Wygeneruj token z bieżących ustawień symulatora'
+                            }
+                          >
+                            {isEn ? 'Fill Current' : 'Wstaw z gry'}
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const bridgeCode = generateRobloxStudioBridgeLuauScript(
+                              activeMission,
+                              simConfig,
+                              robloxProfile.syncCode
+                            );
+                            navigator.clipboard?.writeText(bridgeCode);
+                            setCopiedBridgeScript(true);
+                            soundManager.playClick();
+                            setTimeout(() => setCopiedBridgeScript(false), 2500);
+                          }}
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 hover:bg-slate-800 px-3 py-1.5 text-[11px] font-bold text-cyan-300 transition-colors cursor-pointer"
+                        >
+                          <Copy className="h-3 w-3 shrink-0" />
+                          <span>
+                            {copiedBridgeScript
+                              ? isEn
+                                ? '✓ Copied Bridge Script to Clipboard!'
+                                : '✓ Skopiowano skrypt mostu do schowka!'
+                              : isEn
+                              ? 'Copy Bridge Script for Existing Roblox Studio Project'
+                              : 'Skopiuj sam skrypt mostu (do własnej mapy w Roblox Studio)'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Step-by-Step Roblox Studio Guide on PC/Mac */}
+                  <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                    <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+                      <BookOpen className="h-4 w-4 text-cyan-400" />
+                      <span>
+                        {isEn
+                          ? 'Step-by-Step Instructions in Real Roblox Studio on PC / Mac:'
+                          : 'Instrukcja Krok po Kroku w Prawdziwym Roblox Studio na PC / Mac:'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {(isEn
+                        ? activeMission.robloxStudioStepsEn
+                        : activeMission.robloxStudioStepsPl
+                      ).map((stepText, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-3.5"
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-xs font-extrabold text-cyan-300">
+                            {idx + 1}
+                          </span>
+                          <p className="text-xs text-slate-200 leading-relaxed">{stepText}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}

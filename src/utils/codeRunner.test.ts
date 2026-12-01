@@ -20,6 +20,13 @@ import {
   JUNIOR_ROBLOX_MISSIONS,
   parseLuauCodeIntoSimConfig,
 } from '../data/robloxJuniorData';
+import {
+  generateRobloxSyncCode,
+  computeRobloxStudioSignature,
+  generateRobloxStudioPlaceRbxlx,
+  parseRobloxStudioFileImport,
+  verifyRobloxStudioReceiptOrOutput,
+} from './robloxIntegration';
 
 test('validateExerciseCode succeeds when code meets all criteria', () => {
   const mockExercise: InteractiveExercise = {
@@ -551,6 +558,44 @@ test('JUNIOR_ROBLOX_MISSIONS and parseLuauCodeIntoSimConfig parse solution Luau 
   const parsedSolution1 = parseLuauCodeIntoSimConfig(m1.solutionLuauCode, m1.defaultSimConfig);
   assert.equal(parsedStarter1.jumpPower, 50);
   assert.equal(parsedSolution1.jumpPower, 95);
+
+  // Verify real .rbxlx 3D Roblox Studio Place export and bidirectional import round-trip
+  const syncCode = generateRobloxSyncCode('TESTUSER');
+  assert.equal(syncCode, 'FSDA-TESTUS');
+  const rbxlxXml = generateRobloxStudioPlaceRbxlx(
+    m1,
+    parsedSolution1,
+    m1.solutionLuauCode,
+    syncCode
+  );
+  assert.ok(rbxlxXml.includes('<roblox'), 'Should generate valid <roblox> XML header');
+  assert.ok(rbxlxXml.includes('StudentMissionScript_jr_blocks_1'));
+  const imported = parseRobloxStudioFileImport('Misja1.rbxlx', rbxlxXml, m1);
+  assert.equal(imported.success, true);
+  assert.equal(imported.format, 'rbxlx');
+  assert.equal(imported.missionPassed, true);
+  assert.equal(imported.extractedSimConfig.jumpPower, 95);
+
+  // Verify cryptographic Roblox Studio Output receipt verification
+  const validSig = computeRobloxStudioSignature(
+    syncCode,
+    m1.id,
+    parsedSolution1.jumpPower,
+    parsedSolution1.walkSpeed,
+    parsedSolution1.coinsGoal
+  );
+  const receiptLine = `[FSDA-VERIFIED]CODE=${syncCode}|MISSION=${m1.id}|JUMP=${parsedSolution1.jumpPower}|SPEED=${parsedSolution1.walkSpeed}|GRAVITY=196.20|COLOR=${parsedSolution1.platformColor}|LAVA=false|BRIDGE=false|COINS=${parsedSolution1.coinsGoal}|SIG=${validSig}`;
+  const verified = verifyRobloxStudioReceiptOrOutput(receiptLine, m1, syncCode);
+  assert.equal(verified.valid, true);
+  assert.equal(verified.missionPassed, true);
+
+  // Tampered signature must be rejected
+  const tampered = verifyRobloxStudioReceiptOrOutput(
+    receiptLine.replace(`SIG=${validSig}`, 'SIG=00000'),
+    m1,
+    syncCode
+  );
+  assert.equal(tampered.valid, false);
 });
 
 
