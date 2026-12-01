@@ -129,8 +129,8 @@ console.log(`Successfully built valid Full ZIP archive: ${outFullZipPath} (${ful
 
 // C. Build dedicated Apple App Store / iOS release archive: public/fullstack-academy-ios-app-pack.zip
 const IOS_QUICK_START_TXT = `========================================================================
-  FULL STACK ACADEMY — PAKIET PUBLIKACJI APPLE APP STORE / TESTFLIGHT (v3.2.1)
-  Bundle ID: com.fullstackacademy.app | Build: 11 | Domena: https://fsda.tech
+  FULL STACK ACADEMY — PAKIET PUBLIKACJI APPLE APP STORE / TESTFLIGHT (v3.2.2)
+  Bundle ID: com.fullstackacademy.app | Build: 12 | Domena: https://fsda.tech
 ========================================================================
 
 SPOSÓB 1 — NAJSZYBSZY (BEZ KOMPUTERA MAC): EXPO EAS CLOUD -> .IPA / TESTFLIGHT

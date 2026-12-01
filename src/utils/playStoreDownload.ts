@@ -7,7 +7,7 @@ const PRODUCTION_HOST = 'fsda.tech';
 const EXPO_PACKAGE_JSON = JSON.stringify(
   {
     name: 'fullstack-academy-expo',
-    version: '3.2.1',
+    version: '3.2.2',
     private: true,
     main: 'App.tsx',
     scripts: {
@@ -43,7 +43,7 @@ const EXPO_APP_JSON = JSON.stringify(
     expo: {
       name: 'Full Stack Academy',
       slug: 'fullstack-academy',
-      version: '3.2.1',
+      version: '3.2.2',
       orientation: 'default',
       icon: './assets/icon.png',
       userInterfaceStyle: 'dark',

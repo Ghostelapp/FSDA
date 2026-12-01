@@ -1,22 +1,22 @@
 # Full Stack Academy — Przewodnik Publikacji w Apple App Store (iOS / iPadOS)
 
-Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.1`**, `buildNumber: "11"`, domena produkcyjna `https://fsda.tech`).
+Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.2`**, `buildNumber: "12"`, domena produkcyjna `https://fsda.tech`).
 
 ---
 
-## 1. Co zostało przygotowane w repozytorium (v3.2.1 / Build 11)?
+## 1. Co zostało przygotowane w repozytorium (v3.2.2 / Build 12)?
 
 1. **Projekt Expo SDK 54 + React Native WebView (`expo-mobile-app/`)**:
    - `app.json` zawiera:
      - `bundleIdentifier`: `com.fullstackacademy.app`
-     - `version`: `"3.2.1"` oraz `buildNumber`: `"11"` (zgodne z wydaniem Android `versionCode: 11`)
+     - `version`: `"3.2.2"` oraz `buildNumber`: `"12"`
      - `supportsTablet`: `true` (natywne wsparcie dla iPhone oraz iPad)
      - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, RGB bez kanału alpha — wymagane przez App Store Connect)
      - `associatedDomains`: `["applinks:fsda.tech", "webcredentials:fsda.tech"]`
      - `infoPlist.ITSAppUsesNonExemptEncryption`: `false` oraz `CFBundleLocalizations: ["pl", "en"]`
      - `privacyManifests` (`PrivacyInfo.xcprivacy`): deklaracja `NSPrivacyTracking: false` oraz `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`), wymagana przez Apple od 2024 roku.
    - `plugins/withFmtConstevalFix.js` — poprawka Podfile dla Xcode 16 / Xcode 26 (`FMT_USE_CONSTEVAL=0`).
-   - `App.tsx` — natywny kontener `WKWebView` z `SafeAreaProvider` / `SafeAreaView` (`react-native-safe-area-context` — pełna zgodność z Dynamic Island i Home Indicator), obsługą Apple Universal Links (`Linking.getInitialURL` + listener), gestów wstecz/dalej (`allowsBackForwardNavigationGestures`), płynnego przewijania (`decelerationRate="normal"`), automatycznego odzyskiwania po zakończeniu procesu WebContent (`onContentProcessDidTerminate`) i ekranu Offline.
+   - `App.tsx` — natywny kontener `WKWebView` z `SafeAreaView` (pełna zgodność z Dynamic Island, Home Indicator i iPadOS), obsługą Apple Universal Links (`Linking.getInitialURL` + listener), gestów wstecz/dalej (`allowsBackForwardNavigationGestures`), płynnego przewijania (`decelerationRate="normal"`), automatycznego odzyskiwania po zakończeniu procesu WebContent (`onContentProcessDidTerminate`) i ekranu Offline.
 2. **Zgodność z wymogami Apple App Review**:
    - **Guideline 5.1.1(v) — Samodzielne usuwanie konta w aplikacji**: zalogowany kursant może trwale usunąć swoje konto (profil Firestore + konto Firebase Auth) w zakładce **Kariera & Backup → Strefa Konta → Usuń moje konto** z dwuetapowym potwierdzeniem.
    - **Otwarty dostęp do treści**: cała Baza Wiedzy (96 lekcji w `/baza-wiedzy`) oraz 13 Poradników Eksperckich (`/poradniki`) działają bez wymuszania logowania.
@@ -24,7 +24,7 @@ Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.ful
    - Skonfigurowane trasy: `/baza-wiedzy/*`, `/poradniki`, `/poradniki/*`, `/app/*`, `/o-nas`, `/kontakt` + nagłówek `Content-Type: application/json` w `vercel.json`.
    - **Wymagany krok przed publikacją:** zamień `YOUR_APPLE_TEAM_ID` na swój 10-znakowy Team ID z [Apple Developer Portal](https://developer.apple.com/account).
 4. **Zasoby App Store Connect (`public/app-store/`)**:
-   - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.1` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
+   - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.2` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
    - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px RGB.
    - `app-store-header-universal-5244x2950.png` — uniwersalna grafika **Header + Search Results** (`5244×2950` px, 16:9, PNG24 RGB bez alpha).
    - `app-store-header-3840x1646.png` — dedykowana grafika **Header** (`3840×1646` px, 21:9, PNG24 RGB bez alpha).
