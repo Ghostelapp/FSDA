@@ -1578,14 +1578,26 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
     quiz: details?.quiz
       ? lesson.quiz.map((q) => {
           const tq = details.quiz?.find((item) => item.id === q.id);
-          return tq
-            ? {
-                ...q,
-                question: tq.question,
-                options: tq.options,
-                explanation: tq.explanation,
-              }
-            : q;
+          if (!tq) return q;
+          let localizedOptions = [...tq.options];
+          const wasSwappedFromZero = Boolean(
+            (q as typeof q & { _swappedFromZero?: boolean })._swappedFromZero
+          );
+          if (
+            wasSwappedFromZero &&
+            q.correctAnswer > 0 &&
+            q.correctAnswer < localizedOptions.length
+          ) {
+            const temp = localizedOptions[0];
+            localizedOptions[0] = localizedOptions[q.correctAnswer];
+            localizedOptions[q.correctAnswer] = temp;
+          }
+          return {
+            ...q,
+            question: tq.question,
+            options: localizedOptions,
+            explanation: tq.explanation,
+          };
         })
       : lesson.quiz,
     commonMistakes: details?.commonMistakes

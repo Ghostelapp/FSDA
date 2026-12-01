@@ -645,8 +645,9 @@ emailInput?.addEventListener('input', (e: Event) => {
 });
 \`\`\`
 
-**3. Asynchroniczność i generyczny \`Promise<T>\`:**
-Każda funkcja oznaczona słowem \`async\` zawsze zwraca obietnicę \`Promise<T>\`. W połączeniu z \`fetch()\` pamiętaj, że \`res.json()\` zwraca w TypeScripcie typ \`Promise<any>\`, dlatego wynik warto przypisać do konkretnego typu lub zweryfikować strażnikiem typów / biblioteką Zod przed zwróceniem go do komponentów:
+**3. Asynchroniczność, \`Promise<T>\` i dlaczego sam typ TypeScript NIE waliduje odpowiedzi z sieci:**
+Każda funkcja oznaczona słowem \`async\` zwraca obietnicę \`Promise<T>\`. Krytyczna zasada bezpieczeństwa: **typy TypeScript są całkowicie usuwane podczas kompilacji i nie istnieją w czasie wykonania (*runtime*)!** Jeśli napiszesz \`const data: Course[] = await response.json()\`, a serwer zwróci status \`200 OK\`, ale w obiekcie JSON zabraknie pola \`lessonsCount\` (lub będzie ono tekstem zamiast liczbą), TypeScript tego nie wykryje i aplikacja wybuchnie później w najmniej oczekiwanym miejscu.
+Dlatego wynik \`await response.json()\` traktujemy jako nieznany (**\`unknown\`**) i przepuszczamy przez **walidację w czasie wykonania** (strażnik typów *Type Guard* lub schemat **Zod**):
 \`\`\`typescript
 interface Course {
   id: string;
@@ -654,40 +655,52 @@ interface Course {
   lessonsCount: number;
 }
 
+function isCourse(item: unknown): item is Course {
+  if (typeof item !== 'object' || item === null) return false;
+  const record = item as Record<string, unknown>;
+  return (
+    typeof record.id === 'string' &&
+    typeof record.title === 'string' &&
+    typeof record.lessonsCount === 'number'
+  );
+}
+
 async function fetchCourses(): Promise<Course[]> {
   const response = await fetch('/api/courses');
   if (!response.ok) {
     throw new Error(\`HTTP Error: \${response.status}\`);
   }
-  const data: Course[] = await response.json();
-  return data;
+  const raw: unknown = await response.json();
+  if (!Array.isArray(raw) || !raw.every(isCourse)) {
+    throw new Error('Błąd walidacji kontraktu API: odpowiedź 200 OK nie spełnia schematu Course[]!');
+  }
+  return raw;
 }
 \`\`\``,
       codeExamples: [
         {
-          title: 'Generyczny klient HTTP z obsługą błędów i typowaniem',
+          title: 'Odrzucenie uszkodzonej odpowiedzi 200 OK z brakującym polem przez walidację schematem',
           language: 'typescript',
-          code: `async function apiGet<TResponse>(url: string): Promise<TResponse> {
-  const res = await fetch(url, {
-    headers: { 'Accept': 'application/json' },
-  });
+          code: `// Nawet gdy serwer zwróci status 200 OK, brak wymaganego pola lessonsCount zostaje natychmiast wychwycony:
+const validPayload: unknown = [{ id: 'ts-5', title: 'TypeScript DOM & Fetch', lessonsCount: 6 }];
+const brokenPayloadFrom200Ok: unknown = [{ id: 'ts-5', title: 'Brakuje pola lessonsCount!' }];
 
-  if (!res.ok) {
-    throw new Error(\`Błąd żądania [\${res.status}]: \${res.statusText}\`);
+function parseCoursesResponse(raw: unknown): Course[] {
+  if (!Array.isArray(raw) || !raw.every(isCourse)) {
+    throw new Error('Nieprawidłowy kształt odpowiedzi API (brak wymaganego pola w obiekcie Course)');
   }
-
-  return (await res.json()) as TResponse;
+  return raw;
 }
 
-// Użycie z pełnym podpowiadaniem składni:
-// const user = await apiGet<{ id: string; name: string }>('/api/me');`,
-          explanation: 'Jeden generyczny helper apiGet<T> eliminuje powtarzanie logiki sprawdzania res.ok w dziesiątkach miejsc w aplikacji.',
+console.log(parseCoursesResponse(validPayload).length); // 1 (Sukces)
+// parseCoursesResponse(brokenPayloadFrom200Ok) -> Rzuca czytelny błąd walidacji mimo HTTP 200!`,
+          explanation: 'Przypisanie typu ": Course[]" lub "as Course[]" to tylko obietnica dla kompilatora. Prawdziwe bezpieczeństwo na granicy sieci daje połączenie typu unknown z walidacją każdego pola w runtime.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Dobierz właściwy interfejs HTML', description: 'HTMLInputElement dla <input>, HTMLFormElement dla <form>, HTMLCanvasElement dla <canvas>.' },
-        { step: 2, title: 'Obsłuż wartość null', description: 'Użyj if (element) lub operatora optional chaining element?.focus().' },
-        { step: 3, title: 'Oznacz typ zwracany funkcji async', description: 'Zawsze pisz jawnie Promise<ReturnType> w nagłówku funkcji API.' },
+        { step: 1, title: 'Dobierz właściwy interfejs HTML i obsłuż null', description: 'Użyj querySelector<HTMLInputElement> oraz warunku if (element) zamiast wykrzyknika !.' },
+        { step: 2, title: 'Odbierz JSON z sieci jako unknown', description: 'Przypisz wynik await response.json() do zmiennej const raw: unknown.' },
+        { step: 3, title: 'Zweryfikuj schemat odpowiedzi w czasie wykonania', description: 'Sprawdź pola strażnikiem typów lub schematem Zod, aby odrzucić niekompletną odpowiedź nawet przy statusie 200 OK.' },
       ],
       interactiveExercise: {
         id: 'ex-ts-5',

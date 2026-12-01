@@ -171,13 +171,25 @@ CREATE TABLE orders (
       prerequisites: ['Moduł 9: Lekcja 1 (Podstawy SQL)'],
       theoryMarkdown: `Pisanie surowych zapytań SQL jako zwykłych stringów w JavaScript niesie ryzyko literówek w nazwach kolumn oraz rozjechania się typów TypeScript ze strukturą bazy danych. **Prisma** rozwiązuje ten problem jako nowoczesny ORM (*Object-Relational Mapper*) zaprojektowany od zera pod pełne bezpieczeństwo typów (*Type-Safety*).
 
-**1. Trzy filary ekosystemu Prisma:**
-- **Prisma Schema (\`schema.prisma\`):** Pojedynczy, czytelny plik źródła prawdy, w którym deklarujesz modele (tabele), ich kolumny, wartości domyślne, indeksy (\`@@index\`) oraz relacje (\`@relation\`).
-- **Prisma Migrate:** Mechanizm wersjonowania zmian bazy danych. Gdy dodasz nową kolumnę w schemacie i uruchomisz \`npx prisma migrate dev\`, Prisma automatycznie porówna różnice, wygeneruje i zapisze w repozytorium odpowiedni plik migracji SQL (\`ALTER TABLE...\`), a następnie wykona go na bazie. Na produkcji w CI/CD używamy polecenia \`npx prisma migrate deploy\`.
-- **Prisma Client:** Automatycznie wygenerowany klient z pełnym podpowiadaniem nazw tabel, relacji i typów zwracanych bezpośrednio w edytorze kodu.
+**1. Trzy filary ekosystemu Prisma i przypięcie wersji w projekcie:**
+W całym module i projektach Akademii przypinamy stabilne wersje pakietów (np. \`npm install @prisma/client@7.0.0\` oraz \`npm install -D prisma@7.0.0\`), aby uniknąć niespodzianek między środowiskiem lokalnym a serwerem CI/CD:
+- **Prisma Schema (\`prisma/schema.prisma\`):** Pojedynczy, czytelny plik źródła prawdy, w którym deklarujesz generator (\`provider = "prisma-client-js"\`), połączenie z PostgreSQL oraz modele (tabele), ich kolumny, wartości domyślne, indeksy (\`@@index\`) i relacje (\`@relation\`).
+- **Prisma Migrate (\`migrate dev\` vs \`migrate deploy\`):** Mechanizm wersjonowania zmian bazy danych:
+  - **\`npx prisma migrate dev --name init_db\`** używamy **wyłącznie lokalnie podczas developmentu** — porównuje różnice w \`schema.prisma\`, generuje nowy plik migracji SQL (\`prisma/migrations/.../migration.sql\`) i aplikuje go na lokalnej bazie deweloperskiej.
+  - **\`npx prisma migrate deploy\`** uruchamiamy **na produkcji i w potokach CI/CD** — nigdy nie generuje nowych plików ani nie kasuje danych, lecz wykonuje wyłącznie zatwierdzone w Git migracje, które nie zostały jeszcze wdrożone.
+- **Prisma Client i jawne \`npx prisma generate\`:** W **Prisma 7** polecenie \`migrate dev\` nie regeneruje już klienta automatycznie w każdym scenariuszu. Dlatego po każdej zmianie schematu (oraz w skryptach \`postinstall\` / \`build\`) zawsze wykonujemy jawny krok **\`npx prisma generate\`**, który buduje aktualny, w 100% typowany klient TypeScript.
 
-**2. Przykład relacji 1:N w \`schema.prisma\`:**
+**2. Przykład konfiguracji i relacji 1:N w \`prisma/schema.prisma\`:**
 \`\`\`prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
@@ -229,9 +241,9 @@ await prisma.$transaction(async (tx) => {
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Zainstaluj Prisma', description: 'npm install @prisma/client oraz npm install -D prisma.' },
-        { step: 2, title: 'Zainicjalizuj konfigurację', description: 'npx prisma init utworzy katalog prisma i plik .env.' },
-        { step: 3, title: 'Wykonaj migrację', description: 'npx prisma migrate dev --name init_db zaaplikuje zmiany w PostgreSQL.' },
+        { step: 1, title: 'Zainstaluj przypiętą wersję Prisma', description: 'npm install @prisma/client@7.0.0 oraz npm install -D prisma@7.0.0.' },
+        { step: 2, title: 'Zainicjalizuj konfigurację i wykonaj migrację', description: 'npx prisma init, a następnie lokalnie npx prisma migrate dev --name init_db (na produkcji: npx prisma migrate deploy).' },
+        { step: 3, title: 'Wygeneruj klienta TypeScript', description: 'Uruchom jawnie npx prisma generate, aby odświeżyć typy PrismaClient w edytorze.' },
       ],
       interactiveExercise: {
         id: 'ex-db-2',
@@ -268,15 +280,15 @@ await prisma.$transaction(async (tx) => {
       quiz: [
         {
           id: 'q-db2-1',
-          question: 'Co dzieje się po uruchomieniu polecenia `npx prisma migrate dev`?',
+          question: 'Jaka jest różnica między `npx prisma migrate dev` a `npx prisma migrate deploy` oraz jaką rolę pełni `npx prisma generate` w Prisma 7?',
           options: [
-            'Prisma porównuje plik schema.prisma ze stanem bazy, generuje plik migracji w czystym SQL, wykonuje go na bazie i automatycznie regeneruje klienta TypeScript (Prisma Client)',
+            'migrate dev tworzy i aplikuje nowe migracje SQL podczas pracy lokalnej, migrate deploy bezpiecznie wykonuje istniejące migracje na produkcji, a npx prisma generate jawnie generuje typowanego klienta TypeScript na podstawie schema.prisma',
             'Usuwa wszystkie dane bez pytania o zgodę',
             'Konwertuje bazę PostgreSQL na plik Excel (.xlsx)',
             'Uruchamia przeglądarkę Chrome w trybie incognito',
           ],
           correctAnswer: 0,
-          explanation: 'Polecenie migrate dev dba o spójność schematu, tworzy czytelną historię zmian SQL i odświeża typy w IDE.',
+          explanation: 'W Prisma 7 generowanie klienta wykonujemy jawnie przez npx prisma generate, a na produkcji stosujemy wyłącznie npx prisma migrate deploy.',
         },
       ],
       commonMistakes: [

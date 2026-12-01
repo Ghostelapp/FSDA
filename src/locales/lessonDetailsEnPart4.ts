@@ -16,8 +16,8 @@ export const LESSON_DETAILS_EN_PART4: Record<string, LocalizedLessonDetail> = {
         body: 'In a Monorepo, `apps/web`, `apps/api`, and `packages/shared` live in one Git repository. Exporting request and response interfaces from `packages/shared` guarantees that renaming a field on the backend immediately flags a TypeScript error in the React frontend before deployment.',
       },
       {
-        heading: 'Server State Management with TanStack Query',
-        body: 'Server data is asynchronous, shared, and potentially stale. TanStack Query (`useQuery`) handles caching, background refetching, request deduplication, retries, and loading/error states cleanly so your components stay declarative and bug-free.',
+        heading: 'Server State with TanStack Query v5: staleTime vs gcTime & isPending',
+        body: 'In **TanStack Query v5** (`@tanstack/react-query@^5`), the loading status flag is `isPending` and the garbage-collection timer is **`gcTime`** (replacing the legacy v4 name `cacheTime`). Understand both timers on one timeline: **`staleTime`** (e.g. `60_000` ms) controls data *freshness* — while fresh, mounting components read straight from cache with zero network requests; once `staleTime` expires, data is marked *stale* and refetches in the background on next mount/focus. **`gcTime`** (default 5 minutes) starts ticking only after the last component using that `queryKey` unmounts (*inactive*), determining how long unused cache data stays in memory before garbage collection.',
       },
     ],
     codeExampleTitle: 'Shared contract connecting API response and frontend fetch',
@@ -362,12 +362,12 @@ export const LESSON_DETAILS_EN_PART4: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Server-Authoritative Pricing & Signed Webhooks',
-        body: 'Never accept a `price` field from the browser — anyone can edit DevTools requests to pay $0.01 for a $199 course. Send only `{ productId, quantity }`, read the authoritative price from PostgreSQL, and create a Stripe Checkout Session. Never unlock paid access on the `/checkout/success` page either (users can close the tab before redirect or visit the URL directly); always fulfill orders inside a cryptographically verified Stripe Webhook handler.',
+        heading: 'Server-Authoritative Pricing & Cryptographic Stripe Webhook Verification',
+        body: 'Never accept a `price` field from the browser — send only `{ productId, quantity }`, read the authoritative price from PostgreSQL, and create a Stripe Checkout Session. Never unlock paid access on the client `/checkout/success` page either; fulfill orders strictly inside a server-side Stripe Webhook using `express.raw({ type: "application/json" })` and `stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!)` to verify the HMAC-SHA256 `Stripe-Signature` header.',
       },
       {
-        heading: 'Idempotent Webhook Fulfillment',
-        body: 'Payment providers retry webhooks whenever networks hiccup. Store the unique `event.id` (or check order status inside a transaction) so processing the same `checkout.session.completed` event twice never duplicates enrollments, invoices, or confirmation emails.',
+        heading: 'Production Persistent Idempotency in PostgreSQL vs Sandbox Simulation',
+        body: 'Payment gateways retry webhooks on network timeouts (at-least-once delivery). While our interactive browser exercise uses an in-memory `Set` to simulate idempotent decision logic inside the sandbox, in production an in-memory `Set` wipes clean on every server restart or deploy and is not shared across PM2/Kubernetes workers. In production, always persist `event.id` as a `PRIMARY KEY` in a PostgreSQL `webhook_events` table (`INSERT INTO webhook_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`) inside the same ACID database transaction that marks the order `PAID`.',
       },
     ],
     codeExampleTitle: 'Server-side price lookup and idempotent webhook processor',
@@ -1064,12 +1064,12 @@ export const LESSON_DETAILS_EN_PART4: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Automated Off-Site Database Backups (pg_dump)',
-        body: 'Storing backups on the same VPS disk does not protect against hardware failure, ransomware, or accidental server deletion. Schedule daily compressed `pg_dump` backups uploaded to external cloud storage (S3/R2/Backblaze) and test `pg_restore` periodically — an untested backup is not a backup.',
+        heading: 'Automated Off-Site Backups (pg_dump) & Isolated Restore Drills (pg_restore)',
+        body: 'Schedule daily compressed `pg_dump -Fc` backups uploaded to external cloud storage (S3/R2). Never run a routine restore test directly against your live production database (`-d moja_baza`)! Always rehearse recovery into a brand-new, **isolated drill database**: `createdb -U postgres moja_baza_restore_drill && pg_restore -U postgres -d moja_baza_restore_drill --no-owner --exit-on-error /tmp/backup.dump`, verify record counts (`SELECT COUNT(*) FROM users;`) and RTO (Recovery Time Objective), and then drop the temporary drill database (`dropdb moja_baza_restore_drill`).',
       },
       {
-        heading: 'PWA Installability & Google Play TWA Verification',
-        body: 'A valid `manifest.webmanifest` (icons, display: standalone, start_url) paired with a Service Worker turns your web app into an installable PWA. When wrapping a PWA for Google Play via Trusted Web Activity (TWA), hosting `/.well-known/assetlinks.json` with your app’s package name and SHA-256 signing fingerprint proves domain ownership so Android hides the Chrome address bar.',
+        heading: 'Monitoring vs PWA Installability & Google Play TWA Verification',
+        body: 'Combine Uptime checks (`/api/health`), error tracking (Sentry), and structured logs (Pino) for production observability. Separately, a valid `manifest.webmanifest` + Service Worker makes your web app an installable PWA, and serving `/.well-known/assetlinks.json` with your Android package name and SHA-256 signing certificate fingerprint verifies domain ownership so Google Play Trusted Web Activity (TWA) launches fullscreen without a browser address bar.',
       },
     ],
     codeExampleTitle: 'Digital Asset Links (assetlinks.json) and backup verification',
@@ -1152,12 +1152,12 @@ export const LESSON_DETAILS_EN_PART4: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'React Server Components (RSC) vs Client Components',
-        body: 'In Next.js App Router, every component is a **Server Component** by default: it can query databases directly, format Markdown, and use heavy libraries without adding a single byte to the browser JavaScript bundle. Add `"use client"` strictly to interactive leaf components that need `useState`, `useEffect`, `onClick`, or browser globals like `window`.',
+        heading: 'RSC Payload vs Initial SSR HTML vs Client Component JS Bundles',
+        body: 'In Next.js App Router, three distinct artifacts work together: (1) **React Server Components (RSC)** execute exclusively on the server and produce a serialized **RSC Payload** (virtual tree description + resolved props for Client Components) while shipping **0 KB of component JavaScript** to the browser; (2) **SSR HTML** renders both Server and Client Components into fast initial HTML on first page load; and (3) **Client Components (`"use client"`)** download their JS bundle and hydrate in the browser strictly for interactive leaves (`useState`, `useEffect`, `onClick`).',
       },
       {
-        heading: 'Mutations with Server Actions & Revalidation',
-        body: 'A **Server Action** (`"use server"`) is an async server function you can attach straight to a `<form action={...}>` or invoke from a Client Component. Inside the action, validate inputs, authorize the user, update the database, and call `revalidatePath("/courses")` to refresh cached Server Component output automatically.',
+        heading: 'Hardened Server Actions ("use server"): Auth Guard + Zod Validation + revalidatePath',
+        body: 'Every `"use server"` Server Action is compiled into a publicly reachable HTTP POST endpoint. Never pass unvalidated `formData.get(...) as string` straight to Prisma! Inside every Server Action, always: (1) verify the caller’s session and role (`const user = await getCurrentUser(); if (!user || user.role !== "INSTRUCTOR") throw new Error("403");`), (2) validate untrusted inputs with **Zod** (`CreateCourseSchema.safeParse(...)`), and (3) mutate the database and call `revalidatePath("/courses")`.',
       },
     ],
     codeExampleTitle: 'Server Component reading data with a Client interactive leaf and Server Action',

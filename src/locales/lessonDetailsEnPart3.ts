@@ -717,19 +717,19 @@ export const LESSON_DETAILS_EN_PART3: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Declarative Schema & Repeatable Migrations',
-        body: 'In Prisma ORM, `schema.prisma` is the single source of truth for your database tables, columns, indexes, and relations. Running `npx prisma migrate dev` generates versioned SQL migration files under `prisma/migrations` so teammates and production servers apply the exact same schema changes safely.',
+        heading: 'Declarative Schema, Pinned Prisma 7 & migrate dev vs migrate deploy',
+        body: 'In Prisma ORM (pinned consistently in `package.json`, e.g. `prisma@7.0.0` and `@prisma/client@7.0.0`), `schema.prisma` is the single source of truth for tables, columns, indexes, and relations. Use `npx prisma migrate dev --name init` strictly in **local development** (it diffs the schema, generates a new SQL migration file under `prisma/migrations`, and may reset a dev database if needed). On **staging and production (CI/CD)**, NEVER run `migrate dev` — always run `npx prisma migrate deploy`, which safely applies only pending committed migrations without interactive prompts or resets.',
       },
       {
-        heading: 'Generated Type-Safe Prisma Client',
-        body: 'Running `npx prisma generate` inspects `schema.prisma` and generates TypeScript types tailored to your exact models. Typos in column names, invalid filter types, or missing required fields are caught immediately in VS Code before your code ever hits PostgreSQL.',
+        heading: 'Explicit Type-Safe Client Generation (npx prisma generate in Prisma 7)',
+        body: 'In Prisma 7, `prisma migrate dev` no longer implicitly runs client code generation for every setup — always run `npx prisma generate` explicitly after any change to `schema.prisma` (and in CI build pipelines before `tsc`). `npx prisma generate` compiles fresh TypeScript interfaces tailored to your exact schema so typos in column names or relations fail at compile time before reaching PostgreSQL.',
       },
     ],
     codeExampleTitle: 'Prisma schema model with 1:N relation and typed query',
-    codeExampleExplanation: 'Defines User and Post models with @id, @unique, @default, and @relation, then queries them with TypeScript autocomplete.',
+    codeExampleExplanation: 'Defines User and Post models with @id, @unique, @default, and @relation, then runs npx prisma migrate dev && npx prisma generate.',
     steps: [
-      ['Define models in schema.prisma', 'Add @id, @default, @unique, and @relation fields accurately.'],
-      ['Run migrations and client generation', 'Apply schema updates via prisma migrate dev and regenerate TypeScript types.'],
+      ['Define models in schema.prisma', 'Add @id, @default, @unique, and @relation fields accurately with pinned prisma@7.0.0.'],
+      ['Run migrate dev and explicit prisma generate', 'Apply local schema updates via npx prisma migrate dev, run npx prisma generate explicitly, and use npx prisma migrate deploy in production.'],
       ['Query with Prisma Client', 'Use findMany, create, and include with full static type safety.'],
     ],
     hints: [

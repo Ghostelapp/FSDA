@@ -30,9 +30,43 @@ interface CompactLessonSpec {
 }
 
 export function buildLocalizedLessonDetail(spec: CompactLessonSpec): LocalizedLessonDetail {
-  const theoryMarkdown = spec.theorySections
+  const coreSections = spec.theorySections
     .map((s) => `### ${s.heading}\n\n${s.body}`)
     .join('\n\n');
+
+  const objectivesWalkthrough = spec.objectives
+    .map(
+      (obj, idx) =>
+        `${idx + 1}. **Engineering Goal ${idx + 1}:** ${obj}. In production systems, verifying this requirement early prevents subtle runtime regressions and keeps the implementation maintainable across team code reviews.`
+    )
+    .join('\n');
+
+  const workflowWalkthrough = spec.steps
+    .map(
+      ([stepTitle, stepDesc], idx) =>
+        `- **Step ${idx + 1} — ${stepTitle}:** ${stepDesc} Make sure you inspect the intermediate state and confirm that both normal inputs and edge-case boundaries behave deterministically.`
+    )
+    .join('\n');
+
+  const theoryMarkdown = `${coreSections}
+
+### Production Engineering Context & Learning Objectives
+
+In real-world Full Stack software engineering, mastering **${spec.topic}** goes beyond memorizing syntax. Our practical focus in this lesson is: ${spec.focus}
+
+${objectivesWalkthrough}
+
+### Step-by-Step Implementation & Verification Workflow
+
+When applying **${spec.topic}** in a live project or during the interactive coding workshop below, follow a disciplined verification workflow:
+
+${workflowWalkthrough}
+
+### Common Pitfalls, Debugging & Production Readiness
+
+One of the most frequent mistakes developers encounter with **${spec.topic}** is: **${spec.mistake[0]}**. Why does this happen in practice? ${spec.mistake[1]} To prevent or fix this issue reliably: ${spec.mistake[2]}
+
+In the hands-on lab (**${spec.practical.title}**), you will apply these concepts directly: ${spec.practical.brief} Your target deliverable is: **${spec.practical.deliverable}**. Additionally, in the independent challenge (**${spec.independent[0]}**), you will ${spec.independent[1].toLowerCase()} so that ${spec.independent[2].toLowerCase()}`;
 
   return {
     objectives: spec.objectives,
@@ -265,12 +299,12 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Why Every Developer Masters the Command Line',
-        body: 'The terminal gives you direct, scriptable control over files, Git, package managers, tests, and servers. Mastering five core commands (pwd, ls -a, cd, mkdir, touch) unlocks every modern developer workflow.',
+        heading: 'Why Every Developer Masters the Command Line (Bash/Zsh vs Windows PowerShell)',
+        body: 'The terminal gives you direct, scriptable control over files, Git, package managers, tests, and servers. In macOS/Linux/Git Bash/WSL2 you use POSIX commands (`pwd`, `ls -la`, `cd ..`, `mkdir -p src/components`, `touch src/index.ts`), whereas in Windows PowerShell the native equivalents are `Get-Location` (alias `pwd`), `Get-ChildItem -Force` (reveals hidden dotfiles like `.env`), `Set-Location ..` (`cd ..`), `New-Item -ItemType Directory -Path src/components -Force`, and `New-Item -ItemType File -Path src/index.ts`.',
       },
       {
-        heading: 'Hidden Dotfiles and Relative Paths',
-        body: 'On Unix/macOS/Linux systems, files beginning with a dot (like .gitignore or .env) are hidden by default. Passing -a to ls reveals them, while .. always refers to the parent directory.',
+        heading: 'Hidden Dotfiles, Relative Paths & Pre-Flight Checks Before npm run dev',
+        body: 'Files beginning with a dot (`.gitignore`, `.env`) are hidden by default: pass `-a` (`ls -la`) in Bash/Zsh or `-Force` (`Get-ChildItem -Force`) in PowerShell to inspect them. Before running `npm install` or `npm run dev`, always verify your current working directory (`pwd` / `Get-Location`) and confirm that `package.json` exists in that exact directory (`ls -la`), preventing `ENOENT: could not read package.json` errors.',
       },
     ],
     codeExampleTitle: 'Core terminal navigation workflow',
@@ -436,12 +470,12 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Why Secrets Must Never Enter Git History',
-        body: 'Automated bots continuously scan public GitHub commits for leaked API keys and database URLs within seconds of a push. Always store real secrets in local .env files or cloud secret managers and list .env in .gitignore.',
+        heading: 'Server Secrets vs Public Browser Variables (VITE_* / NEXT_PUBLIC_*)',
+        body: 'In Full Stack apps, environment variables fall into two strict categories: (1) Server-only secrets (`DATABASE_URL`, `JWT_SECRET`, `STRIPE_SECRET_KEY`), read exclusively inside Node.js via `process.env` and never exposed to browsers; and (2) Public browser configuration (`VITE_API_URL`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`), which bundlers inline directly into public client JavaScript bundles visible in DevTools. Never prefix a private secret with `VITE_` or `NEXT_PUBLIC_`.',
       },
       {
-        heading: 'Using .env.example for Team Onboarding',
-        body: 'Commit a safe .env.example file listing variable names with empty or placeholder values so teammates know which variables to configure locally without exposing credentials.',
+        heading: '.env.example Onboarding & Emergency Secret Rotation After a Git Leak',
+        body: 'Commit a safe `.env.example` template with placeholder values while keeping `.env` and `.env.local` in `.gitignore`. If a secret is ever accidentally committed to Git, simply adding `.env` to `.gitignore` in a later commit does NOT rescue it — the key remains permanently visible in `git log` history. You must immediately revoke and rotate (regenerate) the compromised key in your provider dashboard (Stripe, AWS, Neon, OpenAI) and purge the file from Git history (`git rm --cached .env`).',
       },
     ],
     codeExampleTitle: 'Safe .gitignore and .env.example pair',

@@ -42,24 +42,28 @@ export const MODULES_11_TO_15: Module[] = [
 **1. Architektura Monorepo i End-to-End Type Safety:**
 W nowoczesnych projektach produkcyjnych używamy narzędzi takich jak pnpm workspaces lub Turborepo, aby utrzymywać foldery \`apps/web\`, \`apps/api\` oraz wspólną paczkę \`packages/shared\`. Gdy zmienisz nazwę pola w obiekcie \`CourseDto\` lub dodasz wymagany parametr odpowiedzi po stronie serwera, kompilator TypeScript natychmiast podświetli na czerwono wszystkie komponenty Reacta korzystające ze starego pola. Eliminuje to najczęstszy błąd Full Stacka: ciche \`undefined\` w interfejsie po wdrożeniu aktualizacji API.
 
-**2. Rozdział UI State od Server State:**
-Początkujący programiści często trzymają dane z serwera w zwykłym \`useState\` i pobierają je w ręcznym \`useEffect\`. W praktyce prowadzi to do duplikowania zapytań, problemów z wyścigiem żądań (race conditions) oraz braku obsługi nieaktualnego cache'u. Do stanu interfejsu (otwarty modal, zakładka) używaj \`useState\`, a do danych z bazy dedykowanego menedżera takiego jak **TanStack Query**:
+**2. Rozdział UI State od Server State (TanStack Query v5 — \`staleTime\` vs \`gcTime\`):**
+Początkujący programiści często trzymają dane z serwera w zwykłym \`useState\` i pobierają je w ręcznym \`useEffect\`. W praktyce prowadzi to do duplikowania zapytań, problemów z wyścigiem żądań (race conditions) oraz braku obsługi nieaktualnego cache'u. Do stanu interfejsu (otwarty modal, zakładka) używaj \`useState\`, a do danych z bazy dedykowanego menedżera **TanStack Query v5** (\`@tanstack/react-query@^5.0.0\`).
+W wersji v5 dawna opcja \`cacheTime\` została przemianowana na **\`gcTime\`** (*Garbage Collection Time*). Zobaczmy różnicę między \`staleTime\` a \`gcTime\` na jednej osi czasu:
+- **\`staleTime\` (np. 5 minut):** Określa, jak długo pobrane dane są uznawane za **świeże**. Dopóki nie minie 5 minut, ponowne zamontowanie komponentu odczyta dane natychmiast z pamięci RAM bez wysyłania zapytania sieciowego. Po upływie \`staleTime\` dane stają się *stale* (przestarzałe) i przy kolejnym wejściu na widok zostaną cicho odświeżone w tle.
+- **\`gcTime\` (np. 10 minut):** Zaczyna odliczać dopiero wtedy, gdy **ostatni komponent korzystający z danego \`queryKey\` zostanie odmontowany** (wpis staje się nieaktywny — *inactive*). Jeśli użytkownik wróci na ekran przed upływem \`gcTime\`, zobaczy dane z pamięci natychmiast, a po przekroczeniu \`gcTime\` nieużywany wpis zostaje usunięty z pamięci przez Garbage Collector:
 \`\`\`tsx
 import { useQuery } from '@tanstack/react-query';
 import type { CourseDto } from '@academy/shared';
 
 export function Dashboard() {
-  const { data, isLoading, error, refetch } = useQuery<CourseDto[]>({
+  const { data, isPending, error, refetch } = useQuery<CourseDto[]>({
     queryKey: ['courses'],
     queryFn: async () => {
       const res = await fetch('/api/courses');
       if (!res.ok) throw new Error('Nie udało się pobrać listy kursów');
       return res.json();
     },
-    staleTime: 1000 * 60 * 5, // Dane uznawane za świeże przez 5 minut
+    staleTime: 1000 * 60 * 5, // 5 min: dane są świeże (zero zapytań w tle)
+    gcTime: 1000 * 60 * 10,   // 10 min (TanStack Query v5): po odmontowaniu trzymaj w pamięci przed usunięciem
   });
 
-  if (isLoading) return <Spinner />;
+  if (isPending) return <Spinner />;
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   return <CoursesList items={data ?? []} />;
 }
@@ -85,8 +89,8 @@ export interface CourseDto {
         ],
         stepByStepGuide: [
           { step: 1, title: 'Wydziel wspólne typy DTO', description: 'Umieść je w folderze widocznym dla obu części aplikacji.' },
-          { step: 2, title: 'Zainstaluj TanStack Query w React', description: 'npm install @tanstack/react-query.' },
-          { step: 3, title: 'Opakuj aplikację w QueryClientProvider', description: 'Zapewnij globalny dostęp do cache.' },
+          { step: 2, title: 'Zainstaluj TanStack Query v5 w React', description: 'npm install @tanstack/react-query@^5.0.0.' },
+          { step: 3, title: 'Skonfiguruj staleTime i gcTime w QueryClientProvider', description: 'Rozróżnij czas świeżości danych (staleTime) od czasu usunięcia nieaktywnego wpisu (gcTime).' },
         ],
         interactiveExercise: {
           id: 'ex-fs-1',
@@ -144,10 +148,10 @@ export interface CourseDto {
           },
         ],
         practicalTask: {
-          title: 'Konfiguracja QueryClient w React',
-          brief: 'Skonfiguruj QueryClient z domyślną polityką ponawiania zapytań retry: 1 i cacheTime: 10 minut.',
-          steps: ['Utwórz const queryClient = new QueryClient()', 'Opakuj aplikację w QueryClientProvider', 'Przetestuj cache'],
-          deliverable: 'Wzorcowa architektura stanu serwerowego w React.',
+          title: 'Konfiguracja QueryClient w TanStack Query v5 (staleTime vs gcTime)',
+          brief: 'Skonfiguruj QueryClient w TanStack Query v5 z domyślną polityką retry: 1, czasem świeżości staleTime: 5 minut oraz czasem kolekcji śmieci gcTime: 10 minut (dawniej cacheTime w v4).',
+          steps: ['Utwórz const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 300_000, gcTime: 600_000 } } })', 'Opakuj aplikację w QueryClientProvider', 'Wskaż na osi czasu moment ponownego pobrania (po 5 min) i usunięcia nieaktywnego wpisu (10 min po odmontowaniu)'],
+          deliverable: 'Wzorcowa architektura stanu serwerowego w TanStack Query v5.',
         },
         completionCriteria: [
           'Zrozumienie integracji Full Stack i TanStack Query',
@@ -351,8 +355,20 @@ app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), asyn
 });
 \`\`\`
 
-**2. Idempotentność (Idempotency):**
-Serwery płatnicze ponawiają wysyłkę webhooka, jeśli Twój serwer nie odpowie w ciągu kilku sekund. Zapisz \`event.id\` w bazie danych (w kolumnie \`UNIQUE\`), aby mieć 100% pewności, że to samo zdarzenie nigdy nie zostanie przetworzone dwa razy!`,
+**2. Trwała Idempotentność w Bazie Danych (Odporność na duplikaty i restart procesu):**
+Serwery płatnicze ponawiają wysyłkę webhooka przez kolejne godziny, jeśli Twój serwer nie odpowie w ciągu kilku sekund. Trzymanie przetworzonych identyfikatorów wyłącznie w pamięci RAM (\`new Set()\`) sprawdza się tylko w **modelu symulacyjnym przepływu**, ponieważ po każdym restarcie lub wdrożeniu serwera pamięć RAM zostaje wyczyszczona!
+Na produkcji identyfikator \`event.id\` zapisujemy w **trwałej tabeli PostgreSQL (\`webhook_events\`) z kluczem głównym \`PRIMARY KEY\`** wewnątrz transakcji SQL — dzięki temu to samo zdarzenie przysłane dwukrotnie (nawet po restarcie serwera Node.js) wykona przejście stanu dokładnie jeden raz:
+\`\`\`typescript
+// Produkcyjny zapis z trwałą idempotentnością w PostgreSQL:
+const inserted = await db.query(
+  'INSERT INTO webhook_events (event_id, event_type) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id',
+  [event.id, event.type]
+);
+if (inserted.rowCount === 0) {
+  // Zdarzenie było już obsłużone wcześniej (nawet przed restartem procesu!)
+  return res.status(200).json({ received: true, duplicate: true });
+}
+\`\`\``,
         codeExamples: [
           {
             title: 'Wysyłka transakcyjnego e-maila powitalnego z szablonem HTML',
@@ -378,21 +394,21 @@ Serwery płatnicze ponawiają wysyłkę webhooka, jeśli Twój serwer nie odpowi
         ],
         stepByStepGuide: [
           { step: 1, title: 'Pobieraj ceny wyłącznie po stronie serwera', description: 'Klient wysyła tylko productId, a backend sam odczytuje kwotę z bazy.' },
-          { step: 2, title: 'Użyj express.raw() dla trasy Webhooka', description: 'Weryfikacja podpisu kryptograficznego wymaga surowego bufora body przed parsowaniem JSON.' },
-          { step: 3, title: 'Zadbaj o klucz idempotentności (event.id)', description: 'Sprawdzaj, czy dany identyfikator zdarzenia nie został już wcześniej obsłużony.' },
+          { step: 2, title: 'Użyj express.raw() i stripe.webhooks.constructEvent', description: 'Weryfikacja podpisu kryptograficznego HMAC w SDK Stripe wymaga surowego bufora body przed parsowaniem JSON.' },
+          { step: 3, title: 'Zapisuj event.id w trwałej tabeli bazy danych', description: 'Użyj INSERT ... ON CONFLICT DO NOTHING w PostgreSQL, aby idempotentność przetrwała restarty procesu serwera.' },
         ],
         interactiveExercise: {
           id: 'ex-fs-3',
-          title: 'Zaimplementuj bezpieczny handler Webhooka Stripe z weryfikacją podpisu i idempotentnością',
-          instructions: 'W zakładce JS zaimplementuj funkcję handleStripeWebhook(event, signature, expectedSecret, processedIds): 1) jeśli signature !== expectedSecret -> zwróć { status: 400, activated: false }; 2) jeśli processedIds.has(event.id) -> zwróć { status: 200, duplicate: true, activated: false }; 3) dodaj event.id do processedIds i aktywuj PRO (activated: true) tylko dla event.type === "checkout.session.completed".',
-          task: 'Zaimplementuj handleStripeWebhook z weryfikacją podpisu i ochroną przed duplikacją zdarzeń.',
+          title: 'Model przepływu Webhooka Stripe (Symulator decyzji: podpis + idempotentność)',
+          instructions: 'Uwaga: To ćwiczenie w przeglądarce jest modelem przepływu decyzyjnego (na produkcji weryfikację podpisu na surowym buforze wykonuje stripe.webhooks.constructEvent, a rejestr processedIds znajduje się w tabeli PostgreSQL). W zakładce JS zaimplementuj funkcję handleStripeWebhook(event, signature, expectedSecret, processedIds): 1) jeśli signature !== expectedSecret -> zwróć { status: 400, activated: false }; 2) jeśli processedIds.has(event.id) -> zwróć { status: 200, duplicate: true, activated: false }; 3) dodaj event.id do processedIds i aktywuj PRO (activated: true) tylko dla event.type === "checkout.session.completed".',
+          task: 'Zaimplementuj model przepływu handleStripeWebhook z kontrolą podpisu i ochroną przed duplikacją zdarzeń.',
           starterCode: {
-            html: '<div class="webhook-card">\n  <code>POST /api/webhooks/stripe</code>\n  <div>Weryfikacja podpisu + Idempotentność</div>\n</div>',
+            html: '<div class="webhook-card">\n  <code>POST /api/webhooks/stripe (Flow Simulation)</code>\n  <div>Weryfikacja podpisu + Idempotentność</div>\n</div>',
             css: '.webhook-card { background: #0f172a; border: 1px solid #6366f1; padding: 14px 18px; border-radius: 10px; font-family: monospace; color: #c7d2fe; display: flex; flex-direction: column; gap: 6px; }',
-            js: 'function handleStripeWebhook(event, signature, expectedSecret, processedIds) {\n  // 1. Zweryfikuj signature === expectedSecret (inaczej status 400)\n  // 2. Sprawdź idempotentność przez processedIds.has(event.id)\n  // 3. Zapisz event.id i zwróć { status: 200, duplicate: false, activated: event.type === "checkout.session.completed" }\n  return { status: 500, activated: false };\n}\n',
+            js: 'function handleStripeWebhook(event, signature, expectedSecret, processedIds) {\n  // Model przepływu webhooka:\n  // 1. Zweryfikuj signature === expectedSecret (inaczej status 400)\n  // 2. Sprawdź idempotentność przez processedIds.has(event.id)\n  // 3. Zapisz event.id i zwróć { status: 200, duplicate: false, activated: event.type === "checkout.session.completed" }\n  return { status: 500, activated: false };\n}\n',
           },
           solutionCode: {
-            html: '<div class="webhook-card">\n  <code>POST /api/webhooks/stripe</code>\n  <div>Weryfikacja podpisu + Idempotentność</div>\n</div>',
+            html: '<div class="webhook-card">\n  <code>POST /api/webhooks/stripe (Flow Simulation)</code>\n  <div>Weryfikacja podpisu + Idempotentność</div>\n</div>',
             css: '.webhook-card { background: #0f172a; border: 1px solid #6366f1; padding: 14px 18px; border-radius: 10px; font-family: monospace; color: #c7d2fe; display: flex; flex-direction: column; gap: 6px; }',
             js: 'function handleStripeWebhook(event, signature, expectedSecret, processedIds) {\n  if (!signature || signature !== expectedSecret) {\n    return { status: 400, activated: false };\n  }\n  if (processedIds.has(event.id)) {\n    return { status: 200, duplicate: true, activated: false };\n  }\n  processedIds.add(event.id);\n  const activated = event.type === "checkout.session.completed";\n  return { status: 200, duplicate: false, activated };\n}',
           },
@@ -408,7 +424,7 @@ Serwery płatnicze ponawiają wysyłkę webhooka, jeśli Twój serwer nie odpowi
         },
         independentTask: {
           title: 'Tabela logów idempotentności webhooków',
-          instructions: 'Zaprojektuj tabelę SQL webhook_events z kolumną event_id TEXT PRIMARY KEY oraz processed_at TIMESTAMPTZ, która chroni system przed ponownym wykonaniem tego samego webhooka.',
+          instructions: 'Zaprojektuj tabelę SQL webhook_events z kolumną event_id TEXT PRIMARY KEY oraz processed_at TIMESTAMPTZ, która chroni system przed ponownym wykonaniem tego samego webhooka nawet po restarcie procesu serwera.',
           expectedOutcome: 'Gwarancja jednokrotnego wykonania logiki biznesowej po płatności.',
           starterHint: 'INSERT INTO webhook_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING;',
         },
@@ -436,10 +452,10 @@ Serwery płatnicze ponawiają wysyłkę webhooka, jeśli Twój serwer nie odpowi
           },
         ],
         practicalTask: {
-          title: 'Architektura modułu subskrypcji SaaS',
-          brief: 'Rozrysuj maszynę stanów subskrypcji użytkownika: TRIALING -> ACTIVE -> PAST_DUE -> CANCELED i przypisz odpowiednie zdarzenia webhooków do każdego przejścia.',
-          steps: ['Zdefiniuj enum SubscriptionStatus', 'Obsłuż pomyślną płatność (invoice.paid)', 'Obsłuż odrzucenie karty (invoice.payment_failed)'],
-          deliverable: 'Kompletny model biznesowy subskrypcji SaaS.',
+          title: 'Laboratorium Stripe w trybie testowym: SDK constructEvent i trwały rejestr zdarzeń w PostgreSQL',
+          brief: 'Uruchom lokalny endpoint webhooka z użyciem oficjalnego SDK Stripe (stripe.webhooks.constructEvent na express.raw) oraz tabeli PostgreSQL webhook_events. Prześlij to samo zdarzenie dwukrotnie przez Stripe CLI (stripe trigger checkout.session.completed), zrestartuj serwer Node.js i wyślij je trzeci raz.',
+          steps: ['Zamontuj express.raw({ type: "application/json" }) i wywołaj stripe.webhooks.constructEvent', 'Zapisz event.id w tabeli PostgreSQL webhook_events (ON CONFLICT DO NOTHING)', 'Potwierdź, że powtórne wysłanie tego samego zdarzenia po restarcie procesu nie wykonuje ponownej aktywacji'],
+          deliverable: 'Produkcyjny handler płatności Stripe odporny na podrobienie podpisu oraz restarty serwera.',
         },
         completionCriteria: [
           'Zrozumienie przepływu płatności Stripe, Webhooków i idempotentności',
@@ -1172,17 +1188,29 @@ A       api            203.0.113.45             Auto   # Subdomena api.twojadome
         prerequisites: ['Docker, Nginx i architektura Full Stack'],
         theoryMarkdown: `Wdrożenie aplikacji na serwer to dopiero początek jej życia produkcyjnego. Prawdziwa odpowiedzialność inżyniera polega na zapewnieniu ciągłości działania, szybkim wykrywaniu błędów u użytkowników oraz możliwości odzyskania danych po każdej awarii.
 
-**1. Zasada 3-2-1 Kopii Zapasowych Bazy Danych (\`pg_dump\`):**
-Nigdy nie trzymaj backupów wyłącznie na tym samym dysku, na którym działa baza PostgreSQL — awaria maszyny zniszczy wówczas zarówno bazę, jak i jej kopie! Automatyzuj nocne zrzuty przez zadanie \`cron\`, kompresuj je narzędziem \`pg_dump -Fc\` i wysyłaj do zewnętrznej chmury obiektowej (S3, Backblaze, R2). Co równie ważne: cyklicznie testuj procedurę odtwarzania poleceniem \`pg_restore\`, bo niesprawdzony backup to tylko złudzenie bezpieczeństwa:
+**1. Zasada 3-2-1 Kopii Zapasowych (\`pg_dump\`) i próba odtworzenia do izolowanej bazy (\`pg_restore\`):**
+Nigdy nie trzymaj backupów wyłącznie na tym samym dysku, na którym działa baza PostgreSQL — awaria maszyny zniszczy wówczas zarówno bazę, jak i jej kopie! Automatyzuj nocne zrzuty przez zadanie \`cron\`, kompresuj je narzędziem \`pg_dump -Fc\` i wysyłaj do zewnętrznej chmury obiektowej (S3, Backblaze, R2).
+**Krytyczna zasada bezpieczeństwa przy teście odtwarzania (\`pg_restore\`):** Nigdy nie odtwarzaj testowego backupu bezpośrednio na działającą bazę produkcyjną (\`moja_baza\`), ponieważ nadpiszesz lub uszkodzisz bieżące dane klientów! Zawsze utwórz obok **izolowaną bazę testową** (\`createdb moja_baza_restore_drill\`), zmierz czas odtwarzania (**RTO**) i porównaj liczbę rekordów zapytaniami kontrolnymi \`SELECT COUNT(*)\`:
 \`\`\`bash
+# 1. Wykonanie skompresowanego zrzutu bazy produkcyjnej:
 pg_dump -U postgres -Fc moja_baza > backup_$(date +%F).dump
-pg_restore -U postgres -d moja_baza backup_2026-10-23.dump
+
+# 2. Utworzenie czystej, izolowanej bazy do próby odtworzenia (DR Drill):
+createdb -U postgres moja_baza_restore_drill
+
+# 3. Odtworzenie kopii do bazy testowej z pomiarem czasu (RTO):
+SECONDS=0
+pg_restore -U postgres -d moja_baza_restore_drill --no-owner backup_2026-10-23.dump
+echo "Czas odtwarzania (RTO): \${SECONDS}s"
+
+# 4. Kontrolna weryfikacja spójności rekordów po odtworzeniu:
+psql -U postgres -d moja_baza_restore_drill -c "SELECT COUNT(*) AS users_count FROM users; SELECT COUNT(*) AS orders_count FROM orders;"
 \`\`\`
 
-**2. Monitoring i obserwowalność aplikacji na produkcji:**
-Gdy użytkownik napotka błąd w swojej przeglądarce lub na backendzie wystąpi nieoczekiwany wyjątek, narzędzia takie jak Sentry przechwytują pełny *Stack Trace*, wersję wydania oraz kroki prowadzące do usterki (*Breadcrumbs*) zanim ktokolwiek zgłosi problem przez formularz kontaktowy.
+**2. Osobne zadanie operacyjne — Monitoring i obserwowalność aplikacji na produkcji:**
+Gdy użytkownik napotka błąd w swojej przeglądarce lub na backendzie wystąpi nieoczekiwany wyjątek, narzędzia takie jak Sentry przechwytują pełny *Stack Trace*, wersję wydania (\`release\`) oraz kroki prowadzące do usterki (*Breadcrumbs*) zanim ktokolwiek zgłosi problem przez formularz kontaktowy.
 
-**3. Progressive Web App (PWA) i publikacja w Google Play (TWA / Bubblewrap):**
+**3. Osobny etap mobilny — Progressive Web App (PWA) i publikacja w Google Play (TWA / Bubblewrap):**
 Dzięki poprawnemu plikowi \`manifest.json\` (ikony \`192x192\`, \`512x512\`, tryb \`"display": "standalone"\`) oraz rejestracji Service Workera Twoja aplikacja React staje się instalowalną aplikacją **PWA** działającą bez paska adresu przeglądarki. Co więcej, oficjalne narzędzie Google **\`@bubblewrap/cli\`** pozwala zapakować taką aplikację jako **Trusted Web Activity (TWA)** do podpisanego pakietu **\`.aab\`** w sklepie Google Play. Kluczowym elementem weryfikacji jest plik \`/.well-known/assetlinks.json\` z odciskiem SHA-256 certyfikatu aplikacji Android — potwierdza on własność domeny i ukrywa pasek URL przeglądarki na telefonie.`,
         codeExamples: [
           {
@@ -1202,9 +1230,9 @@ Dzięki poprawnemu plikowi \`manifest.json\` (ikony \`192x192\`, \`512x512\`, tr
           },
         ],
         stepByStepGuide: [
-          { step: 1, title: 'Skonfiguruj automatyczny cron z pg_dump', description: 'Uruchamiaj zrzut bazy codziennie o 03:00 w nocy i przechowuj kopie z ostatnich 30 dni.' },
-          { step: 2, title: 'Zadbaj o manifest.json i ikony 192x192 oraz 512x512', description: 'Zapewnij obsługę trybu standalone i maskowalnych ikon Androida.' },
-          { step: 3, title: 'Zbuduj pakiet AAB/APK przez Bubblewrap', description: 'Użyj wbudowanego w naszą Akademię kreatora Google Play APK/AAB.' },
+          { step: 1, title: 'Przetestuj pg_dump i pg_restore na izolowanej bazie', description: 'Utwórz bazę moja_baza_restore_drill, odtwórz zrzut, sprawdź SELECT COUNT(*) i zanotuj czas RTO.' },
+          { step: 2, title: 'Skonfiguruj niezależny monitoring błędów (Sentry)', description: 'Podłącz raportowanie wyjątków z wersją release i alertami czasu odpowiedzi.' },
+          { step: 3, title: 'Zbuduj pakiet PWA / TWA przez Bubblewrap', description: 'Skonfiguruj manifest.json, plik /.well-known/assetlinks.json oraz pakiet AAB dla Google Play.' },
         ],
         interactiveExercise: {
           id: 'ex-devops-3',
@@ -1313,9 +1341,11 @@ Dzięki poprawnemu plikowi \`manifest.json\` (ikony \`192x192\`, \`512x512\`, tr
         prerequisites: ['Moduł 7: React', 'Moduł 8: Backend', 'Moduł 9: Bazy Danych'],
         theoryMarkdown: `**Next.js** to wiodący produkcyjny framework Reacta rozwijany przez firmę Vercel. Wraz z wprowadzeniem katalogu \`app/\` (App Router) zrewolucjonizował architekturę aplikacji internetowych.
 
-**1. React Server Components (RSC) vs Client Components:**
-- **Server Components (Domyślne):** Renderują się wyłącznie na serwerze i zwracają czysty strumień HTML. Ich kod (np. biblioteki \`prisma\`, ciężkie formatowania dat) **nigdy nie trafia do przeglądarki klienta**, dzięki czemu pakiet JS ma rozmiar 0 KB!
-- **Client Components (\`'use client'\`):** Wymagane tylko wtedy, gdy komponent potrzebuje interaktywności w przeglądarce (\`useState\`, \`useEffect\`, nasłuchiwacze zdarzeń \`onClick\`, API przeglądarki \`window\`).
+**1. Trzy artefakty App Routera: RSC Payload vs HTML pierwszego renderowania vs JS komponentów klienckich:**
+Wielu programistów upraszcza działanie React Server Components (RSC), mówiąc, że „zwracają czysty HTML i 0 KB JS”. W rzeczywistości Next.js operuje trzema ściśle powiązanymi elementami:
+- **RSC Payload (React Server Component Payload):** Kompaktowy, strumieniowany format binarny/tekstowy reprezentujący wyrenderowane na serwerze drzewo Server Components, przekazane propsy do Client Components oraz referencje do ich bundli JS. Podczas nawigacji między podstronami (\`<Link>\`) przeglądarka pobiera właśnie **RSC Payload** i aktualizuje DOM bez przeładowania strony.
+- **HTML pierwszego renderowania (Initial SSR HTML):** Przy pierwszym wejściu na adres URL serwer Next.js używa RSC Payload oraz kodu Client Components, aby wygenerować gotowy dokument **HTML** dla natychmiastowego wyświetlenia treści (First Contentful Paint i SEO).
+- **Paczka JS komponentów klienckich (\`'use client'\`):** Kod źródłowy samych **Server Components** (np. zapytania \`prisma\`, parsery Markdown) **nie jest dołączany do bundla JS klienta** (stąd 0 KB narzutu dla samego komponentu serwerowego), natomiast przeglądarka nadal pobiera runtime Reacta oraz paczki JS komponentów oznaczonych dyrektywą \`'use client'\` (np. formularze z \`useState\`, \`onClick\`), aby przeprowadzić ich hydrację.
 
 **2. Pobieranie danych bezpośrednio w komponencie serwerowym:**
 \`\`\`tsx
@@ -1323,7 +1353,7 @@ Dzięki poprawnemu plikowi \`manifest.json\` (ikony \`192x192\`, \`512x512\`, tr
 import { prisma } from '@/lib/db';
 
 export default async function DashboardPage() {
-  // Bezpośrednie zapytanie asynchroniczne bez useState i useEffect!
+  // Bezpośrednie zapytanie asynchroniczne na serwerze bez useState i useEffect!
   const stats = await prisma.user.aggregate({ _sum: { xp: true } });
 
   return (
@@ -1334,23 +1364,40 @@ export default async function DashboardPage() {
 }
 \`\`\`
 
-**3. Server Actions (Mutacje danych bez API endpointu):**
+**3. Bezpieczne Server Actions (Autoryzacja sesji + walidacja schematem przed zapisem):**
+Funkcja oznaczona \`'use server'\` pod spodem wystawia publicznie osiągalny punkt końcowy HTTP POST! Nigdy nie zapisuj surowego \`formData\` bezpośrednio do bazy — zawsze weryfikuj sesję/rolę użytkownika oraz waliduj dane wejściowe schematem **Zod**:
 \`\`\`tsx
-// Akcja wykonywana bezpośrednio po stronie Node.js na serwerze:
-async function addLessonAction(formData: FormData) {
-  'use server';
-  const title = formData.get('title') as string;
-  await prisma.lesson.create({ data: { title } });
-  revalidatePath('/lessons'); // Błyskawiczne odświeżenie cache!
-}
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+import { getSessionUser } from '@/lib/auth';
+import { prisma } from '@/lib/db';
 
-export function NewLessonForm() {
-  return (
-    <form action={addLessonAction}>
-      <input name="title" required />
-      <button type="submit">Zapisz lekcję</button>
-    </form>
-  );
+const CreateLessonSchema = z.object({
+  title: z.string().trim().min(3, 'Tytuł musi mieć min. 3 znaki').max(120),
+});
+
+export async function addLessonAction(formData: FormData) {
+  'use server';
+  // 1. Kontrola uwierzytelnienia i roli (RBAC):
+  const user = await getSessionUser();
+  if (!user || user.role !== 'INSTRUCTOR') {
+    throw new Error('403 Forbidden: Tylko instruktor może dodawać lekcje');
+  }
+
+  // 2. Walidacja danych wejściowych schematem Zod:
+  const parsed = CreateLessonSchema.safeParse({
+    title: formData.get('title'),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0].message };
+  }
+
+  // 3. Bezpieczny zapis w bazie i rewalidacja RSC Payload:
+  await prisma.lesson.create({
+    data: { title: parsed.data.title, authorId: user.id },
+  });
+  revalidatePath('/lessons');
+  return { ok: true };
 }
 \`\`\``,
         codeExamples: [

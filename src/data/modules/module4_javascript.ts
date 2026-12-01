@@ -571,23 +571,23 @@ console.log(\`Motyw: \${theme}, Cel dzienny: \${dailyGoalMinutes} min\`);`,
       ],
       interactiveExercise: {
         id: 'ex-js-objects',
-        title: 'Zbuduj obiekt kursanta i wyciągnij jego dane destrukturyzacją',
-        instructions: 'W pliku app.js utwórz obiekt const student = { name: "Kamil", level: 4 }; a następnie użyj destrukturyzacji lub odwołania student.name i wypisz dane w console.log().',
-        task: 'Zdefiniuj obiekt student z polami name i level oraz wypisz je w console.log.',
+        title: 'Zbuduj obiekt kursanta, wyciągnij dane destrukturyzacją i zserializuj do JSON',
+        instructions: 'W pliku app.js utwórz obiekt const student = { name: "Kamil", level: 4 }; rozpakuj pola const { name, level } = student; zapisz obiekt w localStorage.setItem("student", JSON.stringify(student)) oraz wypisz name i level w console.log().',
+        task: 'Zdefiniuj obiekt student z polami name i level, rozpakuj je i wypisz w console.log.',
         starterCode: {
-          html: '<h2>Obiekty i Destrukturyzacja ES6+</h2>',
+          html: '<h2>Obiekty, Destrukturyzacja i LocalStorage</h2>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: '// Utwórz obiekt student poniżej:\n',
+          js: '// Utwórz obiekt student, rozpakuj pola i wypisz w console.log:\n',
         },
         solutionCode: {
-          html: '<h2>Obiekty i Destrukturyzacja ES6+</h2>',
+          html: '<h2>Obiekty, Destrukturyzacja i LocalStorage</h2>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: 'const student = { name: "Kamil", level: 4 };\nconst { name, level } = student;\nconsole.log(name, level);',
+          js: 'const student = { name: "Kamil", level: 4 };\nconst { name, level } = student;\nlocalStorage.setItem("student", JSON.stringify(student));\nconsole.log(name, level);',
         },
         hints: [
           'Zadeklaruj: const student = { name: "Kamil", level: 4 };',
           'Rozpakuj: const { name, level } = student;',
-          'Wywołaj: console.log(name, level);',
+          'Zapisz JSON i wywołaj: console.log(name, level);',
         ],
         rules: [
           { id: 'r1', description: 'Obiekt student posiada pola name: "Kamil" oraz level: 4', ruleType: 'js_runtime_assert', target: 'student && typeof student === "object" && student.name === "Kamil" && student.level === 4' },
@@ -1113,12 +1113,12 @@ Gdy użytkownik szybko wpisuje frazy w wyszukiwarkę lub przełącza zakładki z
         solutionCode: {
           html: '<h3>Pobieranie Danych API</h3>\n<div id="result"></div>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: 'async function getPosts() {\n  const response = await fetch("https://jsonplaceholder.typicode.com/posts/1");\n  if (response.ok) {\n    const post = await response.json();\n    console.log("Pobrany post:", post);\n  }\n}\ngetPosts();',
+          js: 'async function getPosts() {\n  const response = await fetch("https://jsonplaceholder.typicode.com/posts/1");\n  if (!response.ok) {\n    throw new Error(`HTTP Error: ${response.status}`);\n  }\n  const post = await response.json();\n  console.log("Pobrany post:", post);\n  return post;\n}\ngetPosts();',
         },
         hints: [
-          'Użyj const response = await fetch("...");',
-          'Sprawdź if (response.ok) { ... }',
-          'Pobierz JSON: const post = await response.json();',
+          'Użyj const response = await fetch("https://jsonplaceholder.typicode.com/posts/1");',
+          'Sprawdź if (!response.ok) throw new Error(...); (lub if (response.ok))',
+          'Pobierz JSON: const post = await response.json(); i wypisz w console.log',
         ],
         rules: [
           { id: 'r1', description: 'Kod weryfikuje status response.ok i parsuje odpowiedź przez response.json()', ruleType: 'js_contains', target: 'response.ok' },

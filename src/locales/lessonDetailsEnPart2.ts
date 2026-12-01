@@ -179,24 +179,24 @@ export const LESSON_DETAILS_EN_PART2: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Safe Public Reverts vs Local Resets',
-        body: 'Never rewrite history that teammates already pulled. git revert creates a new inverse commit that cleanly undoes a bug without rewriting shared history. Reserve git reset for private, unpushed local commits.',
+        heading: 'Three Versions of a File in Git: HEAD vs Staging Area (Index) vs Working Tree',
+        body: 'At any moment a tracked file can exist in three distinct states: (1) `HEAD` (the last committed snapshot), (2) `Staging Area / Index` (what you staged via `git add`), and (3) `Working Tree` (your latest unsaved/uncommitted edits on disk). Crucially, `git restore <file>` restores the Working Tree from the **Staging Area (Index)** by default (putting it back to `HEAD` only if the file was not staged). To restore a file directly from the last commit regardless of what is staged in the Index, run `git restore --source=HEAD <file>` (or `git restore --source=HEAD --staged --worktree <file>`). Inspect differences anytime with `git diff` (Working Tree vs Index) and `git diff --staged` (Index vs HEAD).',
       },
       {
-        heading: 'Switching Contexts with git stash',
-        body: 'When an urgent hotfix interrupts half-finished work, git stash tucks away uncommitted edits onto a clean stack so you can switch branches and later bring them back with git stash pop.',
+        heading: 'Safe Public Reverts, Local Resets & git stash',
+        body: 'Never rewrite history that teammates already pulled: `git revert <commit>` creates a new inverse commit that cleanly undoes a bug on shared branches (`main`), whereas `git reset --soft HEAD~1` (keeps changes staged) and `git reset --hard HEAD~1` (permanently wipes Working Tree and Index) are strictly for private local history. Use `git stash` and `git stash pop` to shelve and restore unfinished work when switching branches.',
       },
     ],
     codeExampleTitle: 'Safe recovery commands in Git',
-    codeExampleExplanation: 'Illustrates git stash, git stash pop, and non-destructive git revert.',
+    codeExampleExplanation: 'Illustrates git restore --source=HEAD, git stash/pop, and non-destructive git revert.',
     steps: [
-      ['Inspect the recovery scenario', 'Identify whether changes are uncommitted or already pushed.'],
-      ['Apply stash or revert', 'Include the safe Git recovery commands and confirmation message.'],
+      ['Inspect the 3 file states', 'Check Working Tree vs Index (git diff) and Index vs HEAD (git diff --staged).'],
+      ['Apply restore, stash, or revert', 'Use git restore --source=HEAD, git stash pop, or git revert safely.'],
       ['Validate checks', 'Run Check code to verify all requirements pass.'],
     ],
     hints: [
       'Use git revert on shared branches like main.',
-      'Use git stash to shelve uncommitted edits and git stash pop to restore them.',
+      'Use git restore <file> to restore from the Staging Area (Index), or git restore --source=HEAD <file> to restore from the last commit.',
       'git reset --soft HEAD~1 undoes the commit while keeping changes staged.',
     ],
     ruleDescriptions: {
@@ -209,7 +209,7 @@ export const LESSON_DETAILS_EN_PART2: Record<string, LocalizedLessonDetail> = {
     ],
     independent: [
       'Discard uncommitted edits in a single file safely',
-      'Run git restore <filename> to revert one modified file back to HEAD.',
+      'Run git restore <filename> to revert the working tree from the Staging Area (or git restore --source=HEAD <filename> to restore directly from HEAD).',
       'Only the targeted file resets without touching other modified files.',
       'Use git restore --staged <file> to unstage without losing edits.',
     ],
@@ -878,11 +878,11 @@ export const LESSON_DETAILS_EN_PART2: Record<string, LocalizedLessonDetail> = {
     theorySections: [
       {
         heading: 'DOM & React Event Typing',
-        body: 'Narrow DOM lookups with instanceof HTMLInputElement so .value is type-safe. In React, annotate input handlers with React.ChangeEvent<HTMLInputElement>.',
+        body: 'Narrow DOM lookups with `instanceof HTMLInputElement` so `.value` is type-safe. In React, annotate input handlers with `React.ChangeEvent<HTMLInputElement>` and form submissions with `React.FormEvent<HTMLFormElement>`.',
       },
       {
-        heading: 'Promise<T> & Runtime Validation Reality',
-        body: 'Every async function returns Promise<T>. Remember that `await res.json() as User` vanishes at runtime—validate untrusted external payloads with a runtime schema such as Zod.',
+        heading: 'Promise<T> & Compile-Time Types vs Runtime Validation (unknown + Type Guard / Zod)',
+        body: 'Every async function returns `Promise<T>`. Crucially, TypeScript types exist ONLY at compile time (Type Erasure): writing `const data = (await res.json()) as CourseDto` performs ZERO runtime checks — if the backend returns `200 OK` with `{ id: 1, title: "TS" }` missing `lessonsCount`, `data.lessonsCount.toFixed(0)` crashes at runtime with `TypeError`. Always read external JSON as `const raw: unknown = await res.json()` and validate its shape at runtime via a type guard (`isCourseDto(raw)`) or Zod (`CourseSchema.parse(raw)`) before returning `CourseDto`.',
       },
     ],
     codeExampleTitle: 'Typed async fetcher and DOM input handler',

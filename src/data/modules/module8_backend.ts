@@ -49,12 +49,30 @@ Klient ---> [express.json()] ---> [logger] ---> [authGuard] ---> [Route Handler]
 Każda funkcja middleware przyjmuje sygnaturę \`(req, res, next)\`:
 - **\`req\` (Request):** obiekt reprezentujący nadchodzące żądanie (nagłówki \`req.headers\`, ciasteczka, ciało JSON, adres IP).
 - **\`res\` (Response):** narzędzie do sformułowania odpowiedzi serwera (\`res.status(201).json({ ok: true })\`). Uwaga: po wysłaniu odpowiedzi zakończ obsługę instrukcją \`return\`, aby uniknąć błędu *Cannot set headers after they are sent*.
-- **\`next()\`:** wywołanie tej funkcji przekazuje żądanie do kolejnego middleware w łańcuchu. Jeśli w middleware zapomnisz wywołać zarówno \`res.send/json()\`, jak i \`next()\`, zapytanie klienta zawiesi się aż do limitu czasu (*Timeout*).`,
+**3. Od pustego katalogu do działającego serwera TypeScript krok po kroku:**
+Aby uruchomić serwer Express napisany w TypeScript (\`src/server.ts\`) na Node.js 20 LTS / 22 LTS, instalujemy przypięte zależności oraz narzędzie \`tsx\`, które błyskawicznie wykonuje pliki \`.ts\` z automatycznym przeładowaniem po zapisie:
+\`\`\`bash
+# 1. Inicjalizacja projektu i instalacja przypiętych wersji pakietów:
+mkdir express-api && cd express-api
+npm init -y
+npm install express@4.21.2
+npm install -D typescript@5.7.2 tsx@4.19.2 @types/node@22.10.0 @types/express@5.0.0
+
+# 2. Uruchomienie serwera TypeScript w trybie nasłuchiwania zmian:
+npx tsx watch src/server.ts
+
+# 3. Żądanie kontrolne w drugim oknie terminala:
+curl -i http://localhost:3000/api/courses
+# HTTP/1.1 200 OK
+# Content-Type: application/json; charset=utf-8
+# [{"id":1,"title":"HTML5 & CSS3 Masterclass"},{"id":2,"title":"Full Stack Node.js & React"}]
+\`\`\``,
       codeExamples: [
         {
-          title: 'Minimalny, kompletny serwer Express w TypeScript',
+          title: 'Kompletny serwer Express w TypeScript (plik src/server.ts + uruchomienie i test curl)',
           language: 'typescript',
-          code: `import express, { Request, Response, NextFunction } from 'express';
+          code: `// Plik: src/server.ts (Node.js >= 20, uruchomienie: npx tsx watch src/server.ts)
+import express, { Request, Response, NextFunction } from 'express';
 
 const app = express();
 
@@ -67,22 +85,22 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next(); // Przekaż sterowanie dalej
 });
 
-// 3. Trasa pobierania listy kursów:
-app.get('/api/courses', (req: Request, res: Response) => {
-  res.json([
+// 3. Trasa pobierania listy kursów (GET /api/courses -> 200 OK + JSON):
+app.get('/api/courses', (_req: Request, res: Response) => {
+  res.status(200).json([
     { id: 1, title: 'HTML5 & CSS3 Masterclass' },
     { id: 2, title: 'Full Stack Node.js & React' }
   ]);
 });
 
-app.listen(3000, () => console.log('Serwer działa na porcie 3000'));`,
-          explanation: 'app.use() rejestruje middleware globalnie dla każdego przychodzącego zapytania.',
+app.listen(3000, () => console.log('Serwer nasłuchuje na http://localhost:3000'));`,
+          explanation: 'Po uruchomieniu npx tsx watch src/server.ts możesz od razu zweryfikować odpowiedź poleceniem curl -i http://localhost:3000/api/courses, otrzymując status 200 OK i tablicę kursów JSON.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Zainstaluj express', description: 'npm install express @types/express.' },
-        { step: 2, title: 'Włącz parser app.use(express.json())', description: 'Bez tego req.body będzie undefined.' },
-        { step: 3, title: 'Zdefiniuj trasę z app.get lub app.post', description: 'Zwróć odpowiedź res.json().' },
+        { step: 1, title: 'Zainstaluj przypięte zależności Express i TypeScript', description: 'W pustym folderze uruchom npm init -y, npm install express@4.21.2 oraz npm install -D typescript@5.7.2 tsx@4.19.2 @types/express@5.0.0.' },
+        { step: 2, title: 'Utwórz plik src/server.ts i uruchom przez tsx', description: 'Włącz app.use(express.json()), zdefiniuj GET /api/courses i wystartuj serwer komendą npx tsx watch src/server.ts.' },
+        { step: 3, title: 'Wykonaj żądanie kontrolne GET /api/courses', description: 'Otwórz http://localhost:3000/api/courses lub wywołaj curl -i http://localhost:3000/api/courses, aby potwierdzić status 200 OK i tablicę JSON.' },
       ],
       interactiveExercise: {
         id: 'ex-node-1',

@@ -786,20 +786,22 @@ JS defines seven primitives (\`string\`, \`number\`, \`boolean\`, \`undefined\`,
       'Interpret key HTTP status codes (200 OK, 404 Not Found, 500 Server Error)',
       'Author your first <h1> heading and <p> paragraph inside the live editor',
     ],
-    theoryMarkdown: `Before writing your first line of code, let's look at how every website works under the hood. No advanced math required — the entire web runs on a straightforward conversation between two computers.
+    theoryMarkdown: `Before writing your first line of code, let's look at how every website works under the hood. No advanced math required — the entire web runs on a straightforward conversation between two processes over HTTP/HTTPS.
 
-**1. Two Characters on the Web: Client and Server**
+**1. Two Characters on the Web: Client and Server (Process vs Physical Machine)**
 - **Client (Your Browser):** Chrome, Firefox, or Safari running on your screen to display text, buttons, and layouts.
-- **Server:** A remote machine running 24/7 inside a data center that stores website files and data.
+- **Server:** A program listening for HTTP requests on a network port. In production, a server runs 24/7 inside a cloud data center (AWS, Vercel, Railway). During local development, the **Client** and **Server** run on the **very same physical computer**: your browser acts as the client, while a local Node.js/Vite process listening on \`http://localhost:3000\` (IP \`127.0.0.1\`, port \`3000\`) acts as the server!
 
 **2. Step-by-step when you enter a website URL:**
-1. **The Internet's Phonebook (DNS):** Humans remember domain names like \`google.com\`, whereas machines communicate via IP addresses (like \`142.250.180.206\`). **DNS** automatically maps domain names to server IP numbers.
-2. **Sending an HTTP Request:** Your browser sends a short request such as \`GET /home\` — asking *"Please send me the home page"*.
-3. **Server HTTP Response:** The server returns the page together with a status code:
-- **\`200 OK\`** — Success! Here is the page.
-- **\`404 Not Found\`** — Nothing exists at that URL (for instance, a typo).
-- **\`500 Server Error\`** — Something crashed on the backend server.
-4. **Rendering on Screen:** Your browser reads **HTML** (structure), **CSS** (colors & typography), and **JavaScript** (interactivity) to paint the page.`,
+1. **The Internet's Phonebook (DNS):** Humans remember domain names like \`fsda.tech\`, whereas machines communicate via IP addresses (like \`142.250.180.206\`, or \`127.0.0.1\` for \`localhost\`). **DNS** automatically maps domain names to server IP numbers.
+2. **Sending an HTTP Request:** Your browser sends a structured request such as \`GET /courses HTTP/1.1\` — asking *"Please send me the courses resource"*.
+3. **Server HTTP Response vs Browser Cache:**
+- **\`200 OK\`** — Full network response delivered freshly from the server.
+- **\`304 Not Modified\` or \`200 OK (from disk cache / memory cache)\`** — The browser validated via \`ETag\` / \`Cache-Control\` that its locally cached copy is still fresh, avoiding a redundant download. When debugging changes in DevTools (**F12 -> Network**), enable **"Disable cache"** so every refresh fetches live bytes from the server.
+- **\`404 Not Found\`** — Nothing exists at that URL path (client-side URL mistake).
+- **\`500 Internal Server Error\`** — Unhandled exception or crash inside the backend server process.
+4. **Inspecting Requests in DevTools Network (4 Key Fields):**
+Click the first request in **F12 -> Network** and verify: **Request URL** (exact target endpoint), **Status Code** (\`200 OK\` vs \`304 Not Modified\`), **Size / Source** (transferred bytes vs \`(disk cache)\`), and **Response Headers -> \`Content-Type\`** (\`text/html; charset=utf-8\` for HTML pages, \`application/json\` for API payloads).`,
     codeExamples: [
       {
         title: 'How a Browser–Server HTTP Conversation Looks',
@@ -808,9 +810,9 @@ JS defines seven primitives (\`string\`, \`number\`, \`boolean\`, \`undefined\`,
       },
     ],
     stepByStepGuide: [
-      { step: 1, title: 'Open Browser DevTools', description: 'Press F12 and open the "Network" tab.' },
-      { step: 2, title: 'Inspect the Initial Document Request', description: 'Reload the page and click the first row returning status 200.' },
-      { step: 3, title: 'Review Response Headers', description: 'Check Response Headers and Content-Type.' },
+      { step: 1, title: 'Open Browser DevTools Network & Disable Cache', description: 'Press F12, open the "Network" tab, and check "Disable cache" to see live server responses instead of disk cache.' },
+      { step: 2, title: 'Inspect the Initial Document Request', description: 'Reload the page and click the first row returning status 200 OK (as opposed to 304 Not Modified).' },
+      { step: 3, title: 'Verify Request URL and Content-Type', description: 'Check Headers -> Request URL and Response Headers -> Content-Type (text/html vs application/json).' },
     ],
     interactiveExercise: {
       title: 'Simulate a Page Header & Welcome Greeting',
@@ -1006,10 +1008,25 @@ React compares object references via \`Object.is\`. Mutating \`todos.push(newIte
     ],
     theoryMarkdown: `**Node.js** executes JavaScript and TypeScript directly on servers with full access to networking, OS processes, databases, and filesystems. Powered by Chrome's **V8** engine and **libuv**, Node handles network and database I/O **asynchronously without blocking** the Event Loop — enabling a single process to serve thousands of concurrent connections efficiently.
 
-**1. Express.js Framework & HTTP Routing:**
+**1. Complete Runnable Express + TypeScript Setup (\`src/server.ts\`):**
+To run an Express API written in TypeScript locally without manual compile steps, install pinned versions and use \`tsx\`:
+\`\`\`bash
+npm init -y
+npm install express@4.21.2
+npm install -D typescript@5.7.2 tsx@4.19.2 @types/node@22.10.2 @types/express@5.0.0
+npx tsx watch src/server.ts
+\`\`\`
+Verify your running server from a second terminal:
+\`\`\`bash
+curl -i http://localhost:3000/api/courses
+# HTTP/1.1 200 OK
+# Content-Type: application/json; charset=utf-8
+\`\`\`
+
+**2. Express.js Framework & HTTP Routing:**
 Express maps HTTP verbs and paths directly to route handler callbacks: \`app.get('/api/courses', ...)\`, \`app.post('/api/orders', ...)\`, \`app.patch()\`, \`app.delete()\`. Read URL parameters via \`req.params.id\`, query flags via \`req.query\`, and parsed JSON payloads via \`req.body\`.
 
-**2. Middleware Pipeline:**
+**3. Middleware Pipeline:**
 Every incoming HTTP request flows step by step through registered **Middleware** functions until a response is sent:
 \`\`\`
 Client ---> [express.json()] ---> [logger] ---> [authGuard] ---> [Route Handler] ---> res.json()
@@ -1026,9 +1043,9 @@ Each middleware receives \`(req, res, next)\`:
       },
     ],
     stepByStepGuide: [
-      { step: 1, title: 'Install express packages', description: 'Run npm install express @types/express.' },
-      { step: 2, title: 'Mount app.use(express.json())', description: 'Without JSON middleware, req.body stays undefined.' },
-      { step: 3, title: 'Declare GET/POST route handlers', description: 'Return structured payloads via res.json().' },
+      { step: 1, title: 'Install pinned Express & tsx packages', description: 'Run npm install express@4.21.2 and npm install -D typescript@5.7.2 tsx@4.19.2 @types/node@22.10.2 @types/express@5.0.0.' },
+      { step: 2, title: 'Mount app.use(express.json()) in src/server.ts', description: 'Without JSON middleware, req.body stays undefined on POST/PUT requests.' },
+      { step: 3, title: 'Start with npx tsx watch src/server.ts & verify via curl', description: 'Run curl -i http://localhost:3000/api/courses and confirm HTTP/1.1 200 OK.' },
     ],
     interactiveExercise: {
       title: 'Write a Real Express Auth Middleware authMiddleware(req, res, next)',

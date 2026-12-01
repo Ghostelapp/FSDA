@@ -291,9 +291,15 @@ git push -u origin feature/dark-mode`,
       prerequisites: ['Lekcja 1 i 2 modułu Git'],
       theoryMarkdown: `Każdy programista popełnia błędy — różnica między początkującym a doświadczonym inżynierem polega na znajomości bezpiecznych sposobów wycofywania zmian w Git bez ryzyka skasowania wielogodzinnej pracy.
 
-**1. \`git restore\` — cofanie zmian przed utworzeniem commita:**
-- \`git restore src/App.tsx\` — odrzuca lokalne niezapisane modyfikacje w katalogu roboczym i przywraca plik do stanu z ostatniego commita (uwaga: tych zmian nie ma jeszcze w historii Gita, więc nie da się ich łatwo odzyskać!).
-- \`git restore --staged .\` — wycofuje pliki z poczekalni (*Staging Area*) z powrotem do katalogu roboczego, zachowując całą napisaną treść w plikach (bezpieczne odwrócenie \`git add .\`).
+**1. \`git restore\` — cofanie zmian przed utworzeniem commita (różnica między Indeksem a \`HEAD\`):**
+Wielu początkujących myśli, że zwykłe \`git restore <plik>\` zawsze przywraca plik z ostatniego commita (\`HEAD\`). W rzeczywistości Git rozróżnia trzy stany tego samego pliku: **Ostatni commit (\`HEAD\`)**, **Poczekalnię / Indeks (*Staging Area*)** oraz **Katalog roboczy (*Working Tree*)**:
+- \`git restore src/App.tsx\` — domyślnie przywraca plik w katalogu roboczym do stanu z **Indeksu (Staging Area)**. Jeśli wcześniej wykonałeś \`git add src/App.tsx\`, to zwykłe \`git restore\` przywróci wersję z poczekalni, a dopiero gdy w poczekalni nie ma zmian, sięgnie do \`HEAD\`.
+- \`git restore --source=HEAD src/App.tsx\` — jawnie wymusza odtworzenie pliku w katalogu roboczym bezpośrednio z **ostatniego commita (\`HEAD\`)**, pomijając to, co znajduje się w poczekalni.
+- \`git restore --staged src/App.tsx\` — wycofuje plik z poczekalni (*Staging Area*) z powrotem do stanu z \`HEAD\`, **zachowując całą napisaną treść w katalogu roboczym** (bezpieczne odwrócenie \`git add\`).
+
+**Jak rozpoznać trzy wersje pliku w jednorazowym repozytorium?**
+- \`git diff\` porównuje **Katalog roboczy** z **Indeksem (*Staging Area*)** (po wykonaniu \`git restore <plik>\` wynik \`git diff\` dla tego pliku staje się pusty!).
+- \`git diff --staged\` porównuje **Indeks (*Staging Area*)** z **ostatnim commitem (\`HEAD\`)** (po wykonaniu \`git restore --staged <plik>\` wynik \`git diff --staged\` staje się pusty!).
 
 **2. \`git stash\` — tymczasowy schowek na niedokończoną pracę:**
 Piszesz rozbudowany formularz na swojej gałęzi, ale nagle dostajesz zgłoszenie pilnego błędu na produkcji i musisz natychmiast przełączyć się na \`main\`? Nie rób śmieciowego commita w połowie pracy!
@@ -306,28 +312,35 @@ Piszesz rozbudowany formularz na swojej gałęzi, ale nagle dostajesz zgłoszeni
 - **\`git reset --soft HEAD~1\`** cofa wskaźnik gałęzi o jeden commit wstecz, ale zostawia wszystkie zmienione pliki w poczekalni — świetne do poprawienia ostatniego lokalnego commita przed \`git push\`. Natomiast **\`git reset --hard\`** bezpowrotnie kasuje niezacommitowane zmiany i przepisuje historię; stosuj je wyłącznie na prywatnych, niewypchniętych gałęziach. W razie pomyłki ostatnią deską ratunku jest \`git reflog\`.`,
       codeExamples: [
         {
-          title: 'Ratowanie pracy schowkiem git stash i bezpieczny revert',
+          title: 'Trzy wersje pliku (HEAD vs Index vs Working Tree) oraz git restore i git stash',
           language: 'bash',
-          code: `# 1. Odłóż niedokończone zmiany na bok z opisem:
+          code: `# 1. Jednorazowe repozytorium z trzema różnymi wersjami pliku:
+echo "Wersja 1 (HEAD)" > config.txt && git add config.txt && git commit -m "feat: v1"
+echo "Wersja 2 (Staged w Indeksie)" > config.txt && git add config.txt
+echo "Wersja 3 (Katalog roboczy)" > config.txt
+
+# Sprawdź różnice:
+git diff           # Pokaże różnicę: Wersja 2 (Indeks) -> Wersja 3 (Working Tree)
+git diff --staged  # Pokaże różnicę: Wersja 1 (HEAD)   -> Wersja 2 (Indeks)
+
+# Przywrócenie z Indeksu (domyślne git restore):
+git restore config.txt
+cat config.txt     # Wynik: "Wersja 2 (Staged w Indeksie)", a git diff jest teraz pusty!
+
+# Przywrócenie bezpośrednio z HEAD (z pominięciem Indeksu):
+git restore --source=HEAD --staged --worktree config.txt
+
+# 2. Odłóż niedokończone zmiany na bok schowkiem git stash i wycofaj commit przez git revert:
 git stash push -m "WIP: niedokonczony formularz płatności"
-
-# 2. Przełącz się na main, napraw błąd i wróć:
-git switch main
-# ... naprawa ...
-git switch feature/payments
-
-# 3. Przywróć swoją pracę ze schowka:
 git stash pop
-
-# 4. Wycofaj wadliwy commit na serwerze bez psucia historii:
 git revert a4f92c1`,
-          explanation: 'git stash pozwala błyskawicznie oczyścić katalog roboczy bez konieczności tworzenia pół-gotowych commitów.',
+          explanation: 'Zwykłe git restore <plik> odtwarza zawartość z Indeksu (Staging Area). Aby przywrócić stan sprzed git add prosto z ostatniego commita, użyj flagi --source=HEAD.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Sprawdź stan przez git status', description: 'Git w podpowiedziach zawsze wskazuje dokładną komendę git restore.' },
-        { step: 2, title: 'Użyj git stash przy nagłej zmianie kontekstu', description: 'Schowaj zmiany przed zmianą gałęzi git switch.' },
-        { step: 3, title: 'Stosuj git revert dla wypchniętych commitów', description: 'Nigdy nie używaj git reset --hard na wspólnej gałęzi zespołu.' },
+        { step: 1, title: 'Sprawdź różnice przez git diff i git diff --staged', description: 'Rozróżnij zmiany w katalogu roboczym od zmian dodanych do Indeksu (Staging Area).' },
+        { step: 2, title: 'Wybierz właściwe źródło w git restore', description: 'Użyj git restore <plik> (z Indeksu), git restore --staged (odwrócenie git add) lub git restore --source=HEAD (z ostatniego commita).' },
+        { step: 3, title: 'Stosuj git stash i git revert na wspólnych gałęziach', description: 'Nigdy nie używaj git reset --hard na publicznej gałęzi main zespołu.' },
       ],
       interactiveExercise: {
         id: 'ex-git-3',

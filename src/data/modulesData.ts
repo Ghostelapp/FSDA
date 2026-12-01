@@ -147,10 +147,32 @@ export function normalizeAndOrderModules(rawModules: Module[]): Module[] {
 
       const extraQuizQuestions = EXTRA_LESSON_QUIZZES[lesson.id] || [];
       const existingQuizIds = new Set(lesson.quiz.map((q) => q.id));
-      const mergedQuiz = [
+      const rawMergedQuiz = [
         ...lesson.quiz,
         ...extraQuizQuestions.filter((q) => !existingQuizIds.has(q.id)),
       ];
+
+      // Balance quiz answer positions deterministically so no lesson has all correct answers at index 0
+      const allCorrectZero =
+        rawMergedQuiz.length > 0 && rawMergedQuiz.every((q) => q.correctAnswer === 0);
+      const mergedQuiz = allCorrectZero
+        ? rawMergedQuiz.map((q, qIdx) => {
+            const targetIdx = (idx + qIdx) % q.options.length;
+            if (targetIdx === q.correctAnswer || targetIdx >= q.options.length) {
+              return q;
+            }
+            const nextOptions = [...q.options];
+            const temp = nextOptions[q.correctAnswer];
+            nextOptions[q.correctAnswer] = nextOptions[targetIdx];
+            nextOptions[targetIdx] = temp;
+            return {
+              ...q,
+              options: nextOptions,
+              correctAnswer: targetIdx,
+              _swappedFromZero: true,
+            } as typeof q;
+          })
+        : rawMergedQuiz;
 
       return {
         ...lesson,

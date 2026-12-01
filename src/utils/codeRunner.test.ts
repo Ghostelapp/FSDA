@@ -443,5 +443,77 @@ test('executeSandboxedJsAssertion blocks unsafe global/prototype escapes while a
   assert.equal(classResult.passed, true);
 });
 
+test('FSDA Curriculum Audit Gates: zero all-zero quiz lessons, EN/PL theory depth >= 55%, and priority/clarify accuracy', () => {
+  const countNonCodeWords = (md: string) =>
+    md
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/`[^`]*`/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 1).length;
 
+  const allLessonsPl = MODULES_DATA.flatMap((m) => m.lessons);
+  const allLessonsEn = MODULES_DATA.map((m) => localizeModule(m, 'en')).flatMap((m) => m.lessons);
+  const plById = new Map(allLessonsPl.map((l) => [l.id, l]));
+  const enById = new Map(allLessonsEn.map((l) => [l.id, l]));
 
+  for (const lesson of allLessonsPl) {
+    const enLesson = enById.get(lesson.id)!;
+    assert.equal(
+      lesson.quiz.every((q) => q.correctAnswer === 0),
+      false,
+      `PL lesson ${lesson.id} must not have all correct answers at index 0`
+    );
+    assert.equal(
+      enLesson.quiz.every((q) => q.correctAnswer === 0),
+      false,
+      `EN lesson ${lesson.id} must not have all correct answers at index 0`
+    );
+
+    const plWords = countNonCodeWords(lesson.theoryMarkdown);
+    const enWords = countNonCodeWords(enLesson.theoryMarkdown);
+    const ratio = enWords / Math.max(1, plWords);
+    assert.ok(
+      ratio >= 0.55,
+      `Lesson ${lesson.id} EN/PL theory non-code word ratio (${Math.round(ratio * 100)}%) must be >= 55%`
+    );
+  }
+
+  // Priority & Clarify technical content checks (both PL and EN)
+  assert.ok(plById.get('git-3')!.theoryMarkdown.includes('--source=HEAD'));
+  assert.ok(enById.get('git-3')!.theoryMarkdown.includes('--source=HEAD'));
+
+  assert.ok(plById.get('db-2')!.theoryMarkdown.includes('npx prisma generate'));
+  assert.ok(plById.get('db-2')!.theoryMarkdown.includes('migrate deploy'));
+  assert.ok(enById.get('db-2')!.theoryMarkdown.includes('npx prisma generate'));
+
+  assert.ok(plById.get('fullstack-1')!.theoryMarkdown.includes('gcTime'));
+  assert.equal(plById.get('fullstack-1')!.codeExamples[0].code.includes('cacheTime:'), false);
+  assert.ok(enById.get('fullstack-1')!.theoryMarkdown.includes('gcTime'));
+
+  assert.ok(plById.get('devops-3')!.theoryMarkdown.includes('moja_baza_restore_drill'));
+  assert.ok(enById.get('devops-3')!.theoryMarkdown.includes('moja_baza_restore_drill'));
+
+  assert.ok(plById.get('next-1')!.theoryMarkdown.includes('RSC Payload'));
+  assert.ok(plById.get('next-1')!.theoryMarkdown.includes('INSTRUCTOR'));
+  assert.ok(enById.get('next-1')!.theoryMarkdown.includes('RSC Payload'));
+  assert.ok(enById.get('next-1')!.theoryMarkdown.includes('INSTRUCTOR'));
+
+  assert.ok(plById.get('fund-1')!.theoryMarkdown.includes('localhost:3000'));
+  assert.ok(plById.get('fund-1')!.theoryMarkdown.includes('304 Not Modified'));
+  assert.ok(enById.get('fund-1')!.theoryMarkdown.includes('localhost:3000'));
+
+  assert.ok(plById.get('fund-4')!.theoryMarkdown.includes('Get-ChildItem'));
+  assert.ok(enById.get('fund-4')!.theoryMarkdown.includes('Get-ChildItem'));
+
+  assert.ok(plById.get('fund-5')!.theoryMarkdown.includes('VITE_'));
+  assert.ok(enById.get('fund-5')!.theoryMarkdown.includes('VITE_'));
+
+  assert.ok(plById.get('ts-5')!.theoryMarkdown.includes('unknown'));
+  assert.ok(enById.get('ts-5')!.theoryMarkdown.includes('unknown'));
+
+  assert.ok(plById.get('node-1')!.theoryMarkdown.includes('npx tsx watch src/server.ts'));
+  assert.ok(enById.get('node-1')!.theoryMarkdown.includes('npx tsx watch src/server.ts'));
+
+  assert.ok(plById.get('fullstack-3')!.theoryMarkdown.includes('webhook_events'));
+  assert.ok(enById.get('fullstack-3')!.theoryMarkdown.includes('webhook_events'));
+});

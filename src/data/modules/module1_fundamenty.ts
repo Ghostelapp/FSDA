@@ -37,39 +37,46 @@ export const MODULE_1: Module = {
       prerequisites: ['Brak — zaczynamy zupełnie od zera!'],
       theoryMarkdown: `Zanim napiszesz pierwszą linijkę kodu, zobaczmy jak działa każda strona internetowa. Nie musisz znać żadnych trudnych pojęć — cały internet opiera się na prostej rozmowie dwóch programów.
 
-**1. Dwóch bohaterów internetu: Klient i Serwer**
-- **Klient (Twoja przeglądarka):** To program, którego teraz używasz (np. Chrome, Firefox, Safari). Jego zadaniem jest wyświetlenie tekstu, przycisków i obrazków na Twoim ekranie.
-- **Serwer:** To komputer włączony 24 godziny na dobę w centrum danych, na którym zapisane są pliki strony internetowej.
+**1. Dwóch bohaterów internetu: Klient i Serwer (Program vs Komputer-Host)**
+- **Klient (Twoja przeglądarka):** To program, którego teraz używasz (np. Chrome, Firefox, Safari). Jego zadaniem jest wysłanie żądania oraz wyświetlenie tekstu, przycisków i obrazków na Twoim ekranie.
+- **Serwer (Program vs Maszyna):** Słowo „serwer” ma dwa znaczenia, które warto od początku rozróżniać:
+  1. **Host (maszyna fizyczna lub wirtualna w chmurze):** Komputer podłączony do sieci.
+  2. **Proces serwera HTTP (program, np. Node.js, Nginx, Vite):** Program nasłuchujący na określonym porcie (np. \`:3000\`). Co ważne, **serwer wcale nie musi stać w odległym centrum danych** — podczas nauki uruchamiasz program serwera na swoim własnym komputerze pod adresem **\`http://localhost:3000\`** (\`127.0.0.1\`), gdzie Twoja przeglądarka i Twój lokalny serwer rozmawiają ze sobą w obrębie jednej maszyny!
 
 **2. Co dzieje się krok po kroku, gdy wpisujesz adres strony?**
-1. **Książka telefoniczna internetu (DNS):** Ludzie łatwo zapamiętują nazwy takie jak \`google.com\`, ale komputery porozumiewają się za pomocą numerów (adresów IP, np. \`142.250.180.206\`). System **DNS** automatycznie tłumaczy nazwę domeny na numer IP serwera.
-2. **Wysłanie prośby (Request HTTP):** Twoja przeglądarka wysyła do serwera krótką wiadomość: \`GET /strona-glowna\` — czyli *„Poproszę o przesłanie strony głównej”*.
-3. **Odpowiedź serwera (Response HTTP):** Serwer znajduje odpowiedni plik i odsyła go razem z krótkim kodem liczbowym:
-- **\`200 OK\`** — Wszystko się udało! Oto gotowa strona.
-- **\`404 Not Found\`** — Pod tym adresem nic nie ma (np. literówka w adresie).
-- **\`500 Server Error\`** — Serwer napotkał usterkę po swojej stronie.
-4. **Wyświetlenie strony na ekranie:** Przeglądarka odbiera przesłany kod **HTML** (tekst i strukturę), **CSS** (kolory i wygląd) oraz **JavaScript** (interakcje) i rysuje gotową stronę.`,
+1. **Książka telefoniczna internetu (DNS):** Ludzie łatwo zapamiętują nazwy takie jak \`fsda.tech\`, ale komputery porozumiewają się za pomocą adresów IP (np. \`142.250.180.206\`, a dla \`localhost\` jest to \`127.0.0.1\`). System **DNS** automatycznie tłumaczy nazwę domeny na adres IP.
+2. **Wysłanie prośby (Request HTTP):** Twoja przeglądarka wysyła do serwera krótką wiadomość: \`GET /kursy\` — czyli *„Poproszę o przesłanie listy kursów”*.
+3. **Odpowiedź z sieci vs odpowiedź z pamięci podręcznej (Cache) w panelu DevTools (F12 -> Network):**
+Gdy otworzysz zakładkę **Network** w narzędziach deweloperskich (\`F12\`) i odświeżysz stronę, zobaczysz w tabeli cztery kluczowe kolumny (**Name/URL**, **Status**, **Type / Content-Type** oraz **Size / Source**):
+- **\`200 OK\` (pobrano z sieci):** Serwer przetworzył żądanie i odesłał świeżą zawartość (w kolumnie Size zobaczysz rozmiar w KB, a w nagłówku np. \`Content-Type: text/html; charset=UTF-8\` lub \`application/json\`).
+- **\`304 Not Modified\` lub \`200 OK (from disk cache / memory cache)\`:** Przy zwykłym odświeżeniu (\`F5\`) przeglądarka często nie pobiera pliku od nowa, lecz wczytuje go z lokalnej pamięci podręcznej (*Cache*), oszczędzając transfer! Aby wymusić prawdziwe pobranie z serwera ze statusem \`200 OK\` z sieci, zaznacz w DevTools opcję **Disable cache** (lub użyj \`Ctrl+Shift+R\`).
+- **\`404 Not Found\`** — Pod tym adresem URL zasób nie istnieje.
+- **\`500 Internal Server Error\`** — Program serwera napotkał błąd po swojej stronie.`,
       codeExamples: [
         {
-          title: 'Jak wygląda rozmowa przeglądarki z serwerem?',
+          title: 'Inspekcja żądania do localhost:3000 w DevTools Network (Sieć vs Cache)',
           language: 'bash',
-          code: `# 1. Przeglądarka pyta serwer (Request):
+          code: `# 1. Przeglądarka pyta lokalny proces serwera (Request URL: http://localhost:3000/kurs-od-podstaw):
 GET /kurs-od-podstaw HTTP/1.1
-Host: akademia.pl
+Host: localhost:3000
 
-# 2. Serwer odpowiada (Response):
+# 2. Odpowiedź serwera z sieci (przy zaznaczonym "Disable cache"):
 HTTP/1.1 200 OK
 Content-Type: text/html; charset=UTF-8
+Cache-Control: max-age=3600
 
 <h1>Witaj w Akademii</h1>
-<p>Twoja pierwsza strona została pobrana z serwera!</p>`,
-          explanation: 'Polecenie GET oznacza „pobierz stronę”, status 200 OK potwierdza sukces, a poniżej serwer przesyła zwykły kod HTML.',
+<p>Źródło: Sieć (localhost:3000) | Status: 200 OK | Content-Type: text/html</p>
+
+# 3. Kolejne odświeżenie bez "Disable cache":
+# Status: 304 Not Modified (lub 200 OK z "(disk cache)" / "(memory cache)")`,
+          explanation: 'W panelu DevTools -> Network zawsze sprawdzaj nie tylko kod statusu (200 vs 304), ale też kolumnę Size (rozmiar z sieci vs memory/disk cache) oraz nagłówek Content-Type.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Otwórz DevTools w przeglądarce', description: 'Wciśnij klawisz F12 i przejdź do zakładki "Sieć" (Network).' },
-        { step: 2, title: 'Zbadaj pierwsze zapytanie', description: 'Odśwież stronę. Zobacz pierwszy wiersz — to dokument HTML ze statusem 200.' },
-        { step: 3, title: 'Sprawdź nagłówki i kody odpowiedzi', description: 'Zwróć uwagę na nagłówek Response Headers i Content-Type.' },
+        { step: 1, title: 'Otwórz DevTools (F12) -> Network', description: 'Wciśnij F12, przejdź do zakładki Network (Sieć) i zwróć uwagę na przełącznik "Disable cache".' },
+        { step: 2, title: 'Porównaj odpowiedź z cache i z sieci', description: 'Odśwież stronę normalnie (zobaczysz 304 lub disk/memory cache), a następnie zaznacz "Disable cache" i odśwież ponownie, aby uzyskać świeże 200 OK z sieci.' },
+        { step: 3, title: 'Odczytaj 4 parametry żądania', description: 'Kliknij pierwszy wiersz dokumentu i wskaż: Request URL, Status Code, źródło odpowiedzi (Network vs Cache) oraz nagłówek Content-Type.' },
       ],
       interactiveExercise: {
         id: 'ex-fund-1',
@@ -217,9 +224,9 @@ if (punktyKursanta >= progZaliczenia) {
           'Wewnątrz klamry wpisz: console.log("Dostęp przyznany");',
         ],
         rules: [
-          { id: 'r1', description: 'Deklaracja zmiennej age', ruleType: 'js_contains', target: 'age' },
-          { id: 'r2', description: 'Wypisanie tekstu "Dostęp przyznany"', ruleType: 'js_contains', target: 'Dostęp przyznany' },
-          { id: 'r3', description: 'Użycie console.log', ruleType: 'js_contains', target: 'console.log' },
+          { id: 'r1', description: 'Zastosowano instrukcję warunkową if do weryfikacji progu wieku', ruleType: 'js_contains', target: 'if' },
+          { id: 'r2', description: 'Zmienna age przechowuje liczbę pełnoletnią (>= 18)', ruleType: 'js_runtime_assert', target: 'typeof age === "number" && age >= 18' },
+          { id: 'r3', description: 'Algorytm wypisał w konsoli komunikat "Dostęp przyznany"', ruleType: 'js_console_output', target: 'Dostęp przyznany' },
         ],
       },
       independentTask: {
@@ -398,43 +405,57 @@ Współdzielone pliki \`.prettierrc\`, \`eslint.config.js\` oraz folder \`.vscod
         'Poznać potoki, łączenie komend operatorem && i strukturę katalogów projektu',
       ],
       prerequisites: ['Lekcja 1-3 z modułu Fundamenty'],
-      theoryMarkdown: `**Terminal (wiersz poleceń)** to tekstowy interfejs komunikacji z powłoką systemu operacyjnego (*Bash*, *Zsh*). Choć na początku okno z migającym kursorem może wydawać się surowe, w pracy Full Stack Developera jest szybsze i bardziej precyzyjne niż przeklikiwanie dziesiątek okienek — używasz go codziennie do instalacji paczek \`npm\`, pracy z Gitem, uruchamiania testów, budowania kontenerów Docker i łączenia się przez SSH z serwerem Linux VPS.
+      theoryMarkdown: `**Terminal (wiersz poleceń)** to tekstowy interfejs komunikacji z powłoką systemu operacyjnego. Na systemach Linux i macOS domyślną powłoką jest **Bash / Zsh**, natomiast na systemie Windows w VS Code domyślnie otwiera się **PowerShell** (lub Git Bash / WSL). Dobry programista potrafi wykonać te same operacje w obu środowiskach bez błędu!
 
-**1. Nawigacja i operacje na plikach, które musisz znać:**
-- **\`pwd\`** (*Print Working Directory*) — wyświetla pełną ścieżkę bieżącego katalogu, w którym się znajdujesz.
-- **\`ls -la\`** — listuje zawartość folderu ze szczegółami uprawnień i rozmiaru; flaga \`-a\` ujawnia ukryte pliki konfiguracyjne zaczynające się od kropki (np. \`.env\`, \`.gitignore\`, \`.git/\`).
-- **\`cd ścieżka\`** — zmienia katalog; \`cd ..\` cofa o jeden poziom wyżej, a \`cd ~\` wraca do Twojego katalogu domowego.
-- **\`mkdir -p src/components/ui\`** — tworzy od razu całe drzewo zagnieżdżonych folderów.
-- **\`touch index.ts\`** — błyskawicznie tworzy nowy, pusty plik.
-- **\`cat\` / \`head -n 20\` / \`tail -f\`** — podgląda zawartość plików i śledzi logi serwera na żywo bez otwierania ciężkiego edytora.
-- **\`rm -rf katalog\`** — nieodwracalnie usuwa katalog (w terminalu nie ma Kosza — przed wciśnięciem Enter dwa razy sprawdź ścieżkę!).
+**1. Równoległa ściągawka poleceń: Bash / Zsh (Linux, macOS, Git Bash) vs Windows PowerShell:**
+- **Sprawdzenie bieżącego folderu:**
+  - Bash / Zsh: **\`pwd\`** (*Print Working Directory*)
+  - PowerShell: **\`Get-Location\`** (alias \`pwd\` również działa w PowerShellu)
+- **Wylistowanie plików (w tym ukrytych plików np. \`.env\`):**
+  - Bash / Zsh: **\`ls -la\`**
+  - PowerShell: **\`Get-ChildItem -Force\`** (lub krótko \`ls -Force\`)
+- **Zmiana katalogu:**
+  - Bash / Zsh oraz PowerShell: **\`cd ścieżka\`**, a **\`cd ..\`** cofa o jeden poziom wyżej.
+- **Tworzenie folderów:**
+  - Bash / Zsh: **\`mkdir -p src/components\`**
+  - PowerShell: **\`New-Item -ItemType Directory -Path "src/components" -Force\`** (lub \`mkdir src/components\`)
+- **Tworzenie nowego pustego pliku (Uwaga: w PowerShellu nie ma domyślnie komendy \`touch\`!):**
+  - Bash / Zsh: **\`touch index.html\`**
+  - PowerShell: **\`New-Item -ItemType File -Path "index.html"\`**
+- **Podgląd zawartości pliku:**
+  - Bash / Zsh: **\`cat package.json\`**
+  - PowerShell: **\`Get-Content package.json\`** (alias \`cat package.json\`)
 
-**2. Łączenie poleceń i przekierowania (\`&&\`, \`|\`, \`>\`):**
-- Operator **\`&&\`** uruchamia kolejne polecenie wyłącznie wtedy, gdy poprzednie zakończyło się sukcesem (kod wyjścia \`0\`), np. \`npm run build && npm test\`.
-- Potok **\`|\`** (*pipe*) przekazuje wynik pierwszego programu jako wejście drugiego, np. \`ls -la | grep ".env"\`.
-- Wskazówka produktywności: używaj klawisza **\`Tab\`** do autouzupełniania długich nazw plików oraz strzałki w górę lub **\`Ctrl + R\`** do przeszukiwania historii wcześniejszych poleceń.`,
+**2. Kiedy zadziała \`npm run dev\`? (Weryfikacja katalogu i pliku \`package.json\`):**
+Początkujący często wpisują \`npm run dev\` w nowo utworzonym, pustym folderze i widzą błąd \`ENOENT: Could not read package.json\`. Polecenie \`npm run <skrypt>\` wymaga, aby w bieżącym katalogu znajdował się plik **\`package.json\`** ze zdefiniowaną sekcją \`"scripts": { "dev": "..." }\`. Zanim uruchomisz serwer deweloperski:
+1. Sprawdź ścieżkę (\`pwd\` / \`Get-Location\`),
+2. Upewnij się, że widzisz na liście plik \`package.json\` (\`ls\` / \`Get-ChildItem\`),
+3. Zainstaluj zależności (\`npm install\`), i dopiero wtedy uruchom \`npm run dev\`.`,
       codeExamples: [
         {
-          title: 'Typowy ciąg poleceń przy tworzeniu nowego projektu',
+          title: 'Tworzenie projektu krok po kroku: ścieżka Bash/Zsh oraz ścieżka Windows PowerShell',
           language: 'bash',
-          code: `# Utwórz katalog projektu i wejdź do środka
-mkdir my-fullstack-app && cd my-fullstack-app
-
-# Zainicjalizuj menedżer pakietów
+          code: `# === ŚCIEŻKA A: Bash / Zsh (macOS, Linux, Git Bash, WSL) ===
+pwd
+mkdir -p my-fullstack-app/src && cd my-fullstack-app
 npm init -y
+touch src/index.js .env .gitignore
+ls -la
 
-# Utwórz pliki startowe
-touch index.js .env .gitignore
-
-# Sprawdź strukturę katalogu
-ls -la`,
-          explanation: 'Operator && pozwala łączyć polecenia — drugie wykona się tylko wtedy, gdy pierwsze zakończy się sukcesem.',
+# === ŚCIEŻKA B: Windows PowerShell (domyślny terminal Windows) ===
+Get-Location
+New-Item -ItemType Directory -Path "my-fullstack-app/src" -Force
+Set-Location my-fullstack-app
+npm init -y
+New-Item -ItemType File -Path "src/index.js", ".env", ".gitignore"
+Get-ChildItem -Force`,
+          explanation: 'Obie ścieżki prowadzą dokładnie do tego samego rezultatu: zainicjalizowanego projektu z plikiem package.json oraz plikami startowymi bez konieczności zmiany domyślnej powłoki.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Otwórz terminal wbudowany w VS Code', description: 'Skorzystaj ze skrótu klawiszowego Ctrl+\` (lub Cmd+\` na Mac).' },
-        { step: 2, title: 'Sprawdź gdzie się znajdujesz', description: 'Wpisz pwd i naciśnij Enter.' },
-        { step: 3, title: 'Wylistuj pliki', description: 'Wpisz ls lub ls -la, aby zobaczyć wszystkie pliki.' },
+        { step: 1, title: 'Sprawdź aktywną powłokę i katalog roboczy', description: 'Wpisz pwd (Bash/Zsh) lub Get-Location (PowerShell), aby potwierdzić, w którym folderze pracujesz.' },
+        { step: 2, title: 'Utwórz katalog i pliki odpowiednią komendą', description: 'Użyj mkdir + touch w Bashu lub New-Item -ItemType Directory / File w PowerShellu.' },
+        { step: 3, title: 'Zweryfikuj obecność package.json przed npm run', description: 'Sprawdź listę plików (ls -la / Get-ChildItem -Force) zanim wywołasz skrypty npm.' },
       ],
       interactiveExercise: {
         id: 'ex-fund-2',
@@ -521,45 +542,62 @@ ls -la`,
         'Stosować pliki .env.example jako wzorzec konfiguracyjny dla zespołu',
       ],
       prerequisites: ['Lekcja 4: Terminal i system plików'],
-      theoryMarkdown: `Hasła do produkcyjnej bazy PostgreSQL, tajne klucze Stripe do pobierania płatności, tokeny OAuth oraz sekrety podpisujące JWT **nigdy nie mogą trafić na sztywno do kodu źródłowego**. Zgodnie z metodologią *Twelve-Factor App* konfigurację zależną od środowiska oddzielamy od logiki aplikacji za pomocą **zmiennych środowiskowych (Environment Variables)**.
+      theoryMarkdown: `Hasła do produkcyjnej bazy PostgreSQL, tajne klucze Stripe do pobierania płatności, tokeny OAuth oraz sekrety podpisujące JWT **nigdy nie mogą trafić na sztywno do kodu źródłowego ani do przeglądarki użytkownika**. Zgodnie z metodologią *Twelve-Factor App* konfigurację zależną od środowiska oddzielamy od logiki aplikacji za pomocą **zmiennych środowiskowych (Environment Variables)**.
 
-**1. Plik \`.env\` — lokalne centrum konfiguracji:**
-W pliku \`.env\` trzymamy pary \`KLUCZ=WARTOŚĆ\`, które różnią się między komputerem programisty, serwerem testowym a produkcją:
+**1. Żelazna granica bezpieczeństwa: Zmienne Serwera vs Publiczna Konfiguracja Przeglądarki (Frontendu)**
+To najważniejsza zasada, którą musi rozumieć każdy Full Stack Developer:
+- **Sekrety wyłącznie po stronie serwera (Node.js / Express — \`process.env\`):** Zmienne takie jak \`DATABASE_URL\`, \`JWT_SECRET\` czy \`STRIPE_SECRET_KEY\` są odczytywane wyłącznie na backendzie. Nigdy nie dodawaj do nich prefiksu \`VITE_\` ani \`NEXT_PUBLIC_\`!
+- **Publiczna konfiguracja klienta (Przeglądarka — \`VITE_*\` w Vite lub \`NEXT_PUBLIC_*\` w Next.js):** Bundler celowo wstrzykuje zmienne z prefiksem \`VITE_\` (odczytywane przez \`import.meta.env.VITE_API_URL\`) bezpośrednio do pliku JavaScript wysyłanego do przeglądarki. Oznacza to, że **każdy odwiedzający stronę może otworzyć DevTools (F12) i odczytać ich wartość**. Umieszczamy tam wyłącznie jawne dane, np. publiczny adres API (\`VITE_API_URL=https://api.example.com\`) lub publiczny klucz \`VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...\`.
+
+**2. Wzorzec \`.env.example\` z podziałem na Klienta i Serwer:**
+Prawdziwy plik \`.env\` dodajemy do **\`.gitignore\`** jeszcze przed pierwszym commitem, natomiast w repozytorium umieszczamy jawny szablon **\`.env.example\`** z fikcyjnymi wartościami:
 \`\`\`bash
-# .env (Plik wyłącznie lokalny — NIGDY nie wysyłaj go do repozytorium!)
+# === 1. SEKRETY SERWERA (Tylko Node.js / process.env — NIGDY nie trafiają do przeglądarki!) ===
 NODE_ENV=development
 PORT=3000
-DATABASE_URL=postgresql://user:tajne_haslo@localhost:5432/db
-JWT_SECRET=super_dlugi_losowy_ciag_znakow
+DATABASE_URL=postgresql://app_user:replace_with_local_password@localhost:5432/academy_dev
+JWT_SECRET=replace_with_random_64_char_hex_secret
+STRIPE_SECRET_KEY=sk_test_replace_with_your_secret_key
+
+# === 2. PUBLICZNA KONFIGURACJA KLIENTA (Trafia do bundla JS w przeglądarce!) ===
+VITE_API_BASE_URL=http://localhost:3000/api
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_replace_with_public_key
 \`\`\`
-Po stronie backendu (Node.js/Express) odczytujemy te dane bezpiecznie przez obiekt \`process.env\`. Pamiętaj o zasadniczym podziale w projektach Vite/React: każda zmienna zaczynająca się od \`VITE_\` trafia do publicznej paczki przeglądarkowej i **każdy użytkownik może ją odczytać w DevTools**, dlatego klucze prywatne zawsze zostają wyłącznie na serwerze!
 
-**2. Strażnik \`.gitignore\` i dlaczego wyciek to realny problem:**
-Zautomatyzowane skanery nieustannie przeszukują nowe publiczne commity na GitHubie w poszukiwaniu kluczy API i haseł do baz danych — skradziony klucz chmurowy bywa wykorzystany w ciągu kilkudziesięciu sekund. Dlatego wpisanie \`.env\`, \`.env.local\` oraz \`node_modules/\` do pliku **\`.gitignore\`** to absolutnie pierwsza czynność przed \`git init\`.
-
-**3. Wzorzec \`.env.example\` i walidacja przy starcie serwera:**
-Ponieważ prawdziwy plik \`.env\` nie trafia do Gita, do repozytorium dodajemy bezpieczny szablon **\`.env.example\`** zawierający nazwy wszystkich wymaganych kluczy bez wrażliwych wartości. Dobrą praktyką produkcyjną jest także walidacja zmiennych przy starcie aplikacji (np. przy użyciu Zod) — jeśli brakuje \`DATABASE_URL\`, serwer od razu zgłasza jasny błąd zamiast wybuchnąć po cichu dopiero przy pierwszym logowaniu użytkownika.`,
+**3. Co zrobić, gdy sekret przypadkowo trafił do repozytorium Git? (Rotacja i unieważnienie sekretu):**
+Samo usunięcie pliku \`.env\` w nowym commicie (\`git rm --cached .env\`) **nie ratuje sytuacji**, ponieważ hasło nadal jest widoczne w historii wcześniejszych commitów, a boty skanujące GitHub przechwytują je w ciągu kilkunastu sekund! W przypadku wycieku musisz natychmiast przeprowadzić **rotację sekretu (Secret Rotation)**:
+1. **Unieważnij (Revoke) stary klucz** w panelu dostawcy (np. wygeneruj nowy klucz w Stripe/AWS i zmień hasło użytkownika bazy PostgreSQL).
+2. **Wpisz nowy sekret** do lokalnego \`.env\` oraz do bezpiecznego menedżera sekretów na serwerze produkcyjnym (Vercel / GitHub Actions Secrets / Docker).
+3. **Wyczyść historię repozytorium** narzędziem \`git filter-repo\` (lub BFG Repo-Cleaner) i wymuś nadpisanie historii zdalnej.`,
       codeExamples: [
         {
-          title: 'Odczyt zmiennych środowiskowych w Node.js',
+          title: 'Bezpieczny podział konfiguracji: Serwer (process.env) vs Przeglądarka (import.meta.env)',
           language: 'typescript',
-          code: `import 'dotenv/config';
+          code: `// 1. BACKEND (server/config.ts) — ma dostęp do prywatnych sekretów:
+import 'dotenv/config';
 
-const port = process.env.PORT || 3000;
-const dbUrl = process.env.DATABASE_URL;
+export const serverConfig = {
+  port: Number(process.env.PORT) || 3000,
+  databaseUrl: process.env.DATABASE_URL, // TAJNE: nigdy nie wysyłaj do klienta!
+  jwtSecret: process.env.JWT_SECRET,     // TAJNE: tylko na serwerze Node.js
+};
 
-if (!dbUrl) {
-  throw new Error('KRYTYCZNY BŁĄD: Zmienna DATABASE_URL nie została zdefiniowana w pliku .env!');
+if (!serverConfig.databaseUrl || !serverConfig.jwtSecret) {
+  throw new Error('KRYTYCZNY BŁĄD: Brak wymaganych sekretów serwera w pliku .env!');
 }
 
-console.log(\`Serwer uruchomiony na porcie \${port}\`);`,
-          explanation: 'Pakiet dotenv wczytuje zawartość pliku .env do globalnego obiektu process.env w Node.js.',
+// 2. FRONTEND (src/config.ts) — widzi TYLKO publiczne zmienne z prefiksem VITE_:
+export const clientConfig = {
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
+  stripePublicKey: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
+};`,
+          explanation: 'Bundler Vite celowo blokuje dostęp do zmiennych bez prefiksu VITE_ w kodzie frontendu, chroniąc hasło do bazy przed wyciekiem do przeglądarki.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Dodaj .env do .gitignore', description: 'Upewnij się, że Git nie wyśle sekretów do sieci.' },
-        { step: 2, title: 'Stwórz plik .env.example', description: 'Wypisz nazwy wymaganych zmiennych bez ich sekretnych wartości.' },
-        { step: 3, title: 'Wczytaj przez process.env', description: 'Odwołuj się do zmiennych przez process.env.NAZWA_ZMIENNEJ.' },
+        { step: 1, title: 'Dodaj .env do .gitignore przed pierwszym commitem', description: 'Upewnij się, że git status nigdy nie pokazuje pliku .env jako śledzonego.' },
+        { step: 2, title: 'Rozdziel w .env.example zmienne serwera i klienta (VITE_*)', description: 'Hasło do bazy (DATABASE_URL) zostaje na serwerze, a publiczny adres API otrzymuje prefiks VITE_.' },
+        { step: 3, title: 'Zrotuj sekret w razie wycieku do historii Git', description: 'Każdy klucz wysłany w commicie uznaj za spalony — natychmiast unieważnij go u dostawcy i wygeneruj nowy.' },
       ],
       interactiveExercise: {
         id: 'ex-fund-5',

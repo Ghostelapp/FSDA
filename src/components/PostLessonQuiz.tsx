@@ -23,6 +23,34 @@ interface PostLessonQuizProps {
   onNavigateNext?: () => void;
 }
 
+function buildAttemptOptionOrderMap(
+  quizQuestions: { id: string; options: string[] }[],
+  attemptSeed: number
+): Record<string, number[]> {
+  const map: Record<string, number[]> = {};
+  quizQuestions.forEach((q, qIdx) => {
+    const indices = q.options.map((_, idx) => idx);
+    if (attemptSeed > 0) {
+      // Fisher-Yates shuffle on retake attempts so each attempt has a fresh order
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+      }
+    } else if (indices.length > 1) {
+      // Deterministic per-question rotation on initial attempt
+      const shift = (qIdx + q.id.charCodeAt(q.id.length - 1)) % indices.length;
+      const rotated = indices.slice(shift).concat(indices.slice(0, shift));
+      for (let i = 0; i < indices.length; i++) {
+        indices[i] = rotated[i];
+      }
+    }
+    map[q.id] = indices;
+  });
+  return map;
+}
+
 export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
   lesson,
   nextLesson,
@@ -54,6 +82,9 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
   const [bestStreak, setBestStreak] = useState(0);
   const [eliminatedOptions, setEliminatedOptions] = useState<Record<string, number[]>>({});
   const [hintUsed, setHintUsed] = useState(false);
+  const [optionOrderMap, setOptionOrderMap] = useState<Record<string, number[]>>(() =>
+    buildAttemptOptionOrderMap(questions, 0)
+  );
 
   // Reset internal state whenever lesson changes
   useEffect(() => {
@@ -66,6 +97,7 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
     setBestStreak(0);
     setEliminatedOptions({});
     setHintUsed(false);
+    setOptionOrderMap(buildAttemptOptionOrderMap(lesson.quiz || [], 0));
   }, [lesson.id]);
 
   if (questions.length === 0) {
@@ -73,14 +105,16 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
   }
 
   const currentQuestion = questions[currentStep];
+  const currentOptionOrder =
+    optionOrderMap[currentQuestion.id] || currentQuestion.options.map((_, idx) => idx);
   const progressPercent = Math.round(
     ((currentStep + (isAnswerChecked ? 1 : 0)) / questions.length) * 100
   );
 
-  const handleSelectOption = (index: number) => {
+  const handleSelectOption = (originalIndex: number) => {
     if (isAnswerChecked) return;
-    if (eliminatedOptions[currentQuestion.id]?.includes(index)) return;
-    setSelectedOption(index);
+    if (eliminatedOptions[currentQuestion.id]?.includes(originalIndex)) return;
+    setSelectedOption(originalIndex);
   };
 
   const handleUseHint = () => {
@@ -175,6 +209,7 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
     setBestStreak(0);
     setEliminatedOptions({});
     setHintUsed(false);
+    setOptionOrderMap(buildAttemptOptionOrderMap(questions, Date.now()));
   };
 
   // Calculate final statistics when finished
@@ -311,10 +346,11 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
 
             {/* Answer Options */}
             <div className="space-y-2.5">
-              {currentQuestion.options.map((optionText, idx) => {
-                const isSelected = selectedOption === idx;
-                const isCorrectOption = idx === currentQuestion.correctAnswer;
-                const isEliminated = eliminatedOptions[currentQuestion.id]?.includes(idx);
+              {currentOptionOrder.map((originalIdx, displayIdx) => {
+                const optionText = currentQuestion.options[originalIdx];
+                const isSelected = selectedOption === originalIdx;
+                const isCorrectOption = originalIdx === currentQuestion.correctAnswer;
+                const isEliminated = eliminatedOptions[currentQuestion.id]?.includes(originalIdx);
 
                 let buttonClass =
                   'border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-700 hover:bg-slate-800/80';
@@ -346,17 +382,17 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
 
                 return (
                   <button
-                    key={idx}
+                    key={originalIdx}
                     type="button"
                     disabled={isAnswerChecked || isEliminated}
-                    onClick={() => handleSelectOption(idx)}
+                    onClick={() => handleSelectOption(originalIdx)}
                     className={`w-full text-left p-3.5 sm:p-4 rounded-xl border text-xs sm:text-sm transition-all flex items-center justify-between gap-3 ${buttonClass}`}
                   >
                     <div className="flex items-center gap-3">
                       <span
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-mono transition-colors ${badgeClass}`}
                       >
-                        {optionLabels[idx] || idx + 1}
+                        {optionLabels[displayIdx] || displayIdx + 1}
                       </span>
                       <span className="leading-relaxed">{optionText}</span>
                     </div>

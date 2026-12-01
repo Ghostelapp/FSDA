@@ -348,8 +348,8 @@ Jeśli w stopce \`<tfoot>\` napis *„Razem do zapłaty:”* ma objąć dwie są
         ],
         rules: [
           { id: 'r1', description: 'Tabela posiada sekcję nagłówkową <thead> z komórkami <th>', ruleType: 'html_tag_exists', target: 'thead' },
-          { id: 'r2', description: 'Dodano sekcję ciała tabeli <tbody>', ruleType: 'html_tag_exists', target: 'tbody' },
-          { id: 'r3', description: 'Wiersz zawiera komórki danych <td>', ruleType: 'html_tag_exists', target: 'td' },
+          { id: 'r2', description: 'Dodano sekcję ciała tabeli <tbody> z wierszem <tr>', ruleType: 'html_tag_exists', target: 'tbody' },
+          { id: 'r3', description: 'Wewnątrz wiersza tabeli znajdują się komórki danych <td>', ruleType: 'html_tag_exists', target: 'td' },
         ],
       },
       independentTask: {
