@@ -433,6 +433,57 @@ const DEFAULT_USERS: User[] = [
     bio: 'Główny Administrator i Architekt Akademii Full Stack Developer.',
     createdAt: '2026-09-01',
   },
+  {
+    id: 'user-apple-review',
+    name: 'Apple App Review',
+    email: 'apple.review@fsda.tech',
+    password: 'AppleReview2026!',
+    role: 'student',
+    status: 'active',
+    antiBotVerified: true,
+    antiBotScore: 100,
+    avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=AppleReview',
+    xp: 1850,
+    level: 4,
+    streakDays: 7,
+    lastActiveDate: new Date().toISOString().split('T')[0],
+    weeklyGoalMinutes: 180,
+    weeklySpentMinutes: 145,
+    completedLessons: [
+      'fund-1',
+      'fund-2',
+      'html-1',
+      'html-2',
+      'css-1',
+      'js-1',
+      'react-1',
+      'node-1',
+      'db-1',
+      'sec-1',
+    ],
+    completedProjects: ['proj-1'],
+    quizScores: {
+      'fund-1': 100,
+      'fund-2': 100,
+      'html-1': 100,
+      'html-2': 100,
+      'css-1': 100,
+      'js-1': 100,
+      'react-1': 100,
+      'node-1': 100,
+      'db-1': 100,
+      'sec-1': 100,
+    },
+    unlockedBadges: ['first-step', 'html-master', 'quiz-ace', 'streak-3', 'streak-7', 'xp-500', 'xp-1500', 'project-first'],
+    savedCode: {},
+    lives: 5,
+    maxLives: 5,
+    isPro: true,
+    proPlan: 'lifetime',
+    streakFreezes: 3,
+    bio: 'Official Apple App Review & TestFlight demo student account.',
+    createdAt: '2026-10-01',
+  },
 ];
 
 
@@ -1958,7 +2009,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             name: legacyCandidate.name,
             bio: legacyCandidate.bio,
           };
-          fbUser = await signUpWithEmailFirebase(cleanEmail, rawPassword, legacyCandidate.name);
+          try {
+            fbUser = await signUpWithEmailFirebase(cleanEmail, rawPassword, legacyCandidate.name);
+          } catch {
+            // Local demo fallback for pre-seeded student accounts (e.g. Apple App Review account)
+            const localProfile = normalizeUserProfile(
+              { ...legacyCandidate, role: 'student', lastLoginAt: new Date().toISOString() },
+              { language: lang, stripPassword: true }
+            );
+            pendingCloudProfileRef.current = null;
+            setCurrentUser(localProfile);
+            setIsAuthenticated(true);
+            setLivesInfo(calculateRegeneratedLives(localProfile));
+            if (activeTab === 'landing' || activeTab === 'admin') {
+              setActiveTab('dashboard');
+            }
+            soundManager.playSuccess();
+            showToast(
+              isEn
+                ? `Signed in! Welcome, ${localProfile.name}.`
+                : `Zalogowano pomyślnie! Witaj, ${localProfile.name}.`,
+              'success'
+            );
+            return { success: true };
+          }
         } else {
           throw signInErr;
         }

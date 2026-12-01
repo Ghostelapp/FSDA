@@ -199,6 +199,32 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   assert.equal(iconBuf.readUInt32BE(20), 1024);
   assert.equal(iconBuf[25], 2, 'iOS App Store icon must be opaque RGB (colorType 2)');
 
+  // Verify all 4 iPhone 6.1" Dynamic Island (medium display) screenshots are 1179x2556 RGB
+  for (const shotName of [
+    'public/app-store/iphone-61-1-landing.png',
+    'public/app-store/iphone-61-2-map.png',
+    'public/app-store/iphone-61-3-lesson.png',
+    'public/app-store/iphone-61-4-guides.png',
+  ]) {
+    const buf = fs.readFileSync(path.resolve(shotName));
+    assert.equal(buf.readUInt32BE(16), 1179, `${shotName} width must be 1179`);
+    assert.equal(buf.readUInt32BE(20), 2556, `${shotName} height must be 2556`);
+    assert.equal(buf[25], 2, `${shotName} must be opaque RGB (colorType 2)`);
+  }
+
+  // Verify all 4 iPhone 6.3" Dynamic Island (medium display) screenshots are 1206x2622 RGB
+  for (const shotName of [
+    'public/app-store/iphone-63-1-landing.png',
+    'public/app-store/iphone-63-2-map.png',
+    'public/app-store/iphone-63-3-lesson.png',
+    'public/app-store/iphone-63-4-guides.png',
+  ]) {
+    const buf = fs.readFileSync(path.resolve(shotName));
+    assert.equal(buf.readUInt32BE(16), 1206, `${shotName} width must be 1206`);
+    assert.equal(buf.readUInt32BE(20), 2622, `${shotName} height must be 2622`);
+    assert.equal(buf[25], 2, `${shotName} must be opaque RGB (colorType 2)`);
+  }
+
   // Verify all 4 iPhone 6.7" screenshots are 1290x2796 RGB
   for (const shotName of [
     'public/app-store/iphone-67-1-landing.png',

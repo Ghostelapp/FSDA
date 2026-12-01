@@ -150,3 +150,170 @@ fs.writeFileSync(path.join(appStoreDir, 'app-store-icon-1024x1024.png'), iosIcon
 fs.writeFileSync(path.join(expoAssetsDir, 'ios-icon-1024x1024.png'), iosIconBuffer);
 
 console.log(`Generated opaque 1024x1024 iOS App Store icon (${iosIconBuffer.length} bytes)`);
+
+function paethPredictor(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/**
+ * Decodes an 8-bit RGB (colorType 2) or RGBA (colorType 6) PNG buffer into raw RGB bytes.
+ */
+function decodePngToRgb(pngBuffer) {
+  let offset = 8; // skip 8-byte PNG signature
+  let width = 0;
+  let height = 0;
+  let bitDepth = 8;
+  let colorType = 2;
+  const idatChunks = [];
+
+  while (offset < pngBuffer.length) {
+    const length = pngBuffer.readUInt32BE(offset);
+    const type = pngBuffer.toString('ascii', offset + 4, offset + 8);
+    const data = pngBuffer.subarray(offset + 8, offset + 8 + length);
+
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+    } else if (type === 'IDAT') {
+      idatChunks.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset += 12 + length;
+  }
+
+  if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6)) {
+    throw new Error(`Unsupported PNG format: bitDepth=${bitDepth}, colorType=${colorType}`);
+  }
+
+  const bpp = colorType === 6 ? 4 : 3;
+  const stride = width * bpp;
+  const inflated = zlib.inflateSync(Buffer.concat(idatChunks));
+  const Recon = new Uint8Array(height * stride);
+
+  let inOffset = 0;
+  for (let y = 0; y < height; y++) {
+    const filterType = inflated[inOffset++];
+    const rowStart = y * stride;
+    const prevRowStart = (y - 1) * stride;
+
+    for (let i = 0; i < stride; i++) {
+      const filtX = inflated[inOffset++];
+      const a = i >= bpp ? Recon[rowStart + i - bpp] : 0;
+      const b = y > 0 ? Recon[prevRowStart + i] : 0;
+      const c = y > 0 && i >= bpp ? Recon[prevRowStart + i - bpp] : 0;
+
+      let reconX = filtX;
+      if (filterType === 1) {
+        reconX = (filtX + a) & 0xff;
+      } else if (filterType === 2) {
+        reconX = (filtX + b) & 0xff;
+      } else if (filterType === 3) {
+        reconX = (filtX + ((a + b) >>> 1)) & 0xff;
+      } else if (filterType === 4) {
+        reconX = (filtX + paethPredictor(a, b, c)) & 0xff;
+      }
+      Recon[rowStart + i] = reconX;
+    }
+  }
+
+  if (bpp === 3) {
+    return { width, height, rgb: Recon };
+  }
+
+  // Convert RGBA -> opaque RGB over #020617
+  const rgb = new Uint8Array(width * height * 3);
+  for (let p = 0; p < width * height; p++) {
+    const r = Recon[p * 4];
+    const g = Recon[p * 4 + 1];
+    const b = Recon[p * 4 + 2];
+    const a = Recon[p * 4 + 3] / 255;
+    rgb[p * 3] = Math.round(r * a + 2 * (1 - a));
+    rgb[p * 3 + 1] = Math.round(g * a + 6 * (1 - a));
+    rgb[p * 3 + 2] = Math.round(b * a + 23 * (1 - a));
+  }
+  return { width, height, rgb };
+}
+
+/**
+ * Bilinearly resizes an RGB image and encodes an opaque RGB (colorType 2) PNG buffer.
+ */
+function resizeRgbToOpaquePng(src, targetWidth, targetHeight) {
+  const { width: srcW, height: srcH, rgb: srcRgb } = src;
+  const rowSize = targetWidth * 3;
+  const rawData = Buffer.alloc(targetHeight * (rowSize + 1));
+
+  let outOffset = 0;
+  for (let y = 0; y < targetHeight; y++) {
+    rawData[outOffset++] = 0; // filter None
+    const gy = ((y + 0.5) * srcH) / targetHeight - 0.5;
+    const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(gy)));
+    const y1 = Math.max(0, Math.min(srcH - 1, y0 + 1));
+    const wy = gy - Math.floor(gy);
+
+    for (let x = 0; x < targetWidth; x++) {
+      const gx = ((x + 0.5) * srcW) / targetWidth - 0.5;
+      const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(gx)));
+      const x1 = Math.max(0, Math.min(srcW - 1, x0 + 1));
+      const wx = gx - Math.floor(gx);
+
+      const idx00 = (y0 * srcW + x0) * 3;
+      const idx10 = (y0 * srcW + x1) * 3;
+      const idx01 = (y1 * srcW + x0) * 3;
+      const idx11 = (y1 * srcW + x1) * 3;
+
+      for (let c = 0; c < 3; c++) {
+        const top = srcRgb[idx00 + c] * (1 - wx) + srcRgb[idx10 + c] * wx;
+        const bot = srcRgb[idx01 + c] * (1 - wx) + srcRgb[idx11 + c] * wx;
+        rawData[outOffset++] = Math.round(top * (1 - wy) + bot * wy);
+      }
+    }
+  }
+
+  const deflated = zlib.deflateSync(rawData, { level: 6 });
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(targetWidth, 0);
+  ihdr.writeUInt32BE(targetHeight, 4);
+  ihdr[8] = 8; // bit depth 8
+  ihdr[9] = 2; // color type 2: opaque RGB (NO alpha channel)
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  return Buffer.concat([
+    signature,
+    createChunk('IHDR', ihdr),
+    createChunk('IDAT', deflated),
+    createChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const sourceSlugs = ['1-landing', '2-map', '3-lesson', '4-guides'];
+const targetSpecs = [
+  { prefix: 'iphone-61', width: 1179, height: 2556, label: 'iPhone 6.1" Dynamic Island (medium display)' },
+  { prefix: 'iphone-63', width: 1206, height: 2622, label: 'iPhone 6.3" Dynamic Island (medium display)' },
+];
+
+for (const slug of sourceSlugs) {
+  const srcPath = path.join(appStoreDir, `iphone-67-${slug}.png`);
+  if (!fs.existsSync(srcPath)) continue;
+  const decoded = decodePngToRgb(fs.readFileSync(srcPath));
+
+  for (const spec of targetSpecs) {
+    const outName = `${spec.prefix}-${slug}.png`;
+    const outPath = path.join(appStoreDir, outName);
+    const pngBuf = resizeRgbToOpaquePng(decoded, spec.width, spec.height);
+    fs.writeFileSync(outPath, pngBuf);
+    console.log(`Generated ${outName} (${spec.width}x${spec.height} RGB, ${pngBuf.length} bytes)`);
+  }
+}
+

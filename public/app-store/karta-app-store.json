@@ -15,7 +15,12 @@
     "pl-PL": "Wersja 3.2.1 (Build 11):\n• Nowa sekcja 13 autorskich Poradników Eksperckich z przykładami produkcyjnego kodu.\n• Pełna obsługa Apple Universal Links (/poradniki/*, /baza-wiedzy/*, /app/*) oraz ulepszone Safe Area dla iPhone'a (Dynamic Island) i iPada.\n• Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.\n• Poprawki stabilności WKWebView, płynniejsze przewijanie i ulepszony tryb jasny/ciemny.",
     "en-US": "Version 3.2.1 (Build 11):\n• New Engineering Guides library with 13 original long-form technical articles and production code examples.\n• Full Apple Universal Links deep-linking (/poradniki/*, /baza-wiedzy/*, /app/*) and upgraded Safe Area handling for iPhone & iPad.\n• Self-service in-app account deletion and JSON progress backup in Career & Backup.\n• WKWebView stability improvements, smoother native iOS scrolling, and refined Dark/Light themes."
   },
-  "appReviewNotes": "Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated features (XP progress, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the email/password demo account provided in App Store Connect Sign-In Information or register a new test account via Email & Password.",
+  "appReviewSignInInfo": {
+    "signInRequired": true,
+    "userName": "apple.review@fsda.tech",
+    "password": "AppleReview2026!"
+  },
+  "appReviewNotes": "Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated demo account: Email: apple.review@fsda.tech | Password: AppleReview2026! (or register a new test account via Email & Password).",
   "category": "Education",
   "secondaryCategory": "Developer Tools",
   "ageRating": "4+",
@@ -35,6 +40,18 @@
     "headerUniversal5244x2950": "/app-store/app-store-header-universal-5244x2950.png",
     "headerDedicated3840x1646": "/app-store/app-store-header-3840x1646.png",
     "searchResults3840x2560": "/app-store/app-store-search-3840x2560.png",
+    "iphone61Screenshots": [
+      "/app-store/iphone-61-1-landing.png",
+      "/app-store/iphone-61-2-map.png",
+      "/app-store/iphone-61-3-lesson.png",
+      "/app-store/iphone-61-4-guides.png"
+    ],
+    "iphone63Screenshots": [
+      "/app-store/iphone-63-1-landing.png",
+      "/app-store/iphone-63-2-map.png",
+      "/app-store/iphone-63-3-lesson.png",
+      "/app-store/iphone-63-4-guides.png"
+    ],
     "iphone67Screenshots": [
       "/app-store/iphone-67-1-landing.png",
       "/app-store/iphone-67-2-map.png",

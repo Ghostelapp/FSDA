@@ -194,7 +194,7 @@ const IOS_RELEASE_NOTES_PL = `Wersja 3.2.1 (Build 11):
 • Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.
 • Poprawki stabilności WKWebView, płynniejsze przewijanie i ulepszony tryb jasny/ciemny.`;
 
-const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated features (XP progress, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Account Management & Deletion), sign in with the test email/password account or register a new test account via Email & Password.`;
+const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated demo account: Email: apple.review@fsda.tech | Password: AppleReview2026! (or register a new test account via Email & Password).`;
 
 const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
@@ -892,12 +892,92 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
               </div>
 
               <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-4">
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                      <ImageIcon className="h-4 w-4 text-emerald-400" />
+                      <span>
+                        {isEn
+                          ? 'iPhone with Dynamic Island (medium display — 6.1" 1179×2556 & 6.3" 1206×2622):'
+                          : 'iPhone with Dynamic Island (medium display — 6.1" 1179×2556 oraz 6.3" 1206×2622):'}
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-emerald-400">
+                      {isEn ? 'Matches the first App Store Connect tab!' : 'Pasuje bezpośrednio do pierwszej zakładki w App Store Connect!'}
+                    </span>
+                  </div>
+
+                  {/* 1179 x 2556 (iPhone 6.1" Dynamic Island) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { id: 'ios_61_1', src: '/app-store/iphone-61-1-landing.png', label: '6.1" #1 Start' },
+                      { id: 'ios_61_2', src: '/app-store/iphone-61-2-map.png', label: '6.1" #2 Mapa' },
+                      { id: 'ios_61_3', src: '/app-store/iphone-61-3-lesson.png', label: '6.1" #3 Lekcja' },
+                      { id: 'ios_61_4', src: '/app-store/iphone-61-4-guides.png', label: '6.1" #4 Poradniki' },
+                    ].map((shot) => (
+                      <button
+                        key={shot.id}
+                        type="button"
+                        onClick={() =>
+                          handleDownloadSingle(
+                            shot.id,
+                            shot.src,
+                            shot.src.split('/').pop() || `${shot.id}.png`,
+                            'image/png'
+                          )
+                        }
+                        className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-emerald-500/30 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      >
+                        <img src={shot.src} alt={shot.label} className="h-12 w-6 rounded object-cover border border-slate-700 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block text-[11px] font-bold text-white truncate">{shot.label}</span>
+                          <span className="block text-[10px] text-emerald-400 font-mono">
+                            {downloadedSuccessId === shot.id ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1179×2556'}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* 1206 x 2622 (iPhone 6.3" Dynamic Island) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    {[
+                      { id: 'ios_63_1', src: '/app-store/iphone-63-1-landing.png', label: '6.3" #1 Start' },
+                      { id: 'ios_63_2', src: '/app-store/iphone-63-2-map.png', label: '6.3" #2 Mapa' },
+                      { id: 'ios_63_3', src: '/app-store/iphone-63-3-lesson.png', label: '6.3" #3 Lekcja' },
+                      { id: 'ios_63_4', src: '/app-store/iphone-63-4-guides.png', label: '6.3" #4 Poradniki' },
+                    ].map((shot) => (
+                      <button
+                        key={shot.id}
+                        type="button"
+                        onClick={() =>
+                          handleDownloadSingle(
+                            shot.id,
+                            shot.src,
+                            shot.src.split('/').pop() || `${shot.id}.png`,
+                            'image/png'
+                          )
+                        }
+                        className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                      >
+                        <img src={shot.src} alt={shot.label} className="h-12 w-6 rounded object-cover border border-slate-700 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block text-[11px] font-bold text-white truncate">{shot.label}</span>
+                          <span className="block text-[10px] text-cyan-400 font-mono">
+                            {downloadedSuccessId === shot.id ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1206×2622'}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
                   <ImageIcon className="h-4 w-4 text-sky-400" />
                   <span>
                     {isEn
-                      ? 'Apple App Store Icon (1024×1024 RGB), iPhone 6.7" (1290×2796) & iPad 13" (2048×2732):'
-                      : 'Ikona App Store (1024×1024 RGB), Zrzuty iPhone 6.7" (1290×2796) i iPad 13" (2048×2732):'}
+                      ? 'Apple App Store Icon (1024×1024 RGB), iPhone 6.7" Large (1290×2796) & iPad 13" (2048×2732):'
+                      : 'Ikona App Store (1024×1024 RGB), Zrzuty iPhone 6.7" Large (1290×2796) i iPad 13" (2048×2732):'}
                   </span>
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
@@ -933,7 +1013,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                     className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center space-y-1.5 transition-colors flex flex-col items-center cursor-pointer"
                   >
                     <img src="/app-store/iphone-67-1-landing.png" alt="iPhone 6.7 Landing" className="h-14 w-7 rounded object-cover border border-slate-700" />
-                    <span className="block text-[11px] font-bold text-white">iPhone #1 Start</span>
+                    <span className="block text-[11px] font-bold text-white">iPhone 6.7&quot; #1</span>
                     <span className="block text-[10px] text-sky-400">
                       {downloadedSuccessId === 'ios_shot1' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
                     </span>
@@ -952,7 +1032,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                     className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center space-y-1.5 transition-colors flex flex-col items-center cursor-pointer"
                   >
                     <img src="/app-store/iphone-67-2-map.png" alt="iPhone 6.7 Map" className="h-14 w-7 rounded object-cover border border-slate-700" />
-                    <span className="block text-[11px] font-bold text-white">iPhone #2 Mapa</span>
+                    <span className="block text-[11px] font-bold text-white">iPhone 6.7&quot; #2</span>
                     <span className="block text-[10px] text-sky-400">
                       {downloadedSuccessId === 'ios_shot2' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
                     </span>
@@ -971,7 +1051,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                     className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center space-y-1.5 transition-colors flex flex-col items-center cursor-pointer"
                   >
                     <img src="/app-store/iphone-67-3-lesson.png" alt="iPhone 6.7 Lesson" className="h-14 w-7 rounded object-cover border border-slate-700" />
-                    <span className="block text-[11px] font-bold text-white">iPhone #3 Lekcja</span>
+                    <span className="block text-[11px] font-bold text-white">iPhone 6.7&quot; #3</span>
                     <span className="block text-[10px] text-sky-400">
                       {downloadedSuccessId === 'ios_shot3' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
                     </span>
@@ -990,7 +1070,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps> = ({
                     className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center space-y-1.5 transition-colors flex flex-col items-center cursor-pointer"
                   >
                     <img src="/app-store/iphone-67-4-guides.png" alt="iPhone 6.7 Guides" className="h-14 w-7 rounded object-cover border border-slate-700" />
-                    <span className="block text-[11px] font-bold text-white">iPhone #4 Poradniki</span>
+                    <span className="block text-[11px] font-bold text-white">iPhone 6.7&quot; #4</span>
                     <span className="block text-[10px] text-sky-400">
                       {downloadedSuccessId === 'ios_shot4' ? (isEn ? 'Downloaded!' : 'Pobrano!') : '1290×2796'}
                     </span>
