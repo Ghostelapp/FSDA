@@ -31,6 +31,8 @@ import {
   Layers,
   ShieldCheck,
   ArrowUp,
+  Gamepad2,
+  Sparkles,
 } from 'lucide-react';
 import heroDarkStudioImage from '../assets/images/dark_studio_coding_1794680584416.jpg';
 import portfolioDeskImage from '../assets/images/dark_portfolio_desk_1794680585081.jpg';
@@ -39,6 +41,11 @@ import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
 import { GUIDES_DATA } from '../data/guidesData';
 import { estimateGuideReadingMinutes } from '../utils/guides';
+import {
+  JUNIOR_TRACKS,
+  JUNIOR_ROBLOX_MISSIONS,
+  type JuniorTrackId,
+} from '../data/robloxJuniorData';
 
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
@@ -296,11 +303,34 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   const [formError, setFormError] = useState<string>('');
   const [formSubmitted, setFormSubmitted] = useState<boolean>(false);
 
-  // Interactive FAQ Accordion state
+  // Interactive FAQ Accordion & Section Switcher state
   const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
   const [activeLandingSection, setActiveLandingSection] = useState<
-    'program-kursu' | 'metoda-nauki' | 'projekty-portfolio' | 'kalkulator-sciezki' | 'plany-dostepu' | 'faq'
+    | 'program-kursu'
+    | 'strefa-junior-roblox'
+    | 'metoda-nauki'
+    | 'projekty-portfolio'
+    | 'kalkulator-sciezki'
+    | 'plany-dostepu'
+    | 'faq'
   >('program-kursu');
+
+  // Interactive Kids & Roblox Showcase state
+  const [selectedJuniorTrackId, setSelectedJuniorTrackId] = useState<JuniorTrackId>('blocks_7_10');
+  const [selectedJuniorMissionId, setSelectedJuniorMissionId] = useState<string>(
+    JUNIOR_ROBLOX_MISSIONS[0].id
+  );
+  const activeJuniorTrackMissions = useMemo(
+    () => JUNIOR_ROBLOX_MISSIONS.filter((m) => m.trackId === selectedJuniorTrackId),
+    [selectedJuniorTrackId]
+  );
+  const activeJuniorPreviewMission = useMemo(
+    () =>
+      JUNIOR_ROBLOX_MISSIONS.find((m) => m.id === selectedJuniorMissionId) ||
+      activeJuniorTrackMissions[0] ||
+      JUNIOR_ROBLOX_MISSIONS[0],
+    [selectedJuniorMissionId, activeJuniorTrackMissions]
+  );
 
   const categories = [
     'Wszystkie',
@@ -392,6 +422,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   const scrollToSection = (id: string) => {
     const validTabIds = [
       'program-kursu',
+      'strefa-junior-roblox',
       'metoda-nauki',
       'projekty-portfolio',
       'kalkulator-sciezki',
@@ -466,6 +497,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
               className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
             >
               {isEn ? 'Curriculum' : 'Program'}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('strefa-junior-roblox')}
+              className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white hover:underline underline-offset-8 decoration-emerald-400 transition-colors whitespace-nowrap shrink-0 font-bold"
+            >
+              <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
+              <span>{isEn ? 'Kids & Roblox (7–16)' : 'Kurs dla Dzieci & Roblox'}</span>
             </button>
             <button
               type="button"
@@ -676,6 +715,48 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   </a>
                   <span aria-hidden="true">·</span>
                   <span>{isEn ? 'No credit card required' : 'Bez karty płatniczej'}</span>
+                </div>
+
+                {/* Kids & Teens (7-16) Roblox & Game Dev Hero Callout */}
+                <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/45 via-indigo-950/40 to-slate-900/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="rounded-lg bg-emerald-500/20 border border-emerald-500/40 p-2 text-emerald-300 shrink-0 mt-0.5">
+                      <Gamepad2 className="h-4 w-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="rounded bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                          {isEn ? 'Ages 7–16 · New Zone' : 'Wiek 7–16 lat · Strefa Junior'}
+                        </span>
+                        <span className="text-xs font-extrabold text-white">
+                          {isEn
+                            ? 'Coding for Kids & Roblox Studio (16 Missions)'
+                            : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (16 Misji)'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                        {isEn
+                          ? 'Visual logic blocks, live 2D Obby game simulator, Luau scripts, LEGO analogies & step-by-step video tutorials.'
+                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, skrypty Luau, analogie z LEGO oraz wideo-tutoriale.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('strefa-junior-roblox')}
+                      className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 transition-colors cursor-pointer"
+                    >
+                      {isEn ? 'Preview Kids Syllabus' : 'Zobacz Program Junior'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('roblox_junior')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                    >
+                      {isEn ? 'Play Simulator →' : 'Uruchom Symulator →'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1043,24 +1124,30 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   label: isEn ? '1. Syllabus (15 Modules)' : '1. Program i Drzewko (15 Modułów)',
                 },
                 {
+                  id: 'strefa-junior-roblox',
+                  label: isEn
+                    ? '2. 🎮 Kids & Roblox Course (Ages 7–16)'
+                    : '2. 🎮 Kurs dla Dzieci & Roblox (7–16 lat)',
+                },
+                {
                   id: 'metoda-nauki',
-                  label: isEn ? '2. 80% Method & Simulators' : '2. Metoda 80% i Symulatory',
+                  label: isEn ? '3. 80% Method & Simulators' : '3. Metoda 80% i Symulatory',
                 },
                 {
                   id: 'projekty-portfolio',
-                  label: isEn ? '3. Portfolio (12 Projects)' : '3. Portfolio (12 Projektów)',
+                  label: isEn ? '4. Portfolio (12 Projects)' : '4. Portfolio (12 Projektów)',
                 },
                 {
                   id: 'kalkulator-sciezki',
-                  label: isEn ? '4. Pace & Salary Calculator' : '4. Kalkulator Tempa i Zarobków',
+                  label: isEn ? '5. Pace & Salary Calculator' : '5. Kalkulator Tempa i Zarobków',
                 },
                 {
                   id: 'plany-dostepu',
-                  label: isEn ? '5. Free Access (0 PLN)' : '5. Darmowy Dostęp (0 zł)',
+                  label: isEn ? '6. Free Access (0 PLN)' : '6. Darmowy Dostęp (0 zł)',
                 },
                 {
                   id: 'faq',
-                  label: isEn ? '6. FAQ' : '6. Pytania FAQ',
+                  label: isEn ? '7. FAQ' : '7. Pytania FAQ',
                 },
               ] as const
             ).map((tab) => {
@@ -1083,6 +1170,284 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </div>
         </div>
       </div>
+
+      {/* =====================================================================
+          STREFA JUNIOR & ROBLOX (7–16 LAT) — INTERACTIVE KIDS COURSE SHOWCASE
+      ===================================================================== */}
+      {activeLandingSection === 'strefa-junior-roblox' && (
+        <section
+          id="strefa-junior-roblox"
+          className="bg-[#080D18] py-12 lg:py-16 border-b border-white/[0.08]"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-extrabold text-emerald-300">
+                  <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>
+                    {isEn
+                      ? 'JUNIOR & ROBLOX ACADEMY · AGES 7–16 · 4 AGE LEVELS · 16 INTERACTIVE MISSIONS'
+                      : 'AKADEMIA JUNIOR & ROBLOX · WIEK 7–16 LAT · 4 POZIOMY WIEKOWE · 16 INTERAKTYWNYCH MISJI'}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                  {isEn
+                    ? 'Coding for Kids & Teens: From Visual Logic Blocks to Roblox Studio Games'
+                    : 'Programowanie dla Dzieci i Młodzieży: Od Klocków Logicznych do Gier w Roblox Studio'}
+                </h2>
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
+                  {isEn
+                    ? 'Designed specifically for young learners aged 7–16. Every lesson uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, animated video tutorials, and step-by-step Roblox Studio instructions.'
+                    : 'Stworzone specjalnie z myślą o młodszych uczniach (7–16 lat). Każda z 16 misji tłumaczy programowanie na przykładzie klocków LEGO, Minecrafta i trampolin, zawiera prosty słowniczek bez trudnego żargonu, grywalny symulator 2D Obby, animowane wideo-tutoriale oraz instrukcję krok po kroku do prawdziwego Roblox Studio.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('roblox_junior')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white shadow-lg transition-all cursor-pointer"
+                >
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>
+                    {isEn
+                      ? 'Launch Kids & Roblox Simulator (Free)'
+                      : 'Otwórz Strefę Junior & Symulator Roblox (0 zł)'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Progressive Age Track Selector Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {JUNIOR_TRACKS.map((track) => {
+                const isSelected = track.id === selectedJuniorTrackId;
+                const trackMissions = JUNIOR_ROBLOX_MISSIONS.filter((m) => m.trackId === track.id);
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedJuniorTrackId(track.id);
+                      const firstMission = JUNIOR_ROBLOX_MISSIONS.find(
+                        (m) => m.trackId === track.id
+                      );
+                      if (firstMission) {
+                        setSelectedJuniorMissionId(firstMission.id);
+                      }
+                    }}
+                    className={`rounded-2xl border p-4 text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                      isSelected
+                        ? 'border-emerald-500 bg-emerald-950/30 shadow-lg'
+                        : 'border-white/10 bg-[#0B101B] hover:border-white/25'
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${track.accentClass}`}
+                        >
+                          {isEn ? track.ageRangeEn : track.ageRangePl}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-emerald-300">
+                          {trackMissions.length} {isEn ? 'missions' : 'misje'}
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-extrabold text-white leading-snug">
+                        {isEn ? track.titleEn : track.titlePl}
+                      </h3>
+                      <p className="text-xs text-[#94A3B8] leading-relaxed">
+                        {isEn ? track.descEn : track.descPl}
+                      </p>
+                    </div>
+                    <div className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                      <span>
+                        {isSelected
+                          ? isEn
+                            ? '✓ Active Track Below'
+                            : '✓ Wybrany poziom (zobacz misje niżej)'
+                          : isEn
+                          ? 'Show 4 missions →'
+                          : 'Pokaż 4 misje →'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Mission Explorer: Left = 4 Missions in Selected Track | Right = Kid-Friendly Lesson & Code Preview */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left 5 cols: Mission selector */}
+              <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0B101B] p-4 space-y-2.5">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                    {isEn
+                      ? 'Missions in Selected Age Track:'
+                      : 'Misje w wybranym przedziale wiekowym:'}
+                  </span>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isEn ? 'Click to inspect lesson' : 'Kliknij, aby podejrzeć lekcję'}
+                  </span>
+                </div>
+
+                {activeJuniorTrackMissions.map((mission) => {
+                  const isSelected = mission.id === activeJuniorPreviewMission.id;
+                  return (
+                    <button
+                      key={mission.id}
+                      type="button"
+                      onClick={() => setSelectedJuniorMissionId(mission.id)}
+                      className={`w-full rounded-xl border p-3 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'border-indigo-500 bg-indigo-500/15 text-white'
+                          : 'border-white/[0.07] bg-[#070A12] text-[#CBD5E1] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`h-8 w-8 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                            isSelected
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-slate-800 text-slate-300'
+                          }`}
+                        >
+                          #{mission.order}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-extrabold truncate">
+                            {isEn ? mission.titleEn : mission.titlePl}
+                          </div>
+                          <div className="text-[11px] text-[#94A3B8] truncate">
+                            {isEn ? mission.ageBadgeEn : mission.ageBadgePl} · +{mission.xpReward}{' '}
+                            XP · {mission.durationMinutes} min
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 ${
+                          isSelected ? 'text-indigo-400' : 'text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right 7 cols: Selected Mission Kid-Friendly Pedagogy & Code Preview */}
+              <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-indigo-500/20 border border-indigo-500/40 px-2 py-0.5 text-[11px] font-extrabold text-indigo-300">
+                        {isEn
+                          ? `Mission #${activeJuniorPreviewMission.order}`
+                          : `Misja #${activeJuniorPreviewMission.order}`}
+                      </span>
+                      <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                        {isEn
+                          ? activeJuniorPreviewMission.ageBadgeEn
+                          : activeJuniorPreviewMission.ageBadgePl}
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 text-lg font-extrabold text-white">
+                      {isEn
+                        ? activeJuniorPreviewMission.titleEn
+                        : activeJuniorPreviewMission.titlePl}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('roblox_junior')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>
+                      {isEn ? 'Play This Mission Live →' : 'Zagraj w tę Misję na Żywo →'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Story Intro & Kid Analogy */}
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                  {isEn
+                    ? activeJuniorPreviewMission.storyIntroEn
+                    : activeJuniorPreviewMission.storyIntroPl}
+                </p>
+
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 space-y-1">
+                  <div className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+                    <span>
+                      {isEn
+                        ? '💡 How We Explain It to Kids (LEGO / Minecraft Analogy):'
+                        : '💡 Jak tłumaczymy to młodszym (Analogia z LEGO i Gier):'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                    {isEn
+                      ? activeJuniorPreviewMission.kidAnalogyEn
+                      : activeJuniorPreviewMission.kidAnalogyPl}
+                  </p>
+                </div>
+
+                {/* 3 Glossary Cards for Kids */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {activeJuniorPreviewMission.kidGlossary.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-white/[0.08] bg-[#070A12] p-3 space-y-1"
+                    >
+                      <div className="text-xs font-extrabold text-indigo-300 font-mono">
+                        {item.term}
+                      </div>
+                      <p className="text-[11px] text-[#94A3B8] leading-snug">
+                        {isEn ? item.meaningEn : item.meaningPl}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Luau Script + Parent Tip Footer */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#060911] p-3 space-y-1.5">
+                    <div className="text-[11px] font-bold text-cyan-300 font-mono">
+                      {isEn
+                        ? '📜 Roblox Studio Luau Script Preview:'
+                        : '📜 Podgląd skryptu Luau w tej misji:'}
+                    </div>
+                    <pre className="text-[11px] font-mono text-cyan-200 overflow-x-auto leading-relaxed">
+                      {activeJuniorPreviewMission.solutionLuauCode}
+                    </pre>
+                  </div>
+
+                  <div className="rounded-xl border border-indigo-500/25 bg-indigo-950/20 p-3 space-y-1.5 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-extrabold text-indigo-300">
+                        {isEn
+                          ? '👨‍👩‍👧 Information for Parents:'
+                          : '👨‍👩‍👧 Informacja dla Rodzica / Opiekuna:'}
+                      </div>
+                      <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
+                        {isEn
+                          ? activeJuniorPreviewMission.parentTipEn
+                          : activeJuniorPreviewMission.parentTipPl}
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-indigo-500/20 text-[11px] font-semibold text-emerald-300">
+                      {isEn
+                        ? '✓ Safe browser sandbox · Zero external chat · 100% Free'
+                        : '✓ Bezpieczna piaskownica w przeglądarce · Bez czatu z obcymi · 100% Za Darmo'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* =====================================================================
           2. ASYMMETRIC INTERACTIVE BENTO STUDIO ("Method & Tools")

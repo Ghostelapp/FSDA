@@ -79,11 +79,12 @@ export const RobloxJuniorView: React.FC = () => {
     return Array.from(new Set([...localCompletedIds, ...fromCloud]));
   }, [currentUser?.claimedRewards, localCompletedIds]);
 
-  // Collapsible Track Tree state
+  // Collapsible Track Tree state (4 age tracks, only Level 1 open initially for zero-scroll compactness)
   const [expandedTracks, setExpandedTracks] = useState<Record<JuniorTrackId, boolean>>({
     blocks_7_10: true,
-    roblox_10_14: true,
+    roblox_10_14: false,
     arcade_12_16: false,
+    tycoon_13_16: false,
   });
 
   const [selectedMissionId, setSelectedMissionId] = useState<string>(JUNIOR_ROBLOX_MISSIONS[0].id);
@@ -109,8 +110,10 @@ export const RobloxJuniorView: React.FC = () => {
   const [customYoutubeId, setCustomYoutubeId] = useState<string>('');
   const [showCustomVideoInput, setShowCustomVideoInput] = useState<boolean>(false);
 
-  // Quiz & Studio Steps tab
-  const [bottomPanelTab, setBottomPanelTab] = useState<'video' | 'studio_guide' | 'quiz'>('video');
+  // Kid Explanation, Video, Studio Steps & Quiz tab
+  const [bottomPanelTab, setBottomPanelTab] = useState<
+    'kid_explain' | 'video' | 'studio_guide' | 'quiz'
+  >('kid_explain');
   const [selectedQuizAnswer, setSelectedQuizAnswer] = useState<number | null>(null);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
 
@@ -725,6 +728,17 @@ workspace.GravityScale = ${merged.gravityScale}
               </p>
             </div>
 
+            {/* Kid-Friendly Everyday Analogy Banner */}
+            <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/30 p-3 flex items-start gap-2.5">
+              <Sparkles className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-slate-200 leading-relaxed">
+                <span className="font-extrabold text-indigo-300">
+                  {isEn ? '💡 Imagine it like this: ' : '💡 Wyobraź to sobie tak: '}
+                </span>
+                {isEn ? activeMission.kidAnalogyEn : activeMission.kidAnalogyPl}
+              </div>
+            </div>
+
             {/* Mission Goal Checklist Box */}
             <div
               className={`flex items-start gap-3 rounded-xl border p-3 ${
@@ -1289,16 +1303,36 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
           </div>
 
-          {/* BOTTOM EDUCATIONAL DECK: Video Tutorial Player | Roblox Studio Step-by-Step Guide | XP Quiz */}
+          {/* BOTTOM EDUCATIONAL DECK: Kid Explanation & Glossary | Video Tutorial Player | Roblox Studio Step-by-Step Guide | XP Quiz */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/95 overflow-hidden shadow-xl">
-            <div className="flex flex-wrap items-center border-b border-slate-800 bg-slate-950/70 px-3 pt-2.5 gap-2">
+            <div className="flex flex-wrap items-center border-b border-slate-800 bg-slate-950/70 px-3 pt-2.5 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setBottomPanelTab('kid_explain');
+                }}
+                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
+                  bottomPanelTab === 'kid_explain'
+                    ? 'border-emerald-500 bg-slate-900 text-white'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Sparkles className="h-4 w-4 text-emerald-400" />
+                <span>
+                  {isEn
+                    ? '1. Simple Explanation & Glossary (Ages 7–16)'
+                    : '1. Proste Wyjaśnienie i Słowniczek (7–16 lat)'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
                   soundManager.playClick();
                   setBottomPanelTab('video');
                 }}
-                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-4 py-2.5 text-xs font-extrabold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
                   bottomPanelTab === 'video'
                     ? 'border-rose-500 bg-slate-900 text-white'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -1307,8 +1341,8 @@ workspace.GravityScale = ${merged.gravityScale}
                 <Video className="h-4 w-4 text-rose-400" />
                 <span>
                   {isEn
-                    ? `1. Video Tutorial (${activeMission.durationMinutes} min)`
-                    : `1. Wideo-Tutorial Krok po Kroku (${activeMission.durationMinutes} min)`}
+                    ? `2. Video Tutorial (${activeMission.durationMinutes} min)`
+                    : `2. Wideo-Tutorial (${activeMission.durationMinutes} min)`}
                 </span>
               </button>
 
@@ -1318,7 +1352,7 @@ workspace.GravityScale = ${merged.gravityScale}
                   soundManager.playClick();
                   setBottomPanelTab('studio_guide');
                 }}
-                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-4 py-2.5 text-xs font-extrabold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
                   bottomPanelTab === 'studio_guide'
                     ? 'border-cyan-500 bg-slate-900 text-white'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -1327,8 +1361,8 @@ workspace.GravityScale = ${merged.gravityScale}
                 <Wrench className="h-4 w-4 text-cyan-400" />
                 <span>
                   {isEn
-                    ? '2. How to Do It in Real Roblox Studio'
-                    : '2. Jak to zrobić w Roblox Studio na PC'}
+                    ? '3. Real Roblox Studio Steps'
+                    : '3. Kroki w Roblox Studio na PC'}
                 </span>
               </button>
 
@@ -1338,7 +1372,7 @@ workspace.GravityScale = ${merged.gravityScale}
                   soundManager.playClick();
                   setBottomPanelTab('quiz');
                 }}
-                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-4 py-2.5 text-xs font-extrabold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
                   bottomPanelTab === 'quiz'
                     ? 'border-amber-500 bg-slate-900 text-white'
                     : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -1347,14 +1381,88 @@ workspace.GravityScale = ${merged.gravityScale}
                 <HelpCircle className="h-4 w-4 text-amber-400" />
                 <span>
                   {isEn
-                    ? `3. Mission Quiz (+${activeMission.xpReward} XP)`
-                    : `3. Quiz Misji (+${activeMission.xpReward} XP)`}
+                    ? `4. Mission Quiz (+${activeMission.xpReward} XP)`
+                    : `4. Quiz Misji (+${activeMission.xpReward} XP)`}
                 </span>
               </button>
             </div>
 
             <div className="p-4 sm:p-6">
-              {/* TAB 1: Interactive Animated Video-Tutorial Player */}
+              {/* TAB 1: Kid-Friendly Analogy, Glossary, Common Mistake & Parent Tip */}
+              {bottomPanelTab === 'kid_explain' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 space-y-1.5">
+                      <div className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+                        <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+                        <span>
+                          {isEn
+                            ? 'Analogy from Games & LEGO (Easy to Understand)'
+                            : 'Analogia ze Świata Gier i LEGO (Zrozumiała od razu)'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        {isEn ? activeMission.kidAnalogyEn : activeMission.kidAnalogyPl}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3.5 space-y-1.5">
+                      <div className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                        <Zap className="h-4 w-4 text-amber-400 shrink-0" />
+                        <span>
+                          {isEn
+                            ? 'Watch Out for This Common Trap!'
+                            : '⚠️ Uwaga na częstą pułapkę młodych twórców!'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        {isEn ? activeMission.commonMistakeKidEn : activeMission.commonMistakeKidPl}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Kid Glossary (3 Visual Cards) */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+                      {isEn
+                        ? '📖 Young Game Creator Glossary (Zero Boring Jargon):'
+                        : '📖 Słowniczek Młodego Twórcy Gier (Zero Nudnego Żargonu):'}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {activeMission.kidGlossary.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-slate-800 bg-slate-950/80 p-3 space-y-1"
+                        >
+                          <div className="text-xs font-extrabold text-indigo-300 font-mono">
+                            {item.term}
+                          </div>
+                          <p className="text-[11px] text-slate-300 leading-relaxed">
+                            {isEn ? item.meaningEn : item.meaningPl}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Parent / Mentor Tip */}
+                  <div className="rounded-xl border border-indigo-500/25 bg-indigo-950/20 p-3.5 flex items-start gap-3">
+                    <ShieldCheck className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <div className="text-xs font-extrabold text-indigo-300">
+                        {isEn
+                          ? '👨‍👩‍👧 Note for Parents & Mentors (What Computer Science Skill This Builds):'
+                          : '👨‍👩‍👧 Wskazówka dla Rodzica / Mentora (Jaką umiejętność IT buduje ta lekcja):'}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        {isEn ? activeMission.parentTipEn : activeMission.parentTipPl}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: Interactive Animated Video-Tutorial Player */}
               {bottomPanelTab === 'video' && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
