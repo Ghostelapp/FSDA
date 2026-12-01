@@ -34,43 +34,10 @@ export function buildLocalizedLessonDetail(spec: CompactLessonSpec): LocalizedLe
     .map((s) => `### ${s.heading}\n\n${s.body}`)
     .join('\n\n');
 
-  const objectivesWalkthrough = spec.objectives
-    .map(
-      (obj, idx) =>
-        `${idx + 1}. **Engineering Goal ${idx + 1}:** ${obj}. In production systems, verifying this requirement early prevents subtle runtime regressions and keeps the implementation maintainable across team code reviews.`
-    )
-    .join('\n');
-
-  const workflowWalkthrough = spec.steps
-    .map(
-      ([stepTitle, stepDesc], idx) =>
-        `- **Step ${idx + 1} — ${stepTitle}:** ${stepDesc} Make sure you inspect the intermediate state and confirm that both normal inputs and edge-case boundaries behave deterministically.`
-    )
-    .join('\n');
-
-  const theoryMarkdown = `${coreSections}
-
-### Production Engineering Context & Learning Objectives
-
-In real-world Full Stack software engineering, mastering **${spec.topic}** goes beyond memorizing syntax. Our practical focus in this lesson is: ${spec.focus}
-
-${objectivesWalkthrough}
-
-### Step-by-Step Implementation & Verification Workflow
-
-When applying **${spec.topic}** in a live project or during the interactive coding workshop below, follow a disciplined verification workflow:
-
-${workflowWalkthrough}
-
-### Common Pitfalls, Debugging & Production Readiness
-
-One of the most frequent mistakes developers encounter with **${spec.topic}** is: **${spec.mistake[0]}**. Why does this happen in practice? ${spec.mistake[1]} To prevent or fix this issue reliably: ${spec.mistake[2]}
-
-In the hands-on lab (**${spec.practical.title}**), you will apply these concepts directly: ${spec.practical.brief} Your target deliverable is: **${spec.practical.deliverable}**. Additionally, in the independent challenge (**${spec.independent[0]}**), you will ${spec.independent[1].toLowerCase()} so that ${spec.independent[2].toLowerCase()}`;
 
   return {
     objectives: spec.objectives,
-    theoryMarkdown,
+    theoryMarkdown: coreSections,
     codeExamples: [
       {
         title: spec.codeExampleTitle,

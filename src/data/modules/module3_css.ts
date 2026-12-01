@@ -887,9 +887,7 @@ W strategii Mobile-First wszystkie bazowe reguły poza blokami \`@media\` dotycz
           'Dodaj blok: @media (min-width: 768px) { .stack-container { flex-direction: row; } }',
         ],
         rules: [
-          { id: 'r1', description: 'Domyślny styl column zdefiniowany', ruleType: 'css_contains', target: 'flex-direction: column' },
-          { id: 'r2', description: 'Zapytanie @media (min-width: 768px) obecne', ruleType: 'css_contains', target: 'min-width: 768px' },
-          { id: 'r3', description: 'Zmiana na row wewnątrz media query', ruleType: 'css_contains', target: 'flex-direction: row' },
+          { id: 'r1', description: 'Kontener jest kolumną domyślnie, a powyżej 768px przechodzi w wiersz', ruleType: 'css_layout_scope', target: 'stack-container' },
         ],
       },
       independentTask: {

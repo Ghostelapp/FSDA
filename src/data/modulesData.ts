@@ -1,3 +1,4 @@
+import { getLessonPractice } from './modules/lessonPractice';
 import { Module, Lesson } from '../types';
 import { MODULE_1 } from './modules/module1_fundamenty';
 import { MODULE_2 } from './modules/module2_html';
@@ -181,6 +182,7 @@ export function normalizeAndOrderModules(rawModules: Module[]): Module[] {
         order: idx + 1,
         prerequisites: cleanPrerequisites,
         quiz: mergedQuiz,
+        interactiveExercise: getLessonPractice(lesson.id, lesson.interactiveExercise, 'pl') ?? lesson.interactiveExercise,
       };
     });
 

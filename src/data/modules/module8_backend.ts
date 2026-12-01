@@ -15,6 +15,7 @@ export const MODULE_8: Module = {
     'Tworzenie serwera HTTP i routing w Express.js',
     'Koncepcja Middleware: uwierzytelnianie, logowanie zapytań (Morgan/Winston), parsowanie JSON',
     'Standard projektowania REST API: zasoby, metody HTTP (GET, POST, PUT, PATCH, DELETE) i kody odpowiedzi',
+    'Kontrakt OpenAPI 3.1, test zgodności odpowiedzi i podstawy rozproszonego śledzenia HTTP',
     'Rygorystyczna walidacja danych wejściowych z użyciem biblioteki Zod',
     'Globalna obsługa błędów: centralny middleware błędów i bezpieczne komunikaty',
   ],
@@ -633,7 +634,9 @@ app.get('/api/lessons', async (req, res) => {
 \`\`\`
 
 **3. Mechanizm CORS (*Cross-Origin Resource Sharing*):**
-Jeśli frontend działa pod innym adresem lub portem niż backend (np. \`https://app.domena.pl\` pyta \`https://api.domena.pl\`), przeglądarka domyślnie blokuje takie zapytanie zgodnie z polityką *Same-Origin Policy*. Serwer musi jawnie zezwolić zaufanej domenie w nagłówku \`Access-Control-Allow-Origin\`. Przy bardziej złożonych żądaniach (\`POST\`, \`DELETE\`, nagłówek \`Authorization\`) przeglądarka wysyła najpierw kontrolne zapytanie **\`OPTIONS\` (Preflight Request)**, na które Express z pakietem \`cors\` odpowiada statusem 204 zanim przepuści właściwy ruch.`,
+Jeśli frontend działa pod innym adresem lub portem niż backend (np. \`https://app.domena.pl\` pyta \`https://api.domena.pl\`), przeglądarka domyślnie blokuje takie zapytanie zgodnie z polityką *Same-Origin Policy*. Serwer musi jawnie zezwolić zaufanej domenie w nagłówku \`Access-Control-Allow-Origin\`. Przy bardziej złożonych żądaniach (\`POST\`, \`DELETE\`, nagłówek \`Authorization\`) przeglądarka wysyła najpierw kontrolne zapytanie **\`OPTIONS\` (Preflight Request)**, na które Express z pakietem \`cors\` odpowiada statusem 204 zanim przepuści właściwy ruch.
+
+**Praktyka:** Kontrakt OpenAPI 3.1 opisuje parametry zapytania i oddzielne schematy dla odpowiedzi 200 oraz 400. W dołączonym laboratorium Supertest wykonuje rzeczywiste żądanie, a Ajv sprawdza JSON względem udokumentowanego schematu. Zmień pole odpowiedzi i potwierdź, że test wykryje rozbieżność.`,
       codeExamples: [
         {
           title: 'Bezpieczna konfiguracja pakietu cors na produkcji',
@@ -784,7 +787,9 @@ app.get('/api/health', async (_req, res) => {
 Gdy wdrażasz nową wersję aplikacji, system operacyjny wysyła do starego procesu sygnał **\`SIGTERM\`**. Zamiast brutalnie zrywać trwające połączenia klientów w połowie zapisu do bazy:
 1. Przestajemy przyjmować nowe połączenia (\`server.close()\`).
 2. Czekamy na dokończenie trwających zapytań HTTP.
-3. Zamykamy pulę połączeń z bazą danych (\`await prisma.$disconnect()\`).`,
+3. Zamykamy pulę połączeń z bazą danych (\`await prisma.$disconnect()\`).
+
+**Praktyka:** Identyfikator żądania łączy logi jednego serwera. W rozproszonym śladzie każdy etap dostaje własny span, identyfikator nadrzędny i czas trwania. Brama przekazuje nagłówek traceparent przy wywołaniu API. Span zapytania do bazy jest potomkiem spanu API. W laboratorium sprawdź relacje i wspólne traceId w teście.`,
       codeExamples: [
         {
           title: 'Wzorcowa implementacja Graceful Shutdown w Node.js',

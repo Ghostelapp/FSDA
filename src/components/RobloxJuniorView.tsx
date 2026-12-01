@@ -675,8 +675,8 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
               {isEn
-                ? 'Everything runs directly in your browser without installing external plugins. You can also copy your Luau scripts straight into the free Roblox Studio app on PC or Mac!'
-                : 'Wszystkie eksperymenty działają bezpiecznie bezpośrednio w przeglądarce. Gotowe skrypty Luau możesz też jednym kliknięciem skopiować i wkleić do darmowego programu Roblox Studio na komputerze!'}
+                ? 'The browser turns selected Luau patterns into simulator settings. To run and verify the full script, copy it into Roblox Studio, press Play and check the result in Output.'
+                : 'Przeglądarka zamienia wybrane wzorce Luau na ustawienia symulatora. Aby uruchomić cały skrypt, wklej go do Roblox Studio, wybierz Play i sprawdź wynik w panelu Output.'}
             </p>
           </div>
         </div>
@@ -1267,7 +1267,7 @@ workspace.GravityScale = ${merged.gravityScale}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
                       <span>ServerScriptService / ObbyScript.lua</span>
-                      <span className="text-emerald-400">Luau Live Parser</span>
+                      <span className="text-emerald-400">{isEn ? "Luau pattern simulator" : "Symulator wzorców Luau"}</span>
                     </div>
                     <textarea
                       value={luauCode}

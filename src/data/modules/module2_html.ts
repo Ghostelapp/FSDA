@@ -1093,7 +1093,7 @@ W przeciwieństwie do plików JPEG czy PNG złożonych z pikseli, **SVG (Scalabl
       ],
       practicalTask: {
         title: 'Sprawdź nawigację klawiszem Tab',
-        brief: 'Kliknij w okienko podglądu i naciśnij klawisz Tab na klawiaturze — zobaczysz jak kursor podświetla Twój przycisk!',
+        brief: 'Przejdź cały widok klawiszami Tab i Shift+Tab. Sprawdź kolejność, widoczny fokus, dostępną nazwę i kontrast przycisku w narzędziach przeglądarki.',
         steps: ['Dodaj przycisk w edytorze', 'Kliknij w podgląd i naciśnij Tab'],
         deliverable: 'Ukończenie całego modułu Podstaw HTML!',
       },

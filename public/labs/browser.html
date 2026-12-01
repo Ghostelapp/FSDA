@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FSDA browser test fixture</title>
+  <style>
+    body { font: 1rem/1.5 system-ui; margin: 2rem; }
+    :focus-visible { outline: 3px solid #123ba7; outline-offset: 3px }
+    .stack { display: flex; flex-direction: column; gap: .75rem; }
+    @media (min-width: 768px) { .stack { flex-direction: row } }
+  </style>
+  <main>
+    <h1>Courses</h1>
+    <form class="stack">
+      <label>Course <select name="course"><option value="">Choose one</option><option>SQL</option></select></label>
+      <button>Enroll</button>
+    </form>
+    <p role="status"></p>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const course = form.elements.course.value;
+      document.querySelector('[role=status]').textContent = course ? 'Enrolled: ' + course : 'Choose a course';
+    });
+  </script>
+</html>

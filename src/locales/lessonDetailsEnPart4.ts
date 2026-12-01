@@ -399,9 +399,9 @@ export const LESSON_DETAILS_EN_PART4: Record<string, LocalizedLessonDetail> = {
       steps: [
         'Create POST /api/checkout accepting only productId and resolving price from PostgreSQL.',
         'Verify Stripe-Signature on the raw request body in POST /api/webhooks/stripe.',
-        'Deduplicate event.id inside a database transaction before unlocking access and sending a receipt email.',
+        'Record event.id and update the order in one transaction. Retry the same event id through the Stripe Dashboard or stripe events resend. Confirm that a failed update rolls back the event record.',
       ],
-      deliverable: 'Production-grade payment fulfillment architecture immune to price tampering and replay duplicates.',
+      deliverable: 'A test report showing one order transition after repeated delivery of the same event id and rollback after a failed update.',
     },
     quiz: [
       {
