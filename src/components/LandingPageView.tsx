@@ -46,6 +46,7 @@ import {
   JUNIOR_ROBLOX_MISSIONS,
   type JuniorTrackId,
 } from '../data/robloxJuniorData';
+import { KidsRobloxModuleCard } from './KidsRobloxModuleCard';
 
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
@@ -727,19 +728,19 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                       <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
                         <span>
                           {isEn
-                            ? 'Ages 7–16 · Junior & Roblox Zone'
-                            : 'Wiek 7–16 lat · Strefa Junior & Roblox'}
+                            ? `Separate Module 16 · Ages 7–16 · Roblox Connected`
+                            : `Osobny Moduł 16 · Wiek 7–16 lat · Podpięty Roblox`}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-white leading-snug">
                         {isEn
-                          ? 'Coding for Kids: Game Dev & Roblox Studio (30 Missions)'
-                          : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (30 Misji)'}
+                          ? `Coding for Kids: Game Dev & Roblox Studio (${JUNIOR_ROBLOX_MISSIONS.length} Lessons)`
+                          : `Kurs dla Dzieci: Programowanie Gier i Roblox Studio (${JUNIOR_ROBLOX_MISSIONS.length} Lekcji)`}
                       </h3>
                       <p className="text-xs text-[#CBD5E1] leading-relaxed">
                         {isEn
-                          ? 'Visual logic blocks, playable 2D Obby simulator, 3D .rbxlx export to Roblox Studio, Luau scripts, LEGO analogies & video tutorials.'
-                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, eksport świata 3D (.rbxlx) do Roblox Studio, skrypty Luau i analogie z LEGO.'}
+                          ? 'Visual logic blocks, playable 2D Obby simulator, 1-click 3D .rbxlx export to Roblox Studio, player account link, Luau scripts & LEGO analogies.'
+                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, podpięcie konta gracza Roblox, eksport świata 3D (.rbxlx) do Roblox Studio, skrypty Luau i analogie z LEGO.'}
                       </p>
                     </div>
                   </div>
@@ -1189,8 +1190,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
                   <span>
                     {isEn
-                      ? 'JUNIOR & ROBLOX ACADEMY · AGES 7–16 · 6 AGE LEVELS · 30 INTERACTIVE MISSIONS'
-                      : 'AKADEMIA JUNIOR & ROBLOX · WIEK 7–16 LAT · 6 POZIOMÓW WIEKOWYCH · 30 INTERAKTYWNYCH MISJI'}
+                      ? `SEPARATE MODULE 16 · AGES 7–16 · 6 AGE LEVELS · ${JUNIOR_ROBLOX_MISSIONS.length} INTERACTIVE LESSONS · ROBLOX STUDIO CONNECTED`
+                      : `OSOBNY MODUŁ 16 · WIEK 7–16 LAT · 6 POZIOMÓW WIEKOWYCH · ${JUNIOR_ROBLOX_MISSIONS.length} INTERAKTYWNYCH LEKCJI · PODPIĘTY ROBLOX`}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
@@ -1200,8 +1201,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </h2>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? 'Designed specifically for young learners aged 7–16. Every lesson uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, 3D .rbxlx export directly to Roblox Studio, animated video tutorials, and step-by-step instructions.'
-                    : 'Stworzone specjalnie z myślą o młodszych uczniach (7–16 lat). Każda z 30 misji tłumaczy programowanie na przykładzie klocków LEGO, Minecrafta i trampolin, zawiera prosty słowniczek bez trudnego żargonu, grywalny symulator 2D Obby, eksport gotowego świata 3D (.rbxlx) do Roblox Studio oraz animowane wideo-tutoriale.'}
+                    ? `Designed specifically for young learners aged 7–16 as a dedicated Module 16. Every one of the ${JUNIOR_ROBLOX_MISSIONS.length} lessons uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, live Roblox account connection, and 1-click 3D .rbxlx export directly to Roblox Studio.`
+                    : `Stworzony specjalnie z myślą o młodszych uczniach (7–16 lat) jako dedykowany Osobny Moduł 16. Każda z ${JUNIOR_ROBLOX_MISSIONS.length} lekcji tłumaczy programowanie na przykładzie klocków LEGO i Minecrafta, zawiera prosty słowniczek bez żargonu, grywalny symulator 2D Obby, podpięcie konta gracza Roblox oraz eksport gotowego świata 3D (.rbxlx) bezpośrednio do Roblox Studio.`}
                 </p>
               </div>
 
@@ -1363,7 +1364,17 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
 
                   <button
                     type="button"
-                    onClick={() => setActiveTab('roblox_junior')}
+                    onClick={() => {
+                      try {
+                        localStorage.setItem(
+                          'fsda_active_junior_mission_id',
+                          activeJuniorPreviewMission.id
+                        );
+                      } catch {
+                        // ignore storage errors
+                      }
+                      setActiveTab('roblox_junior');
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
                   >
                     <Play className="h-3.5 w-3.5" />
@@ -2010,6 +2021,16 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Separate Module 16 Card inside the Curriculum Syllabus Section */}
+          <div className="pt-4">
+            <KidsRobloxModuleCard
+              isExpanded={expandedModuleId === 16}
+              onToggleExpand={() =>
+                setExpandedModuleId((prev) => (prev === 16 ? 1 : 16))
+              }
+            />
           </div>
 
           {/* Public Open Knowledge Base Featured Articles (Un-gated SEO & Reader Access) */}

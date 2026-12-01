@@ -7,6 +7,8 @@ import { LearningProgressChart } from './LearningProgressChart';
 import { DailyGoalReminderCard } from './DailyGoalReminderCard';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { RichInlineText } from './RichInlineText';
+import { KidsRobloxModuleCard } from './KidsRobloxModuleCard';
+import { JUNIOR_ROBLOX_MISSIONS } from '../data/robloxJuniorData';
 import {
   Sparkles,
   Flame,
@@ -29,7 +31,7 @@ import {
 } from 'lucide-react';
 
 type DashboardWorkspaceTab = 'tree' | 'activity' | 'badges' | 'announcements';
-type TreePhaseFilter = 'all' | 'phase1' | 'phase2' | 'phase3' | 'phase4';
+type TreePhaseFilter = 'all' | 'phase1' | 'phase2' | 'phase3' | 'phase4' | 'kids_roblox';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -80,6 +82,8 @@ export const DashboardView: React.FC = () => {
         return allModules.filter((m) => m.id >= 9 && m.id <= 12);
       case 'phase4':
         return allModules.filter((m) => m.id >= 13);
+      case 'kids_roblox':
+        return [];
       case 'all':
       default:
         return allModules;
@@ -365,12 +369,14 @@ export const DashboardView: React.FC = () => {
             </div>
           </div>
 
-          {/* 4-Stage Phase Filter Pills (Reduces visible list to 3-4 modules at a time!) */}
+          {/* Stage Phase Filter Pills (Includes Separate Module 16: Kids & Roblox Studio!) */}
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               {
                 id: 'all' as TreePhaseFilter,
-                label: isEn ? `All Technologies (${allModules.length})` : `Wszystkie (${allModules.length})`,
+                label: isEn
+                  ? `All Modules (${allModules.length} + Kids Roblox)`
+                  : `Wszystkie Moduły (${allModules.length} + Moduł Dzieci & Roblox)`,
               },
               {
                 id: 'phase1' as TreePhaseFilter,
@@ -388,20 +394,38 @@ export const DashboardView: React.FC = () => {
                 id: 'phase4' as TreePhaseFilter,
                 label: isEn ? 'Stage 4: Next.js, Docker, Testing & Career (13–15)' : 'Etap 4: Next.js, Docker, Testy i Kariera (13–15)',
               },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setPhaseFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  phaseFilter === tab.id
-                    ? 'bg-indigo-600 border-indigo-400 text-white shadow-sm'
-                    : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+              {
+                id: 'kids_roblox' as TreePhaseFilter,
+                label: isEn
+                  ? `🎮 Module 16: Kids & Roblox (${JUNIOR_ROBLOX_MISSIONS.length} Lessons)`
+                  : `🎮 Moduł 16: Kurs dla Dzieci & Roblox (${JUNIOR_ROBLOX_MISSIONS.length} Lekcji)`,
+              },
+            ].map((tab) => {
+              const isKidsTab = tab.id === 'kids_roblox';
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setPhaseFilter(tab.id);
+                    if (isKidsTab) {
+                      setSelectedDashboardModuleId(16);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    phaseFilter === tab.id
+                      ? isKidsTab
+                        ? 'bg-emerald-600 border-emerald-400 text-white shadow-sm'
+                        : 'bg-indigo-600 border-indigo-400 text-white shadow-sm'
+                      : isKidsTab
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                      : 'bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Compact 2-Column Collapsible Module Grid (when collapsed, fits 15 modules in just 7 rows!) */}
@@ -583,6 +607,17 @@ export const DashboardView: React.FC = () => {
                 </div>
               );
             })}
+
+            {/* SEPARATE MODULE 16: Kids Game Coding & Roblox Studio (Ages 7–16, 36 Lessons) */}
+            {(phaseFilter === 'all' || phaseFilter === 'kids_roblox') && (
+              <KidsRobloxModuleCard
+                compactDashboardMode
+                isExpanded={selectedDashboardModuleId === 16 || phaseFilter === 'kids_roblox'}
+                onToggleExpand={() =>
+                  setSelectedDashboardModuleId((prev) => (prev === 16 ? null : 16))
+                }
+              />
+            )}
           </div>
         </div>
       )}

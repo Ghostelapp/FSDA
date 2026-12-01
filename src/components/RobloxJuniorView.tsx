@@ -97,22 +97,36 @@ export const RobloxJuniorView: React.FC = () => {
     return Array.from(new Set([...localCompletedIds, ...fromCloud]));
   }, [currentUser?.claimedRewards, localCompletedIds]);
 
-  // Collapsible Track Tree state (6 age tracks, only Level 1 open initially for zero-scroll compactness)
-  const [expandedTracks, setExpandedTracks] = useState<Record<JuniorTrackId, boolean>>({
-    blocks_7_10: true,
-    roblox_10_14: false,
-    arcade_12_16: false,
-    tycoon_13_16: false,
-    multiplayer_13_16: false,
-    ai_boss_14_16: false,
+  // Collapsible Track Tree state (6 age tracks, auto-opens the track of any deep-linked mission)
+  const [selectedMissionId, setSelectedMissionId] = useState<string>(() => {
+    try {
+      const targetId = localStorage.getItem('fsda_active_junior_mission_id');
+      if (targetId && JUNIOR_ROBLOX_MISSIONS.some((m) => m.id === targetId)) {
+        return targetId;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return JUNIOR_ROBLOX_MISSIONS[0].id;
   });
-
-  const [selectedMissionId, setSelectedMissionId] = useState<string>(JUNIOR_ROBLOX_MISSIONS[0].id);
 
   const activeMission: JuniorMission = useMemo(
     () => JUNIOR_ROBLOX_MISSIONS.find((m) => m.id === selectedMissionId) || JUNIOR_ROBLOX_MISSIONS[0],
     [selectedMissionId]
   );
+
+  const [expandedTracks, setExpandedTracks] = useState<Record<JuniorTrackId, boolean>>(() => {
+    const activeTrack =
+      JUNIOR_ROBLOX_MISSIONS.find((m) => m.id === selectedMissionId)?.trackId || 'blocks_7_10';
+    return {
+      blocks_7_10: activeTrack === 'blocks_7_10',
+      roblox_10_14: activeTrack === 'roblox_10_14',
+      arcade_12_16: activeTrack === 'arcade_12_16',
+      tycoon_13_16: activeTrack === 'tycoon_13_16',
+      multiplayer_13_16: activeTrack === 'multiplayer_13_16',
+      ai_boss_14_16: activeTrack === 'ai_boss_14_16',
+    };
+  });
 
   // Editor mode: 'blocks' (Visual command blocks for 7-10yo) or 'luau' (Roblox Studio Luau Script Editor)
   const [editorMode, setEditorMode] = useState<'blocks' | 'luau'>('blocks');
@@ -778,6 +792,93 @@ workspace.GravityScale = ${merged.gravityScale}
                 />
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Direct Roblox & Roblox Studio Live Connection Bar inside Hero */}
+        <div className="relative z-10 mt-5 pt-4 border-t border-indigo-500/25 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-2.5 py-1 text-[11px] font-extrabold text-cyan-300">
+              <Link2 className="h-3.5 w-3.5 text-cyan-400" />
+              <span>
+                {isEn
+                  ? 'ROBLOX & ROBLOX STUDIO CONNECTED'
+                  : 'PODPIĘTY ROBLOX & ROBLOX STUDIO (3D .RBXLX)'}
+              </span>
+            </span>
+
+            {robloxProfile.username ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <span>
+                  @{robloxProfile.username} (ID: {robloxProfile.userId}) · Kod: {robloxProfile.syncCode}
+                </span>
+              </span>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={robloxUsernameInput}
+                  onChange={(e) => setRobloxUsernameInput(e.target.value)}
+                  placeholder={isEn ? 'Roblox Nickname or ID...' : 'Wpisz nick lub ID gracza Roblox...'}
+                  className="rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none w-44 sm:w-52"
+                />
+                <button
+                  type="button"
+                  onClick={handleConnectRobloxAccount}
+                  disabled={isLookingUpRoblox}
+                  className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-2.5 py-1 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>{isLookingUpRoblox ? '...' : isEn ? 'Connect Roblox' : 'Podepnij Konto Roblox'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleDownloadRobloxStudioPlace('rbxlx')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-sm transition-all cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>
+                {isEn
+                  ? `Download 3D Place (.rbxlx) — Mission #${activeMission.order}`
+                  : `Pobierz Świat 3D (.rbxlx) — Misja #${activeMission.order}`}
+              </span>
+            </button>
+
+            <a
+              href="roblox-studio:1"
+              onClick={() => soundManager.playClick()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/20 hover:bg-indigo-500/30 px-3 py-1.5 text-xs font-bold text-indigo-200 transition-colors"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-indigo-300" />
+              <span>{isEn ? 'Launch Roblox Studio' : 'Uruchom Roblox Studio'}</span>
+            </a>
+
+            <a
+              href={`roblox://placeId=${encodeURIComponent(robloxPlaceIdInput.trim() || '1818')}`}
+              onClick={() => soundManager.playClick()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition-colors"
+            >
+              <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
+              <span>{isEn ? 'Play in Roblox App' : 'Graj w Aplikacji Roblox'}</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.playClick();
+                setBottomPanelTab('studio_guide');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-3 py-1.5 text-xs font-bold text-cyan-200 transition-colors cursor-pointer"
+            >
+              <Terminal className="h-3.5 w-3.5 text-cyan-300" />
+              <span>{isEn ? 'Studio Sync & Output Verifier' : 'Synchronizacja & Weryfikator Output'}</span>
+            </button>
           </div>
         </div>
       </div>

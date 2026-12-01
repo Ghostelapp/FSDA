@@ -4327,9 +4327,743 @@ workspace.GameRules.CoinsGoal = 5`,
       ],
       correctIndex: 0,
       explanationPl:
-        'Gratulacje, Mistrzu Tworzenia Gier (30/30)! Twój plik `.rbxlx` to kompletna, grywalna mapa 3D gotowa do otwarcia i dalszej rozbudowy w Roblox Studio!',
+        'Gratulacje, Mistrzu Tworzenia Gier! Twój plik `.rbxlx` to kompletna, grywalna mapa 3D gotowa do otwarcia i dalszej rozbudowy w Roblox Studio!',
       explanationEn:
-        'Congratulations, Master Game Creator (30/30)! Your `.rbxlx` file is a complete, playable 3D map ready to open and expand in Roblox Studio!',
+        'Congratulations, Master Game Creator! Your `.rbxlx` file is a complete, playable 3D map ready to open and expand in Roblox Studio!',
+    },
+  },
+  // =========================================================================
+  // ADDITIONAL BONUS MISSIONS (31–36): 6th Capstone Lesson for Every Track!
+  // =========================================================================
+  {
+    id: 'jr-blocks-6',
+    trackId: 'blocks_7_10',
+    order: 31,
+    ageBadgePl: '7–10 lat · Klocki #6',
+    ageBadgeEn: 'Ages 7–10 · Blocks #6',
+    titlePl: 'Magiczna Fontanna Monet i Tęczowy Skok',
+    titleEn: 'Magic Coin Fountain & Rainbow Jump',
+    subtitlePl: 'Łączymy wysoki skok, złoty kolor i 5 monet w jednej wesołej planszy',
+    subtitleEn: 'Combining high jump, golden color, and 5 coins in one joyful level',
+    xpReward: 170,
+    durationMinutes: 14,
+    storyIntroPl:
+      'Na zakończenie Poziomu 1 zbudujemy Magiczną Fontannę Monet! Ustawimy Złoty Pomarańcz (`Bright yellow`), włączymy Tęczowy Skok (`JumpPower = 95`) i rozsypiemy wszystkie 5 monet (`CoinsGoal = 5`) na mapie!',
+    storyIntroEn:
+      'To finish Level 1, let us build a Magic Coin Fountain! Set Golden Orange (`Bright yellow`), enable Rainbow Jump (`JumpPower = 95`), and scatter all 5 coins (`CoinsGoal = 5`) across the map!',
+    kidAnalogyPl:
+      'To jak budowanie parku rozrywki z klocków LEGO: najpierw kładziesz złotą podłogę, potem montujesz sprężynę do skakania, a na końcu rozstawiasz 5 czekoladowych monet do zebrania!',
+    kidAnalogyEn:
+      'It is like building an amusement park out of LEGO bricks: first you lay down a golden floor, then install a jumping spring, and finally place 5 chocolate coins to collect!',
+    kidGlossary: [
+      {
+        term: 'CoinsGoal = 5',
+        meaningPl: 'Liczba złotych monet, które trzeba zebrać przed otwarciem Pucharu.',
+        meaningEn: 'The number of gold coins you must collect before the Trophy unlocks.',
+      },
+      {
+        term: 'JumpPower = 95',
+        meaningPl: 'Sprężysty skok pozwalający dosięgnąć monet zawieszonych wysoko w powietrzu.',
+        meaningEn: 'A bouncy jump allowing you to reach coins floating high in the air.',
+      },
+      {
+        term: 'Bright yellow',
+        meaningPl: 'Złocisty kolor klocków w Roblox Studio.',
+        meaningEn: 'A bright golden block color in Roblox Studio.',
+      },
+    ],
+    commonMistakeKidPl:
+      'Jeśli zostawisz `CoinsGoal = 2`, fontanna wypuści tylko dwie monety zamiast pięciu!',
+    commonMistakeKidEn:
+      'If you leave `CoinsGoal = 2`, the fountain will only spawn two coins instead of five!',
+    parentTipPl:
+      'Poproś dziecko, aby policzyło monety na ekranie symulatora po zmianie liczby `CoinsGoal` z 2 na 5 — to świetne połączenie matematyki z programowaniem.',
+    parentTipEn:
+      'Ask your child to count the coins on the simulator screen after changing `CoinsGoal` from 2 to 5 — a great bridge between math and coding.',
+    goalDescriptionPl:
+      'Ustaw kolor na Złoty Pomarańcz (`Bright yellow`), `JumpPower` na minimum 90 oraz `CoinsGoal` na 5 monet.',
+    goalDescriptionEn:
+      'Set color to Golden Orange (`Bright yellow`), `JumpPower` to at least 90, and `CoinsGoal` to 5 coins.',
+    starterLuauCode: `-- Misja 31: Magiczna Fontanna Monet
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Cyan")
+humanoid.JumpPower = 60
+workspace.GameRules.CoinsGoal = 2`,
+    solutionLuauCode: `-- Misja 31: Magiczna Fontanna Monet (Rozwiązanie)
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright yellow")
+humanoid.JumpPower = 95
+workspace.GameRules.CoinsGoal = 5`,
+    defaultSimConfig: {
+      platformColor: 'cyan',
+      jumpPower: 60,
+      walkSpeed: 20,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 2,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'amber' &&
+        config.jumpPower >= 90 &&
+        config.coinsGoal >= 5,
+      hintPl:
+        'Wybierz Złoty Pomarańcz (Bright yellow), ustaw Siłę Skoku (JumpPower) na min. 90 i Cel Monet (CoinsGoal) na 5!',
+      hintEn:
+        'Pick Golden Orange (Bright yellow), set JumpPower to at least 90, and CoinsGoal to 5!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 20,
+        titlePl: 'Ustawianie 5 złotych monet i sprężystego skoku',
+        titleEn: 'Setting 5 gold coins and bouncy jump',
+        narrationPl:
+          'Kliknij klocek Złoty Pomarańcz, przesuń suwak Siły Skoku na 95 i wybierz przycisk 5 Monet. Na planszy od razu pojawi się pełna fontanna 5 monet!',
+        narrationEn:
+          'Click the Golden Orange block, slide JumpPower to 95, and select 5 Coins. A full fountain of 5 coins appears on the stage immediately!',
+        robloxStudioPath: 'Workspace -> Coins -> Coin1..Coin5',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Bright yellow")\nhumanoid.JumpPower = 95\nworkspace.GameRules.CoinsGoal = 5',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'Pobierz plik `.rbxlx` tej misji i otwórz go w Roblox Studio — w folderze `Workspace.Coins` zobaczysz wszystkie 5 złotych monet!',
+      'Kliknij Play (F5) i przeskocz po złotych platformach, zbierając wszystkie 5 monet.',
+    ],
+    robloxStudioStepsEn: [
+      'Download the `.rbxlx` file for this mission and open it in Roblox Studio — inside `Workspace.Coins` you will see all 5 gold coins!',
+      'Press Play (F5) and jump across the golden platforms to collect all 5 coins.',
+    ],
+    quiz: {
+      questionPl: 'Która komenda decyduje o tym, ile złotych monet pojawi się na mapie do zebrania?',
+      questionEn: 'Which command decides how many gold coins appear on the map to collect?',
+      optionsPl: [
+        'workspace.GameRules.CoinsGoal = 5',
+        'humanoid.WalkSpeed = 5',
+        'workspace.GravityScale = 5',
+        'BrickColor.new("Cyan")',
+      ],
+      optionsEn: [
+        'workspace.GameRules.CoinsGoal = 5',
+        'humanoid.WalkSpeed = 5',
+        'workspace.GravityScale = 5',
+        'BrickColor.new("Cyan")',
+      ],
+      correctIndex: 0,
+      explanationPl:
+        'Super! `CoinsGoal = 5` informuje grę, że na mapie ma się pojawić 5 monet wymaganych do odblokowania Pucharu.',
+      explanationEn:
+        'Awesome! `CoinsGoal = 5` tells the game to spawn 5 coins required to unlock the Trophy.',
+    },
+  },
+  {
+    id: 'jr-roblox-6',
+    trackId: 'roblox_10_14',
+    order: 32,
+    ageBadgePl: '10–14 lat · Roblox #6',
+    ageBadgeEn: 'Ages 10–14 · Roblox #6',
+    titlePl: 'Dźwignia ClickDetector i Tajne Przejście nad Lawą',
+    titleEn: 'ClickDetector Lever & Secret Passage Over Lava',
+    subtitlePl: 'Aktywacja migającego mostu i pułapki lawy po kliknięciu tajnej dźwigni',
+    subtitleEn: 'Activating a blinking bridge and lava trap when clicking a secret lever',
+    xpReward: 210,
+    durationMinutes: 16,
+    storyIntroPl:
+      'W grach przygodowych Roblox gracze uwielbiają tajne przejścia! Dodamy do klocka obiekt `ClickDetector`, który po kliknięciu myszką zmienia kolor mostu na Kosmiczny Indygo (`Bright blue`), włącza migający most (`CanCollide = false`) i aktywuje lawę pod spodem!',
+    storyIntroEn:
+      'In Roblox adventure games, players love secret passages! We will add a `ClickDetector` to a block that turns the bridge Cosmic Indigo (`Bright blue`), activates the blinking bridge (`CanCollide = false`), and turns on the lava below!',
+    kidAnalogyPl:
+      'Wyobraź sobie sekretny przycisk w zamku rycerzy: kiedy klikniesz go kursorem myszki (`MouseClick`), ukryty most nad fosą z lawą zaczyna się pojawiać i znikać!',
+    kidAnalogyEn:
+      'Imagine a secret button in a knight castle: when you click it with your mouse cursor (`MouseClick`), a hidden bridge over the lava moat starts appearing and disappearing!',
+    kidGlossary: [
+      {
+        term: 'ClickDetector',
+        meaningPl: 'Dodatek do klocka w Roblox Studio, który pozwala klikać go myszką lub palcem na ekranie.',
+        meaningEn: 'A component added to a block in Roblox Studio that lets players click or tap it.',
+      },
+      {
+        term: 'MouseClick',
+        meaningPl: 'Zdarzenie uruchamiane dokładnie w chwili, gdy gracz kliknie klocek z ClickDetectorem.',
+        meaningEn: 'An event triggered the exact moment a player clicks a block with a ClickDetector.',
+      },
+      {
+        term: 'CanCollide = false',
+        meaningPl: 'Przełącznik sprawiający, że tajny most miga i przepuszcza gracza w fazie ducha.',
+        meaningEn: 'A switch that makes the secret bridge blink and let players pass through during its ghost phase.',
+      },
+    ],
+    commonMistakeKidPl:
+      'Pamiętaj, aby włączyć zarówno lawę (`LavaBlock.CanTouch = true`), jak i migający most (`VanishingBridge.CanCollide = false`)!',
+    commonMistakeKidEn:
+      'Remember to enable both the lava (`LavaBlock.CanTouch = true`) and the blinking bridge (`VanishingBridge.CanCollide = false`)!',
+    parentTipPl:
+      'Obiekt `ClickDetector` w Roblox Studio to najprostszy sposób na stworzenie interaktywnych drzwi, przełączników światła i skrzyń ze skarbami.',
+    parentTipEn:
+      'A `ClickDetector` object in Roblox Studio is the easiest way to build interactive doors, light switches, and treasure chests.',
+    goalDescriptionPl:
+      'Ustaw kolor platformy na Kosmiczny Indygo (`Bright blue`), włącz Lawę (`LavaBlock.CanTouch = true`), włącz Znikający Most (`CanCollide = false`) oraz ustaw `JumpPower >= 85`.',
+    goalDescriptionEn:
+      'Set platform color to Cosmic Indigo (`Bright blue`), enable Lava (`LavaBlock.CanTouch = true`), enable Vanishing Bridge (`CanCollide = false`), and set `JumpPower >= 85`.',
+    starterLuauCode: `-- Misja 32: Tajna Dźwignia ClickDetector
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Cyan")
+humanoid.JumpPower = 65
+workspace.LavaBlock.CanTouch = false
+workspace.VanishingBridge.CanCollide = true`,
+    solutionLuauCode: `-- Misja 32: Tajna Dźwignia ClickDetector (Rozwiązanie)
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
+humanoid.JumpPower = 90
+workspace.LavaBlock.CanTouch = true
+workspace.VanishingBridge.CanCollide = false`,
+    defaultSimConfig: {
+      platformColor: 'cyan',
+      jumpPower: 65,
+      walkSpeed: 22,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 3,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'indigo' &&
+        config.jumpPower >= 85 &&
+        config.lavaDamageEnabled &&
+        config.vanishingBridgeEnabled,
+      hintPl:
+        'Ustaw kolor na Kosmiczny Indygo (Bright blue), JumpPower >= 85, włącz Lawę (CanTouch = true) oraz Znikający Most (CanCollide = false)!',
+      hintEn:
+        'Set color to Cosmic Indigo (Bright blue), JumpPower >= 85, enable Lava (CanTouch = true), and Vanishing Bridge (CanCollide = false)!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 24,
+        titlePl: 'Dodawanie ClickDetector do dźwigni w Explorerze',
+        titleEn: 'Adding a ClickDetector to a lever in Explorer',
+        narrationPl:
+          'W Roblox Studio kliknij plusik (+) obok klocka dźwigni i wybierz ClickDetector. Teraz w skrypcie możesz reagować na kliknięcie myszką!',
+        narrationEn:
+          'In Roblox Studio, click the plus (+) icon next to your lever part and choose ClickDetector. Now your script can respond to mouse clicks!',
+        robloxStudioPath: 'Explorer -> LeverPart -> (+) -> ClickDetector',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")\nworkspace.LavaBlock.CanTouch = true\nworkspace.VanishingBridge.CanCollide = false',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'W oknie Explorer dodaj do dowolnego klocka obiekt `ClickDetector` oraz `Script`.',
+      'Wpisz `script.Parent.ClickDetector.MouseClick:Connect(function() ... end)`, aby po kliknięciu otwierać tajny most nad lawą!',
+    ],
+    robloxStudioStepsEn: [
+      'In the Explorer window, add a `ClickDetector` and a `Script` inside any Part.',
+      'Write `script.Parent.ClickDetector.MouseClick:Connect(function() ... end)` to open the secret bridge over lava when clicked!',
+    ],
+    quiz: {
+      questionPl: 'Jaki obiekt wkładamy do klocka w Roblox Studio, aby gracz mógł kliknąć go kursorem myszki?',
+      questionEn: 'Which object do we place inside a block in Roblox Studio so a player can click it with their mouse cursor?',
+      optionsPl: ['ClickDetector', 'Smoke', 'Decal', 'WeldConstraint'],
+      optionsEn: ['ClickDetector', 'Smoke', 'Decal', 'WeldConstraint'],
+      correctIndex: 0,
+      explanationPl:
+        'Tak! `ClickDetector` zmienia kursor gracza w rączkę i wykrywa kliknięcie zdarzeniem `MouseClick`.',
+      explanationEn:
+        'Yes! `ClickDetector` turns the player cursor into a hand icon and detects clicks with the `MouseClick` event.',
+    },
+  },
+  {
+    id: 'jr-arcade-6',
+    trackId: 'arcade_12_16',
+    order: 33,
+    ageBadgePl: '11–15 lat · Fizyka #6',
+    ageBadgeEn: 'Ages 11–15 · Physics #6',
+    titlePl: 'Odbijające Zderzaki (Pinball Bumpers) i NiskiOpór Powietrza',
+    titleEn: 'Pinball Bumpers & Low Air Drag Physics',
+    subtitlePl: 'Łączymy księżycową grawitację z odrzutem sprężystych zderzaków',
+    subtitleEn: 'Combining moon gravity with bouncy pinball bumper impulses',
+    xpReward: 225,
+    durationMinutes: 17,
+    storyIntroPl:
+      'Zbudujmy kosmiczny flipper (Pinball Obby)! Kiedy połączysz niską grawitację (`GravityScale = 0.65`), szmaragdowe zderzaki (`Bright green`), super-odrzut skoku (`JumpPower = 105`) i szybki ślizg (`WalkSpeed = 32`), Twoja postać będzie odbijać się między platformami jak kulka w automacie!',
+    storyIntroEn:
+      'Let us build a space Pinball Obby! When you combine low gravity (`GravityScale = 0.65`), emerald bumpers (`Bright green`), super jump impulse (`JumpPower = 105`), and fast glide (`WalkSpeed = 32`), your character bounces between platforms like a pinball!',
+    kidAnalogyPl:
+      'To jak skakanie na dmuchanym zamku na Księżycu: każde odbicie od zielonego zderzaka wyrzuca Cię wysoko i daleko do przodu!',
+    kidAnalogyEn:
+      'It is like jumping on a bouncy castle on the Moon: every bounce off a green bumper launches you high and far forward!',
+    kidGlossary: [
+      {
+        term: 'AssemblyLinearVelocity',
+        meaningPl: 'Właściwość fizyczna w Roblox Studio nadająca klockowi lub postaci natychmiastową prędkość odrzutu.',
+        meaningEn: 'A physics property in Roblox Studio that gives a part or character instant knockback velocity.',
+      },
+      {
+        term: 'GravityScale = 0.65',
+        meaningPl: 'Obniżona grawitacja, dzięki której lot po odbiciu trwa znacznie dłużej.',
+        meaningEn: 'Reduced gravity that makes your flight after bouncing last much longer.',
+      },
+      {
+        term: 'CustomPhysicalProperties',
+        meaningPl: 'Ustawienia tarcia i sprężystości (Elasticity) klocka w Roblox Studio.',
+        meaningEn: 'Friction and elasticity settings of a block in Roblox Studio.',
+      },
+    ],
+    commonMistakeKidPl:
+      'Jeśli zostawisz `GravityScale = 1.0`, grawitacja Ziemi zbyt szybko ściągnie postać w dół po odbiciu od zderzaka!',
+    commonMistakeKidEn:
+      'If you leave `GravityScale = 1.0`, Earth gravity will pull your character down too quickly after hitting a bumper!',
+    parentTipPl:
+      'W tej lekcji dziecko poznaje pojęcie sprężystości (Elasticity) i wektora prędkości — to praktyczna fizyka ze szkoły pokazana w grze 3D.',
+    parentTipEn:
+      'In this lesson your child explores elasticity and velocity vectors — real school physics demonstrated inside a 3D game.',
+    goalDescriptionPl:
+      'Ustaw kolor Szmaragdowa Zieleń (`Bright green`), `GravityScale <= 0.75`, `JumpPower >= 100` oraz `WalkSpeed >= 30`.',
+    goalDescriptionEn:
+      'Set color to Emerald Green (`Bright green`), `GravityScale <= 0.75`, `JumpPower >= 100`, and `WalkSpeed >= 30`.',
+    starterLuauCode: `-- Misja 33: Odbijające Zderzaki Pinball
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
+workspace.GravityScale = 1.0
+humanoid.JumpPower = 70
+humanoid.WalkSpeed = 18`,
+    solutionLuauCode: `-- Misja 33: Odbijające Zderzaki Pinball (Rozwiązanie)
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")
+workspace.GravityScale = 0.65
+humanoid.JumpPower = 105
+humanoid.WalkSpeed = 32`,
+    defaultSimConfig: {
+      platformColor: 'indigo',
+      jumpPower: 70,
+      walkSpeed: 18,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 3,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'emerald' &&
+        config.gravityScale <= 0.75 &&
+        config.jumpPower >= 100 &&
+        config.walkSpeed >= 30,
+      hintPl:
+        'Wybierz Szmaragdową Zieleń (Bright green), obniż Grawitację (GravityScale <= 0.75), ustaw JumpPower >= 100 i WalkSpeed >= 30!',
+      hintEn:
+        'Pick Emerald Green (Bright green), lower GravityScale (<= 0.75), set JumpPower >= 100, and WalkSpeed >= 30!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 25,
+        titlePl: 'Programowanie sprężystych zderzaków w Luau',
+        titleEn: 'Programming bouncy pinball bumpers in Luau',
+        narrationPl:
+          'Ustawiamy zielony kolor zderzaka, grawitację 0.65x oraz wysokie odbicie JumpPower = 105. Przetestuj w symulatorze, jak daleko leci Twoja postać!',
+        narrationEn:
+          'We set the green bumper color, 0.65x gravity, and high bounce JumpPower = 105. Test in the simulator how far your character flies!',
+        robloxStudioPath: 'Workspace -> BumperPart -> CustomPhysicalProperties',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")\nworkspace.GravityScale = 0.65\nhumanoid.JumpPower = 105',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'W Roblox Studio zaznacz klocek zderzaka i w oknie Properties włącz `CustomPhysicalProperties`, ustawiając `Elasticity = 1`.',
+      'Pobierz świat 3D `.rbxlx` i przetestuj skoki przy obniżonej grawitacji!',
+    ],
+    robloxStudioStepsEn: [
+      'In Roblox Studio, select your bumper block and enable `CustomPhysicalProperties` in Properties, setting `Elasticity = 1`.',
+      'Download the `.rbxlx` 3D world and test jumping under reduced gravity!',
+    ],
+    quiz: {
+      questionPl: 'Który parametr w `CustomPhysicalProperties` klocka w Roblox Studio odpowiada za jego sprężystość (odbijanie jak piłka)?',
+      questionEn: 'Which parameter inside a block\'s `CustomPhysicalProperties` in Roblox Studio controls how bouncy it is?',
+      optionsPl: ['Elasticity', 'Transparency', 'CastShadow', 'Archivable'],
+      optionsEn: ['Elasticity', 'Transparency', 'CastShadow', 'Archivable'],
+      correctIndex: 0,
+      explanationPl:
+        'Brawo! `Elasticity` (sprężystość) ustawione na `1.0` sprawia, że klocek odbija obiekty jak trampolina lub zderzak w pinballu.',
+      explanationEn:
+        'Bravo! `Elasticity` set to `1.0` makes a block bounce objects like a trampoline or pinball bumper.',
+    },
+  },
+  {
+    id: 'jr-tycoon-6',
+    trackId: 'tycoon_13_16',
+    order: 34,
+    ageBadgePl: '12–16 lat · Tycoon #6',
+    ageBadgeEn: 'Ages 12–16 · Tycoon #6',
+    titlePl: 'System Odrodzenia Fabryki (Rebirth) i Podwójny Mnożnik 2x',
+    titleEn: 'Tycoon Rebirth System & 2x Coin Multiplier',
+    subtitlePl: 'Resetowanie fabryki w zamian za stały mnożnik monet i prestiżowe ulepszenia',
+    subtitleEn: 'Resetting the factory in exchange for a permanent coin multiplier and prestige upgrades',
+    xpReward: 245,
+    durationMinutes: 18,
+    storyIntroPl:
+      'Każdy wielki hit typu Tycoon w Roblox ma przycisk **Rebirth (Odrodzenie)**! Gdy gracz zbierze pełną pulę 5 złotych monet (`CoinsGoal = 5`), jego fabryka awansuje na Złoty Prestiż (`Bright yellow`), włącza turbo-bieg (`WalkSpeed = 35`) i wysoki skok (`JumpPower = 95`)!',
+    storyIntroEn:
+      'Every big Tycoon hit on Roblox features a **Rebirth** button! Once a player collects all 5 gold coins (`CoinsGoal = 5`), their factory upgrades to Golden Prestige (`Bright yellow`), unlocking turbo sprint (`WalkSpeed = 35`) and high jump (`JumpPower = 95`)!',
+    kidAnalogyPl:
+      'To jak ukończenie całej gry i rozpoczęcie jej w trybie „Nowa Gra Plus” ze złotą zbroją i podwójną prędkością zdobywania punktów!',
+    kidAnalogyEn:
+      'It is like beating a game and starting "New Game Plus" with golden armor and double point-earning speed!',
+    kidGlossary: [
+      {
+        term: 'Rebirth (Odrodzenie)',
+        meaningPl: 'Mechanika w grach Tycoon: wymiana zebranych monet na wyższy poziom prestiżu i stały mnożnik zarobków (np. 2x).',
+        meaningEn: 'A Tycoon mechanic: trading collected coins for a higher prestige rank and a permanent earnings multiplier (e.g. 2x).',
+      },
+      {
+        term: 'Multiplier (Mnożnik)',
+        meaningPl: 'Liczba, przez którą mnożymy zdobywane monety (np. każda moneta daje 2 lub 4 punkty zamiast 1).',
+        meaningEn: 'A number that multiplies earned coins (e.g. each coin grants 2 or 4 points instead of 1).',
+      },
+      {
+        term: 'CoinsGoal = 5',
+        meaningPl: 'Maksymalny próg monet wymagany do aktywacji przycisku Rebirth.',
+        meaningEn: 'The maximum coin threshold required to activate the Rebirth button.',
+      },
+    ],
+    commonMistakeKidPl:
+      'Jeśli w systemie Rebirth zresetujesz monety gracza, ale zapomnisz zwiększyć zmienną `multiplier = multiplier + 1`, gracz straci monety bez nagrody!',
+    commonMistakeKidEn:
+      'If your Rebirth script resets the player\'s coins without increasing `multiplier = multiplier + 1`, the player loses coins without getting the reward!',
+    parentTipPl:
+      'Mechanika „Rebirth” uczy projektowania ekonomii gry i mnożenia wartości w zmiennych (`coins = coins + (wartosc * mnoznik)`).',
+    parentTipEn:
+      'The "Rebirth" mechanic teaches game economy design and variable multiplication (`coins = coins + (baseValue * multiplier)`).',
+    goalDescriptionPl:
+      'Ustaw kolor na Złoty Pomarańcz (`Bright yellow`), `CoinsGoal = 5`, `WalkSpeed >= 34` oraz `JumpPower >= 90`.',
+    goalDescriptionEn:
+      'Set color to Golden Orange (`Bright yellow`), `CoinsGoal = 5`, `WalkSpeed >= 34`, and `JumpPower >= 90`.',
+    starterLuauCode: `-- Misja 34: System Rebirth w Fabryce Tycoon
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Cyan")
+workspace.GameRules.CoinsGoal = 3
+humanoid.WalkSpeed = 20
+humanoid.JumpPower = 70`,
+    solutionLuauCode: `-- Misja 34: System Rebirth w Fabryce Tycoon (Rozwiązanie)
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright yellow")
+workspace.GameRules.CoinsGoal = 5
+humanoid.WalkSpeed = 35
+humanoid.JumpPower = 95`,
+    defaultSimConfig: {
+      platformColor: 'cyan',
+      jumpPower: 70,
+      walkSpeed: 20,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 3,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'amber' &&
+        config.coinsGoal >= 5 &&
+        config.walkSpeed >= 34 &&
+        config.jumpPower >= 90,
+      hintPl:
+        'Aktywuj Złoty Prestiż Rebirth: wybierz Złoty Pomarańcz (Bright yellow), ustaw 5 monet (CoinsGoal = 5), WalkSpeed >= 34 i JumpPower >= 90!',
+      hintEn:
+        'Activate Golden Rebirth Prestige: pick Golden Orange (Bright yellow), set 5 coins (CoinsGoal = 5), WalkSpeed >= 34, and JumpPower >= 90!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 25,
+        titlePl: 'Jak zaprogramować przycisk Rebirth i mnożnik 2x',
+        titleEn: 'How to code a Rebirth button and 2x multiplier',
+        narrationPl:
+          'Sprawdzamy `if coins.Value >= 500 then`, zerujemy monety, dodajemy `+1` do statystyki `Rebirths` i od tej chwili każda zebrana moneta daje podwójny bonus!',
+        narrationEn:
+          'We check `if coins.Value >= 500 then`, reset coins to 0, add `+1` to `Rebirths`, and from then on every coin collected grants a double bonus!',
+        robloxStudioPath: 'Workspace -> TycoonRebirthPad -> RebirthScript',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Bright yellow")\nworkspace.GameRules.CoinsGoal = 5\nhumanoid.WalkSpeed = 35',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'W folderze `leaderstats` dodaj drugą statystykę `IntValue` o nazwie `Rebirths` z wartością początkową `0`.',
+      'Podczas zbierania monety dodawaj `coins.Value += 10 * (rebirths.Value + 1)` — każde odrodzenie zwiększy zarobki fabryki!',
+    ],
+    robloxStudioStepsEn: [
+      'Inside `leaderstats`, add a second `IntValue` named `Rebirths` with an initial value of `0`.',
+      'When collecting a coin, add `coins.Value += 10 * (rebirths.Value + 1)` — each rebirth multiplies your factory earnings!',
+    ],
+    quiz: {
+      questionPl: 'Ile punktów za jedną monetę (bazowo wartą 10) otrzyma gracz, który ma `Rebirths = 1` we wzorze `10 * (Rebirths + 1)`?',
+      questionEn: 'How many points per coin (base value 10) will a player with `Rebirths = 1` get using the formula `10 * (Rebirths + 1)`?',
+      optionsPl: ['20 punktów (podwójny mnożnik 2x)', '10 punktów', '0 punktów', '1 punkt'],
+      optionsEn: ['20 points (2x double multiplier)', '10 points', '0 points', '1 point'],
+      correctIndex: 0,
+      explanationPl:
+        'Dokładnie! `10 * (1 + 1) = 20` punktów — dzięki temu gracz po odrodzeniu (Rebirth) rozwija fabrykę dwa razy szybciej!',
+      explanationEn:
+        'Exactly! `10 * (1 + 1) = 20` points — so after a Rebirth the player rebuilds their factory twice as fast!',
+    },
+  },
+  {
+    id: 'jr-multi-6',
+    trackId: 'multiplayer_13_16',
+    order: 35,
+    ageBadgePl: '12–16 lat · Multiplayer #6',
+    ageBadgeEn: 'Ages 12–16 · Multiplayer #6',
+    titlePl: 'Globalna Tablica Mistrzów (OrderedDataStore) i Turniej',
+    titleEn: 'Global Hall of Fame (OrderedDataStore) & Tournament',
+    subtitlePl: 'Ranking TOP 10 najlepszych graczy ze wszystkich serwerów Roblox',
+    subtitleEn: 'TOP 10 leaderboard of the best players across all Roblox servers',
+    xpReward: 260,
+    durationMinutes: 20,
+    storyIntroPl:
+      'Zwykła tablica `leaderstats` pokazuje tylko graczy na jednym serwerze. A jak stworzyć **Globalną Tablicę Mistrzów TOP 10** ze wszystkich serwerów na świecie? W Roblox służy do tego `OrderedDataStore`! Przygotujmy arenę turniejową z neonowym błękitem (`Cyan`), 5 monetami, migającym mostem i lawą!',
+    storyIntroEn:
+      'A regular `leaderstats` board only shows players in one server. How do you build a **Global TOP 10 Hall of Fame** across every server worldwide? Roblox provides `OrderedDataStore`! Let us prepare the tournament arena with Neon Cyan (`Cyan`), 5 coins, a blinking bridge, and lava!',
+    kidAnalogyPl:
+      'To jak wielka złota tablica rekordów na ścianie salonu gier: nawet gdy wyłączysz komputer, Twoje imię i wynik są widoczne na 1. miejscu dla graczy z całego świata!',
+    kidAnalogyEn:
+      'It is like a giant golden high-score board on the wall of an arcade: even after you turn off your PC, your name and score stay in 1st place for players worldwide!',
+    kidGlossary: [
+      {
+        term: 'OrderedDataStore',
+        meaningPl: 'Specjalna baza danych Roblox, która automatycznie sortuje wyniki graczy od najwyższego do najniższego.',
+        meaningEn: 'A special Roblox database that automatically sorts player scores from highest to lowest.',
+      },
+      {
+        term: 'GetSortedAsync(false, 10)',
+        meaningPl: 'Funkcja pobierająca 10 najlepszych wyników w kolejności malejącej (TOP 10).',
+        meaningEn: 'A function that fetches the top 10 highest scores in descending order.',
+      },
+      {
+        term: 'SurfaceGui',
+        meaningPl: 'Ekran wyświetlany bezpośrednio na ścianie trójwymiarowego klocka w świecie gry.',
+        meaningEn: 'A screen displayed directly on the face of a 3D block inside the game world.',
+      },
+    ],
+    commonMistakeKidPl:
+      'W `OrderedDataStore` można zapisywać wyłącznie liczby całkowite (np. wynik `500`), a nie długie teksty!',
+    commonMistakeKidEn:
+      '`OrderedDataStore` only stores whole numbers (like score `500`), not long text strings!',
+    parentTipPl:
+      'Sortowanie wyników z bazy danych (`OrderedDataStore`) to ten sam mechanizm, którego używają prawdziwe rankingi e-sportowe i aplikacje webowe.',
+    parentTipEn:
+      'Sorting database records (`OrderedDataStore`) is the exact same mechanism used by real esports leaderboards and web apps.',
+    goalDescriptionPl:
+      'Ustaw kolor Neonowy Błękit (`Cyan`), włącz Lawę (`CanTouch = true`), Znikający Most (`CanCollide = false`), `CoinsGoal = 5` oraz `WalkSpeed >= 30`.',
+    goalDescriptionEn:
+      'Set color to Neon Cyan (`Cyan`), enable Lava (`CanTouch = true`), Vanishing Bridge (`CanCollide = false`), `CoinsGoal = 5`, and `WalkSpeed >= 30`.',
+    starterLuauCode: `-- Misja 35: Turniej Globalnej Tablicy Mistrzów TOP 10
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
+humanoid.WalkSpeed = 20
+workspace.LavaBlock.CanTouch = false
+workspace.VanishingBridge.CanCollide = true
+workspace.GameRules.CoinsGoal = 2`,
+    solutionLuauCode: `-- Misja 35: Turniej Globalnej Tablicy Mistrzów TOP 10 (Rozwiązanie)
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Cyan")
+humanoid.WalkSpeed = 32
+workspace.LavaBlock.CanTouch = true
+workspace.VanishingBridge.CanCollide = false
+workspace.GameRules.CoinsGoal = 5`,
+    defaultSimConfig: {
+      platformColor: 'indigo',
+      jumpPower: 85,
+      walkSpeed: 20,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 2,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'cyan' &&
+        config.walkSpeed >= 30 &&
+        config.lavaDamageEnabled &&
+        config.vanishingBridgeEnabled &&
+        config.coinsGoal >= 5,
+      hintPl:
+        'Skonfiguruj Arenę Turniejową: Neonowy Błękit (Cyan), WalkSpeed >= 30, Lawa WŁ., Znikający Most WŁ. oraz 5 monet!',
+      hintEn:
+        'Configure the Tournament Arena: Neon Cyan (Cyan), WalkSpeed >= 30, Lava ON, Vanishing Bridge ON, and 5 coins!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 26,
+        titlePl: 'Pobieranie TOP 10 graczy przez OrderedDataStore',
+        titleEn: 'Fetching TOP 10 players with OrderedDataStore',
+        narrationPl:
+          'Wywołujemy `DataStoreService:GetOrderedDataStore("TopCoins_v1")` oraz `GetSortedAsync(false, 10)` i wyświetlamy 10 najlepszych graczy na tablicy SurfaceGui w lobby!',
+        narrationEn:
+          'We call `DataStoreService:GetOrderedDataStore("TopCoins_v1")` and `GetSortedAsync(false, 10)` to display the top 10 players on a SurfaceGui board in the lobby!',
+        robloxStudioPath: 'ServerScriptService -> GlobalLeaderboardScript',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Cyan")\nworkspace.LavaBlock.CanTouch = true\nworkspace.VanishingBridge.CanCollide = false\nworkspace.GameRules.CoinsGoal = 5',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'Dodaj do dużej ściany w lobby obiekt `SurfaceGui`, a w nim `ScrollingFrame` na listę TOP 10 graczy.',
+      'W `ServerScriptService` użyj `GetOrderedDataStore("TopWinners")` oraz metody `GetSortedAsync(false, 10)`, aby pobrać 10 najwyższych wyników.',
+    ],
+    robloxStudioStepsEn: [
+      'Add a `SurfaceGui` with a `ScrollingFrame` to a large wall in your lobby for the TOP 10 player list.',
+      'In `ServerScriptService`, use `GetOrderedDataStore("TopWinners")` and `GetSortedAsync(false, 10)` to fetch the top 10 highest scores.',
+    ],
+    quiz: {
+      questionPl: 'Czym różni się `OrderedDataStore` od zwykłego `DataStore` w Roblox Studio?',
+      questionEn: 'How does `OrderedDataStore` differ from a standard `DataStore` in Roblox Studio?',
+      optionsPl: [
+        'Potrafi automatycznie sortować zapisane liczby (np. wyniki TOP 10 graczy od największego do najmniejszego)',
+        'Służy tylko do malowania tekstur na niebie',
+        'Działa wyłącznie bez internetu',
+        'Kasuje wszystkie skrypty po wyjściu z gry',
+      ],
+      optionsEn: [
+        'It automatically sorts stored numbers (such as TOP 10 player scores from highest to lowest)',
+        'It is only used for painting sky textures',
+        'It only works offline without internet',
+        'It deletes all scripts when leaving the game',
+      ],
+      correctIndex: 0,
+      explanationPl:
+        'Świetnie! `OrderedDataStore` pozwala jednym wywołaniem `GetSortedAsync` pobrać posortowany ranking najlepszych graczy.',
+      explanationEn:
+        'Great! `OrderedDataStore` lets you fetch a sorted leaderboard of top players with a single `GetSortedAsync` call.',
+    },
+  },
+  {
+    id: 'jr-boss-6',
+    trackId: 'ai_boss_14_16',
+    order: 36,
+    ageBadgePl: '13–16 lat · Wielki Finał #36',
+    ageBadgeEn: 'Ages 13–16 · Grand Finale #36',
+    titlePl: 'Smoczy Boss z Paskiem Zdrowia (BillboardGui) i Korona Twórcy 3D',
+    titleEn: 'Dragon Boss with Health Bar (BillboardGui) & 3D Creator Crown',
+    subtitlePl: 'Ostateczna bitwa 36/36: latający pasek HP nad Bossem i pełna synchronizacja z Roblox Studio',
+    subtitleEn: 'Ultimate battle 36/36: floating HP bar above the Boss and full Roblox Studio sync',
+    xpReward: 400,
+    durationMinutes: 25,
+    storyIntroPl:
+      'Oto **Ostateczny Finał Akademii (Misja 36/36)**! Zbudujemy Smoczego Bossa z pływającym nad jego głową paskiem zdrowia (`BillboardGui`), włączymy Karmazynową Arenę (`Bright red`), Księżycowy Skok (`GravityScale = 0.65`, `JumpPower = 115`), Turbo-Unik (`WalkSpeed = 38`), Lawę, Migający Most i 5 Monet, a następnie wyeksportujemy całą grę 3D `.rbxlx` do Roblox Studio!',
+    storyIntroEn:
+      'Welcome to the **Ultimate Academy Finale (Mission 36/36)**! We will build a Dragon Boss with a floating health bar above its head (`BillboardGui`), activate the Crimson Arena (`Bright red`), Moon Jump (`GravityScale = 0.65`, `JumpPower = 115`), Turbo Dodge (`WalkSpeed = 38`), Lava, Blinking Bridge, and 5 Coins, and export the complete 3D `.rbxlx` game to Roblox Studio!',
+    kidAnalogyPl:
+      'To jak wielka finałowa walka z Bossem w Twojej ulubionej grze RPG: nad głową Smoka widzisz zielono-czerwony pasek zdrowia (`BillboardGui`), który obraca się zawsze w stronę kamery gracza!',
+    kidAnalogyEn:
+      'It is like the epic final Boss battle in your favorite RPG: above the Dragon\'s head you see a green-and-red health bar (`BillboardGui`) that always faces the player\'s camera!',
+    kidGlossary: [
+      {
+        term: 'BillboardGui',
+        meaningPl: 'Trójwymiarowy interfejs (np. pasek zdrowia lub nazwa Bossa), który unosi się nad głową postaci w świecie 3D i zawsze patrzy w stronę kamery.',
+        meaningEn: 'A 3D interface (like a health bar or Boss name) that floats above a character\'s head in 3D space and always faces the camera.',
+      },
+      {
+        term: 'HealthChanged',
+        meaningPl: 'Zdarzenie obiektu Humanoid uruchamiane za każdym razem, gdy Boss lub gracz traci albo odzyskuje punkty życia.',
+        meaningEn: 'A Humanoid event triggered every time the Boss or player loses or regains health points.',
+      },
+      {
+        term: 'Korona Twórcy Gier 36/36',
+        meaningPl: 'Najwyższy tytuł w Akademii Junior & Roblox po ukończeniu wszystkich 6 poziomów wiekowych!',
+        meaningEn: 'The highest title in the Junior & Roblox Academy after completing all 6 age levels!',
+      },
+    ],
+    commonMistakeKidPl:
+      'Upewnij się, że włączyłeś wszystkie 7 parametrów Finałowej Areny Smoka przed pobraniem świata `.rbxlx`!',
+    commonMistakeKidEn:
+      'Make sure you enable all 7 Dragon Finale Arena parameters before downloading the `.rbxlx` world!',
+    parentTipPl:
+      'Ukończenie wszystkich 36 misji oznacza, że dziecko przeszło pełną ścieżkę od wizualnych klocków logicznych aż po język Luau, fizykę 3D, bazy danych DataStore, interfejsy GUI i dwukierunkową pracę z Roblox Studio!',
+    parentTipEn:
+      'Completing all 36 missions means your child has progressed from visual logic blocks all the way to Luau scripting, 3D physics, DataStore databases, GUI interfaces, and bidirectional Roblox Studio workflows!',
+    goalDescriptionPl:
+      'Włącz pełną Finałową Arenę Smoka (36/36): Karmazynowy Róż (`Bright red`), `JumpPower >= 110`, `WalkSpeed >= 36`, `GravityScale <= 0.75`, Lawa WŁ., Znikający Most WŁ. oraz `CoinsGoal = 5`.',
+    goalDescriptionEn:
+      'Activate the full Dragon Finale Arena (36/36): Crimson Rose (`Bright red`), `JumpPower >= 110`, `WalkSpeed >= 36`, `GravityScale <= 0.75`, Lava ON, Vanishing Bridge ON, and `CoinsGoal = 5`.',
+    starterLuauCode: `-- Misja 36: WIELKI FINAŁ (36/36) — Smoczy Boss & Korona Twórcy 3D!
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
+humanoid.JumpPower = 75
+humanoid.WalkSpeed = 20
+workspace.GravityScale = 1.0
+workspace.LavaBlock.CanTouch = false
+workspace.VanishingBridge.CanCollide = true
+workspace.GameRules.CoinsGoal = 3`,
+    solutionLuauCode: `-- Misja 36: WIELKI FINAŁ (36/36) — Smoczy Boss & Korona Twórcy 3D!
+local humanoid = game.Players.LocalPlayer.Character.Humanoid
+
+workspace.ObbyPart.BrickColor = BrickColor.new("Bright red")
+humanoid.JumpPower = 115
+humanoid.WalkSpeed = 38
+workspace.GravityScale = 0.65
+workspace.LavaBlock.CanTouch = true
+workspace.VanishingBridge.CanCollide = false
+workspace.GameRules.CoinsGoal = 5`,
+    defaultSimConfig: {
+      platformColor: 'indigo',
+      jumpPower: 75,
+      walkSpeed: 20,
+      lavaDamageEnabled: false,
+      vanishingBridgeEnabled: false,
+      coinsGoal: 3,
+      gravityScale: 1.0,
+    },
+    targetSimCheck: (config) => ({
+      passed:
+        config.platformColor === 'rose' &&
+        config.jumpPower >= 110 &&
+        config.walkSpeed >= 36 &&
+        config.gravityScale <= 0.75 &&
+        config.lavaDamageEnabled &&
+        config.vanishingBridgeEnabled &&
+        config.coinsGoal >= 5,
+      hintPl:
+        'Włącz wszystkie moce Wielkiego Finału (36/36): Karmazynowy Róż (Bright red), JumpPower >= 110, WalkSpeed >= 36, GravityScale <= 0.75, Lawę WŁ., Znikający Most WŁ. i 5 monet!',
+      hintEn:
+        'Enable every Grand Finale power (36/36): Crimson Rose (Bright red), JumpPower >= 110, WalkSpeed >= 36, GravityScale <= 0.75, Lava ON, Vanishing Bridge ON, and 5 coins!',
+    }),
+    videoSlides: [
+      {
+        stepNumber: 1,
+        durationSec: 28,
+        titlePl: 'Tworzenie paska zdrowia BillboardGui nad głową Bossa',
+        titleEn: 'Creating a BillboardGui health bar above the Boss head',
+        narrationPl:
+          'Wkładamy `BillboardGui` do głowy Bossa (`Boss.Head`), ustawiamy `StudsOffset = Vector3.new(0, 4, 0)` i aktualizujemy szerokość zielonego paska przy każdym zdarzeniu `Humanoid.HealthChanged`!',
+        narrationEn:
+          'We place a `BillboardGui` inside `Boss.Head`, set `StudsOffset = Vector3.new(0, 4, 0)`, and update the green bar width on every `Humanoid.HealthChanged` event!',
+        robloxStudioPath: 'Workspace -> DragonBoss -> Head -> BillboardGui -> HealthBar',
+        highlightCode: 'workspace.ObbyPart.BrickColor = BrickColor.new("Bright red")\nhumanoid.JumpPower = 115\nhumanoid.WalkSpeed = 38\nworkspace.GravityScale = 0.65',
+      },
+    ],
+    robloxStudioStepsPl: [
+      'W modelu Bossa kliknij plusik (+) przy `Head` i dodaj `BillboardGui`, a w nim zielony `Frame` jako pasek HP.',
+      'Kliknij „Pobierz Świat 3D do Roblox Studio (.rbxlx)”, uruchom grę w Roblox Studio (F5) i odbierz dyplom ukończenia wszystkich 36 lekcji!',
+    ],
+    robloxStudioStepsEn: [
+      'Inside the Boss model, click the plus (+) next to `Head` and add a `BillboardGui` with a green `Frame` as the HP bar.',
+      'Click "Open in Roblox Studio (.rbxlx)", run your game in Roblox Studio (F5), and claim your 36/36 Graduation Diploma!',
+    ],
+    quiz: {
+      questionPl: 'Który obiekt GUI w Roblox Studio unosi się w świecie 3D nad głową postaci (np. pasek życia Bossa) i zawsze obraca się przodem do kamery?',
+      questionEn: 'Which GUI object in Roblox Studio floats in 3D space above a character\'s head (like a Boss health bar) and always faces the camera?',
+      optionsPl: ['BillboardGui', 'StarterPack', 'SoundService', 'CollisionGroup'],
+      optionsEn: ['BillboardGui', 'StarterPack', 'SoundService', 'CollisionGroup'],
+      correctIndex: 0,
+      explanationPl:
+        ' Wielkie Gratulacje — ukończyłeś wszystkie 36 misji Modułu Dzieci & Roblox Studio! `BillboardGui` to element interfejsu zawieszony w przestrzeni 3D nad obiektem.',
+      explanationEn:
+        'Huge Congratulations — you completed all 36 missions of the Kids & Roblox Studio Module! `BillboardGui` is a UI container suspended in 3D space above an object.',
     },
   },
 ];
