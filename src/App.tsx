@@ -35,6 +35,7 @@ const EventLoopView = React.lazy(() => import('./components/EventLoopView').then
 const LeaderboardChallengeView = React.lazy(() => import('./components/LeaderboardChallengeView').then(({ LeaderboardChallengeView }) => ({ default: LeaderboardChallengeView })));
 const FlashcardsCheatSheetView = React.lazy(() => import('./components/FlashcardsCheatSheetView').then(({ FlashcardsCheatSheetView }) => ({ default: FlashcardsCheatSheetView })));
 const CareerBackupView = React.lazy(() => import('./components/CareerBackupView').then(({ CareerBackupView }) => ({ default: CareerBackupView })));
+const RobloxJuniorView = React.lazy(() => import('./components/RobloxJuniorView').then(({ RobloxJuniorView }) => ({ default: RobloxJuniorView })));
 
 const MainContent: React.FC = () => {
   const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, logout, language } = useApp();
@@ -201,6 +202,7 @@ const MainContent: React.FC = () => {
                   {activeTab === 'leaderboard' && <LeaderboardChallengeView />}
                   {activeTab === 'flashcards' && <FlashcardsCheatSheetView />}
                   {activeTab === 'career' && <CareerBackupView />}
+                  {activeTab === 'roblox_junior' && <RobloxJuniorView />}
                 </ProtectedRoute>
               )}
             </React.Suspense>

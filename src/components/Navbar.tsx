@@ -24,6 +24,7 @@ import {
   LogOut,
   LogIn,
   Briefcase,
+  Gamepad2,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { BrandLogo } from './BrandLogo';
@@ -405,6 +406,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <BookOpen className="h-4 w-4 text-cyan-400" />
               <span>{isEn ? `Course Modules (${allModules.length})` : `Moduły Kursu (${allModules.length})`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('roblox_junior');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/20 font-bold"
+            >
+              <div className="flex items-center gap-2.5">
+                <Gamepad2 className="h-4 w-4 text-emerald-400" />
+                <span>{isEn ? 'Junior & Roblox Game Dev (7-16)' : 'Strefa Junior & Roblox (Gry 7-16 lat)'}</span>
+              </div>
+              <span className="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded font-extrabold">
+                NOWOŚĆ
+              </span>
             </button>
             <button
               type="button"

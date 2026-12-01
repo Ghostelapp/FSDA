@@ -194,7 +194,8 @@ export type AppTab =
   | 'event_loop'
   | 'leaderboard'
   | 'flashcards'
-  | 'career';
+  | 'career'
+  | 'roblox_junior';
 
 interface AppContextType {
   currentUser: User;

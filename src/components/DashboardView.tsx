@@ -26,6 +26,7 @@ import {
   GitBranch,
   Check,
   Play,
+  Gamepad2,
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
@@ -192,6 +193,44 @@ export const DashboardView: React.FC = () => {
             />
           </div>
         </div>
+      </div>
+
+      {/* Junior & Roblox Game Dev Spotlight Banner */}
+      <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/50 via-slate-900 to-indigo-950/60 p-4 sm:p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
+            <Gamepad2 className="h-6 w-6" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                {isEn ? 'NEW • AGES 7–16' : 'NOWOŚĆ • DLA DZIECI I MŁODZIEŻY (7–16 LAT)'}
+              </span>
+              <span className="text-xs font-bold text-amber-300">
+                {isEn ? 'Blocks + Roblox Studio Luau + Video Tutorials' : 'Klocki + Roblox Studio Luau + Wideo-Tutoriale'}
+              </span>
+            </div>
+            <h2 className="text-sm sm:text-base font-extrabold text-white">
+              {isEn
+                ? 'Junior Academy & Roblox Obby Game Creator — Learn by Building Games!'
+                : 'Strefa Junior & Tworzenie Gier w Roblox — Nauka Programowania Przez Zabawę!'}
+            </h2>
+            <p className="text-xs text-slate-300">
+              {isEn
+                ? 'Interactive mission tree with visual command blocks, real Roblox Luau scripts, animated video lessons, and a playable 2D Obby obstacle course!'
+                : 'Rozwijane drzewko misji z kolorowymi klockami logicznymi, skryptami Luau z Roblox Studio, animowanymi wideo-lekcjami i grywalnym symulatorem toru przeszkód Obby!'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('roblox_junior')}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-950 shadow-md transition-all shrink-0"
+        >
+          <Gamepad2 className="h-4 w-4" />
+          <span>{isEn ? 'Open Junior & Roblox Zone' : 'Otwórz Strefę Junior & Roblox'}</span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Stats Cards Grid */}

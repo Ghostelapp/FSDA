@@ -28,6 +28,7 @@ import {
   FileText,
   GitBranch,
   Check,
+  Gamepad2,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -53,6 +54,7 @@ export const Sidebar: React.FC = () => {
         { id: 'landing', label: 'Home Page (Landing)', icon: Sparkles },
         { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
         { id: 'modules', label: `Course Path (${allModules.length})`, icon: Layers },
+        { id: 'roblox_junior', label: 'Junior & Roblox (Games 7-16)', icon: Gamepad2, badge: 'NEW' },
         { id: 'projects', label: `Hands-on Projects (${allProjects.length})`, icon: FolderGit2 },
         { id: 'leaderboard', label: 'XP Leagues & Daily Challenge', icon: Trophy },
         { id: 'certificate', label: 'Completion Certificate', icon: Award },
@@ -61,6 +63,7 @@ export const Sidebar: React.FC = () => {
         { id: 'landing', label: 'Strona Główna (Landing)', icon: Sparkles },
         { id: 'dashboard', label: 'Pulpit Kursanta', icon: LayoutDashboard },
         { id: 'modules', label: `Ścieżka Kursu (${allModules.length})`, icon: Layers },
+        { id: 'roblox_junior', label: 'Strefa Junior & Roblox (Gry)', icon: Gamepad2, badge: 'HIT' },
         { id: 'projects', label: `Projekty Praktyczne (${allProjects.length})`, icon: FolderGit2 },
         { id: 'leaderboard', label: 'Ligi XP & Wyzwanie Dnia', icon: Trophy },
         { id: 'certificate', label: 'Certyfikat Ukończenia', icon: Award },

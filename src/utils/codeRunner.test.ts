@@ -14,6 +14,11 @@ import { InteractiveExercise } from '../types';
 import { MODULES_DATA } from '../data/modulesData';
 import { PROJECTS_DATA } from '../data/projectsData';
 import { localizeModule } from '../locales/curriculumEn';
+import {
+  JUNIOR_TRACKS,
+  JUNIOR_ROBLOX_MISSIONS,
+  parseLuauCodeIntoSimConfig,
+} from '../data/robloxJuniorData';
 
 test('validateExerciseCode succeeds when code meets all criteria', () => {
   const mockExercise: InteractiveExercise = {
@@ -517,3 +522,27 @@ test('FSDA Curriculum Audit Gates: zero all-zero quiz lessons, EN/PL theory dept
   assert.ok(plById.get('fullstack-3')!.theoryMarkdown.includes('webhook_events'));
   assert.ok(enById.get('fullstack-3')!.theoryMarkdown.includes('webhook_events'));
 });
+
+test('JUNIOR_ROBLOX_MISSIONS and parseLuauCodeIntoSimConfig parse solution Luau scripts accurately', () => {
+  assert.equal(JUNIOR_TRACKS.length, 3);
+  assert.equal(JUNIOR_ROBLOX_MISSIONS.length, 6);
+
+  for (const mission of JUNIOR_ROBLOX_MISSIONS) {
+    assert.ok(mission.videoSlides.length >= 2, `Mission ${mission.id} should have video slides`);
+    assert.ok(mission.robloxStudioStepsPl.length >= 3);
+    assert.ok(mission.robloxStudioStepsEn.length >= 3);
+    const parsedSolution = parseLuauCodeIntoSimConfig(
+      mission.solutionLuauCode,
+      mission.defaultSimConfig
+    );
+    const check = mission.targetSimCheck(parsedSolution, mission.solutionLuauCode);
+    assert.equal(check.passed, true, `Mission ${mission.id} solution should pass targetSimCheck`);
+  }
+
+  const m1 = JUNIOR_ROBLOX_MISSIONS[0];
+  const parsedStarter1 = parseLuauCodeIntoSimConfig(m1.starterLuauCode, m1.defaultSimConfig);
+  const parsedSolution1 = parseLuauCodeIntoSimConfig(m1.solutionLuauCode, m1.defaultSimConfig);
+  assert.equal(parsedStarter1.jumpPower, 50);
+  assert.equal(parsedSolution1.jumpPower, 95);
+});
+
