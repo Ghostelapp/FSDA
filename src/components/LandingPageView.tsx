@@ -733,8 +733,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                       </div>
                       <h3 className="text-sm font-extrabold text-white leading-snug">
                         {isEn
-                          ? 'Coding for Kids: Game Dev & Roblox Studio (16 Missions)'
-                          : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (16 Misji)'}
+                          ? 'Coding for Kids: Game Dev & Roblox Studio (30 Missions)'
+                          : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (30 Misji)'}
                       </h3>
                       <p className="text-xs text-[#CBD5E1] leading-relaxed">
                         {isEn
@@ -1189,8 +1189,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
                   <span>
                     {isEn
-                      ? 'JUNIOR & ROBLOX ACADEMY · AGES 7–16 · 4 AGE LEVELS · 16 INTERACTIVE MISSIONS'
-                      : 'AKADEMIA JUNIOR & ROBLOX · WIEK 7–16 LAT · 4 POZIOMY WIEKOWE · 16 INTERAKTYWNYCH MISJI'}
+                      ? 'JUNIOR & ROBLOX ACADEMY · AGES 7–16 · 6 AGE LEVELS · 30 INTERACTIVE MISSIONS'
+                      : 'AKADEMIA JUNIOR & ROBLOX · WIEK 7–16 LAT · 6 POZIOMÓW WIEKOWYCH · 30 INTERAKTYWNYCH MISJI'}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
@@ -1200,8 +1200,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </h2>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? 'Designed specifically for young learners aged 7–16. Every lesson uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, animated video tutorials, and step-by-step Roblox Studio instructions.'
-                    : 'Stworzone specjalnie z myślą o młodszych uczniach (7–16 lat). Każda z 16 misji tłumaczy programowanie na przykładzie klocków LEGO, Minecrafta i trampolin, zawiera prosty słowniczek bez trudnego żargonu, grywalny symulator 2D Obby, animowane wideo-tutoriale oraz instrukcję krok po kroku do prawdziwego Roblox Studio.'}
+                    ? 'Designed specifically for young learners aged 7–16. Every lesson uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, 3D .rbxlx export directly to Roblox Studio, animated video tutorials, and step-by-step instructions.'
+                    : 'Stworzone specjalnie z myślą o młodszych uczniach (7–16 lat). Każda z 30 misji tłumaczy programowanie na przykładzie klocków LEGO, Minecrafta i trampolin, zawiera prosty słowniczek bez trudnego żargonu, grywalny symulator 2D Obby, eksport gotowego świata 3D (.rbxlx) do Roblox Studio oraz animowane wideo-tutoriale.'}
                 </p>
               </div>
 
@@ -1222,8 +1222,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
               </div>
             </div>
 
-            {/* 4 Progressive Age Track Selector Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* 6 Progressive Age Track Selector Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {JUNIOR_TRACKS.map((track) => {
                 const isSelected = track.id === selectedJuniorTrackId;
                 const trackMissions = JUNIOR_ROBLOX_MISSIONS.filter((m) => m.trackId === track.id);
@@ -1254,7 +1254,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                           {isEn ? track.ageRangeEn : track.ageRangePl}
                         </span>
                         <span className="text-[11px] font-mono font-bold text-emerald-300">
-                          {trackMissions.length} {isEn ? 'missions' : 'misje'}
+                          {trackMissions.length} {isEn ? 'missions' : 'misji'}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-white leading-snug">
@@ -1271,8 +1271,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                             ? '✓ Active Track Below'
                             : '✓ Wybrany poziom (zobacz misje niżej)'
                           : isEn
-                          ? 'Show 4 missions →'
-                          : 'Pokaż 4 misje →'}
+                          ? `Show ${trackMissions.length} missions →`
+                          : `Pokaż ${trackMissions.length} misji →`}
                       </span>
                     </div>
                   </button>

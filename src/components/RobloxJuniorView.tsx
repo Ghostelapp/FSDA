@@ -97,12 +97,14 @@ export const RobloxJuniorView: React.FC = () => {
     return Array.from(new Set([...localCompletedIds, ...fromCloud]));
   }, [currentUser?.claimedRewards, localCompletedIds]);
 
-  // Collapsible Track Tree state (4 age tracks, only Level 1 open initially for zero-scroll compactness)
+  // Collapsible Track Tree state (6 age tracks, only Level 1 open initially for zero-scroll compactness)
   const [expandedTracks, setExpandedTracks] = useState<Record<JuniorTrackId, boolean>>({
     blocks_7_10: true,
     roblox_10_14: false,
     arcade_12_16: false,
     tycoon_13_16: false,
+    multiplayer_13_16: false,
+    ai_boss_14_16: false,
   });
 
   const [selectedMissionId, setSelectedMissionId] = useState<string>(JUNIOR_ROBLOX_MISSIONS[0].id);
