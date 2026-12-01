@@ -24,12 +24,8 @@ const EXPO_PACKAGE_JSON = JSON.stringify(
     },
     dependencies: {
       expo: '~54.0.0',
-      'expo-asset': '~12.0.14',
-      'expo-constants': '~18.0.14',
-      'expo-status-bar': '~3.0.9',
       react: '19.1.0',
       'react-native': '0.81.5',
-      'react-native-safe-area-context': '~5.6.0',
       'react-native-webview': '13.15.0',
     },
     devDependencies: {
@@ -60,7 +56,7 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '11',
+        buildNumber: '12',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
@@ -68,6 +64,7 @@ const EXPO_APP_JSON = JSON.stringify(
         },
         infoPlist: {
           ITSAppUsesNonExemptEncryption: false,
+          UIRequiresFullScreen: false,
           CFBundleLocalizations: ['pl', 'en'],
         },
         privacyManifests: {
@@ -84,7 +81,7 @@ const EXPO_APP_JSON = JSON.stringify(
       },
       android: {
         package: 'com.fullstackacademy.app',
-        versionCode: 11,
+        versionCode: 12,
         adaptiveIcon: {
           foregroundImage: './assets/adaptive-icon.png',
           backgroundColor: '#020617',
@@ -294,19 +291,19 @@ const EXPO_EAS_JSON = JSON.stringify(
   2
 );
 
-const EXPO_APP_TSX = `import React, { useEffect, useRef, useState } from 'react';
+const EXPO_APP_TSX = `import React, { Component, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
   Linking,
   Platform,
+  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
@@ -314,7 +311,9 @@ const ACADEMY_URL = 'https://${PRODUCTION_HOST}/app';
 const MOBILE_BROWSER_UA =
   Platform.OS === 'android'
     ? 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-    : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    : Platform.OS === 'ios' && Platform.isPad
+      ? 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+      : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
 const ALLOWED_IN_APP_HOSTS = [
   '${PRODUCTION_HOST}',
@@ -333,6 +332,19 @@ const ALLOWED_IN_APP_HOSTS = [
   'appleid.apple.com',
 ];
 
+function parseHttpUrlSafe(rawUrl: string) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const match = rawUrl.trim().match(/^(https?:)\\/\\/([^/?#:]+)(?::\\d+)?(\\/[^?#]*)?(\\?[^#]*)?(#.*)?$/i);
+  if (!match) return null;
+  return {
+    protocol: match[1].toLowerCase(),
+    hostname: match[2].toLowerCase(),
+    pathname: match[3] || '/',
+    search: match[4] || '',
+    hash: match[5] || '',
+  };
+}
+
 function isGoogleOrAuthHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (ALLOWED_IN_APP_HOSTS.some((allowed) => host === allowed || host.endsWith(\`.\${allowed}\`))) {
@@ -344,25 +356,43 @@ function isGoogleOrAuthHost(hostname: string): boolean {
 function shouldKeepInWebView(url: string): boolean {
   if (!url || url.startsWith('about:') || url.startsWith('blob:') || url.startsWith('data:')) return true;
   if (url.startsWith('intent://')) return false;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    return isGoogleOrAuthHost(parsed.hostname);
-  } catch {
-    return true;
-  }
+  const parsed = parseHttpUrlSafe(url);
+  if (!parsed) return false;
+  return isGoogleOrAuthHost(parsed.hostname);
 }
 
 function resolveAcademyDeepLink(incomingUrl: string | null | undefined): string | null {
   if (!incomingUrl) return null;
-  try {
-    const parsed = new URL(incomingUrl);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    const host = parsed.hostname.toLowerCase();
-    if (host !== '${PRODUCTION_HOST}' && host !== 'www.${PRODUCTION_HOST}') return null;
-    return \`https://${PRODUCTION_HOST}\${parsed.pathname}\${parsed.search}\${parsed.hash}\`;
-  } catch {
-    return null;
+  const parsed = parseHttpUrlSafe(incomingUrl);
+  if (!parsed) return null;
+  if (parsed.hostname !== '${PRODUCTION_HOST}' && parsed.hostname !== 'www.${PRODUCTION_HOST}') return null;
+  return \`https://${PRODUCTION_HOST}\${parsed.pathname}\${parsed.search}\${parsed.hash}\`;
+}
+
+function SafeAreaProvider({ children }: { children: React.ReactNode }) {
+  return <View style={styles.container}>{children}</View>;
+}
+
+class AppErrorBoundary extends Component<{ children: React.ReactNode }, { hasFatalError: boolean }> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasFatalError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasFatalError: true };
+  }
+  render() {
+    if (this.state.hasFatalError) {
+      return (
+        <SafeAreaView style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>Odświeżanie widoku aplikacji</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => this.setState({ hasFatalError: false })}>
+            <Text style={styles.retryButtonText}>Uruchom ponownie</Text>
+          </TouchableOpacity>
+        </SafeAreaView>
+      );
+    }
+    return this.props.children;
   }
 }
 
@@ -415,7 +445,7 @@ function AcademyShell() {
   }, [canGoBack]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#020617" />
       {hasError ? (
         <View style={styles.errorContainer}>
@@ -454,21 +484,31 @@ function AcademyShell() {
             userAgent={MOBILE_BROWSER_UA}
             injectedJavaScriptBeforeContentLoaded="window.__FSDA_MOBILE_APP__ = true; true;"
             onMessage={() => {}}
-            onShouldStartLoadWithRequest={(req) => {
-              if (req.url.startsWith('intent://')) return false;
-              if (shouldKeepInWebView(req.url)) return true;
-              Linking.openURL(req.url).catch(() => {});
-              return false;
+            onShouldStartLoadWithRequest={(request) => {
+              try {
+                if (!request || !request.url) return true;
+                if (request.url.startsWith('intent://')) return false;
+                if (shouldKeepInWebView(request.url)) return true;
+                Linking.openURL(request.url).catch(() => {});
+                return false;
+              } catch {
+                return true;
+              }
             }}
-            onNavigationStateChange={(nav) => {
-              setCanGoBack(nav.canGoBack);
-              if (!nav.loading) {
-                setHasLoadedInitialPage(true);
-                if (nav.url === 'about:blank' && webViewRef.current) {
-                  webViewRef.current.injectJavaScript(
-                    \`window.location.replace(\${JSON.stringify(ACADEMY_URL)}); true;\`
-                  );
+            onNavigationStateChange={(navState) => {
+              try {
+                if (!navState) return;
+                setCanGoBack(Boolean(navState.canGoBack));
+                if (!navState.loading) {
+                  setHasLoadedInitialPage(true);
+                  if (navState.url === 'about:blank' && webViewRef.current) {
+                    webViewRef.current.injectJavaScript(
+                      \`window.location.replace(\${JSON.stringify(ACADEMY_URL)}); true;\`
+                    );
+                  }
                 }
+              } catch {
+                setHasLoadedInitialPage(true);
               }
             }}
             onLoad={() => setHasLoadedInitialPage(true)}
@@ -500,14 +540,16 @@ function AcademyShell() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AcademyShell />
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <AcademyShell />
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#020617' },
+  container: { flex: 1, backgroundColor: '#020617', paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0 },
   webviewWrapper: { flex: 1, backgroundColor: '#020617' },
   webview: { flex: 1, backgroundColor: '#020617' },
   loadingOverlay: {

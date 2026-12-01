@@ -1,25 +1,28 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Component, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
   Linking,
   Platform,
+  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
 const ACADEMY_URL = 'https://fsda.tech/app';
-// Standard Chrome / Safari Mobile UA (no custom app token so Google OAuth never flags disallowed_useragent)
+
+// Standard Chrome / Safari Mobile & iPadOS UA (no custom app token so Google OAuth never flags disallowed_useragent)
 const MOBILE_BROWSER_UA =
   Platform.OS === 'android'
     ? 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-    : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    : Platform.OS === 'ios' && Platform.isPad
+      ? 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+      : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
 const ALLOWED_IN_APP_HOSTS = [
   'fsda.tech',
@@ -38,6 +41,31 @@ const ALLOWED_IN_APP_HOSTS = [
   'appleid.apple.com',
 ];
 
+interface ParsedHttpUrl {
+  protocol: string;
+  hostname: string;
+  pathname: string;
+  search: string;
+  hash: string;
+}
+
+/**
+ * Pure regex URL parser safe for React Native Hermes (where built-in new URL().hostname
+ * can throw "URL.hostname is not implemented" without an external polyfill).
+ */
+function parseHttpUrlSafe(rawUrl: string): ParsedHttpUrl | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const match = rawUrl.trim().match(/^(https?:)\/\/([^/?#:]+)(?::\d+)?(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i);
+  if (!match) return null;
+  return {
+    protocol: match[1].toLowerCase(),
+    hostname: match[2].toLowerCase(),
+    pathname: match[3] || '/',
+    search: match[4] || '',
+    hash: match[5] || '',
+  };
+}
+
 function isGoogleOrAuthHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (
@@ -54,27 +82,61 @@ function shouldKeepInWebView(url: string): boolean {
   if (url.startsWith('about:') || url.startsWith('blob:') || url.startsWith('data:')) {
     return true;
   }
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return false;
-    }
-    return isGoogleOrAuthHost(parsed.hostname);
-  } catch {
-    return true;
+  if (url.startsWith('intent://')) {
+    return false;
   }
+  const parsed = parseHttpUrlSafe(url);
+  if (!parsed) {
+    return false;
+  }
+  return isGoogleOrAuthHost(parsed.hostname);
 }
 
 function resolveAcademyDeepLink(incomingUrl: string | null | undefined): string | null {
   if (!incomingUrl) return null;
-  try {
-    const parsed = new URL(incomingUrl);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    const host = parsed.hostname.toLowerCase();
-    if (host !== 'fsda.tech' && host !== 'www.fsda.tech') return null;
-    return `https://fsda.tech${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return null;
+  const parsed = parseHttpUrlSafe(incomingUrl);
+  if (!parsed) return null;
+  if (parsed.hostname !== 'fsda.tech' && parsed.hostname !== 'www.fsda.tech') return null;
+  return `https://fsda.tech${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
+/**
+ * Pure React Native SafeAreaProvider wrapper that avoids the third-party
+ * RNCSafeAreaProvider native view crash on iOS/iPadOS under Legacy Architecture.
+ */
+function SafeAreaProvider({ children }: { children: React.ReactNode }) {
+  return <View style={styles.container}>{children}</View>;
+}
+
+class AppErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasFatalError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasFatalError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasFatalError: true };
+  }
+
+  render() {
+    if (this.state.hasFatalError) {
+      return (
+        <SafeAreaView style={styles.errorContainer}>
+          <Text style={styles.errorBadge}>FULL STACK ACADEMY</Text>
+          <Text style={styles.errorTitle}>Odświeżanie widoku aplikacji</Text>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={() => this.setState({ hasFatalError: false })}
+          >
+            <Text style={styles.retryButtonText}>Uruchom ponownie</Text>
+          </TouchableOpacity>
+        </SafeAreaView>
+      );
+    }
+    return this.props.children;
   }
 }
 
@@ -143,7 +205,7 @@ function AcademyShell() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#020617" />
 
       {hasError ? (
@@ -185,25 +247,35 @@ function AcademyShell() {
               // Required on Android so react-native-webview injects window.ReactNativeWebView
             }}
             onShouldStartLoadWithRequest={(request) => {
-              // Prevent Android intent:// handoff from splitting Google OAuth into external Chrome (causes 400 Malformed)
-              if (request.url.startsWith('intent://')) {
+              try {
+                if (!request || !request.url) return true;
+                // Prevent Android intent:// handoff from splitting Google OAuth into external Chrome
+                if (request.url.startsWith('intent://')) {
+                  return false;
+                }
+                if (shouldKeepInWebView(request.url)) {
+                  return true;
+                }
+                Linking.openURL(request.url).catch(() => {});
                 return false;
-              }
-              if (shouldKeepInWebView(request.url)) {
+              } catch {
                 return true;
               }
-              Linking.openURL(request.url).catch(() => {});
-              return false;
             }}
             onNavigationStateChange={(navState) => {
-              setCanGoBack(navState.canGoBack);
-              if (!navState.loading) {
-                setHasLoadedInitialPage(true);
-                if (navState.url === 'about:blank' && webViewRef.current) {
-                  webViewRef.current.injectJavaScript(
-                    `window.location.replace(${JSON.stringify(ACADEMY_URL)}); true;`
-                  );
+              try {
+                if (!navState) return;
+                setCanGoBack(Boolean(navState.canGoBack));
+                if (!navState.loading) {
+                  setHasLoadedInitialPage(true);
+                  if (navState.url === 'about:blank' && webViewRef.current) {
+                    webViewRef.current.injectJavaScript(
+                      `window.location.replace(${JSON.stringify(ACADEMY_URL)}); true;`
+                    );
+                  }
                 }
+              } catch {
+                setHasLoadedInitialPage(true);
               }
             }}
             onLoad={() => setHasLoadedInitialPage(true)}
@@ -236,9 +308,11 @@ function AcademyShell() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AcademyShell />
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <AcademyShell />
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 
@@ -246,6 +320,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#020617',
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0,
   },
   webviewWrapper: {
     flex: 1,

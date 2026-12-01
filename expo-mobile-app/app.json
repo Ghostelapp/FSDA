@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",
@@ -26,6 +26,7 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "UIRequiresFullScreen": false,
         "CFBundleLocalizations": [
           "pl",
           "en"
@@ -47,7 +48,7 @@
     },
     "android": {
       "package": "com.fullstackacademy.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#020617"

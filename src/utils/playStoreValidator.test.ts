@@ -157,7 +157,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
     fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8')
   ) as AppStoreListingMeta;
   assert.equal(appStoreMeta.version, '3.2.1');
-  assert.equal(appStoreMeta.buildNumber, '11');
+  assert.equal(appStoreMeta.buildNumber, '12');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 
@@ -170,7 +170,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   const expoAppJson = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/app.json'), 'utf-8'));
   assert.equal(expoAppJson.expo.version, '3.2.1');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
-  assert.equal(expoAppJson.expo.ios.buildNumber, '11');
+  assert.equal(expoAppJson.expo.ios.buildNumber, '12');
+  assert.equal(expoAppJson.expo.ios.infoPlist.UIRequiresFullScreen, false);
   assert.ok(expoAppJson.expo.ios.associatedDomains.includes('applinks:fsda.tech'));
   assert.deepEqual(expoAppJson.expo.ios.infoPlist.CFBundleLocalizations, ['pl', 'en']);
   assert.equal(
