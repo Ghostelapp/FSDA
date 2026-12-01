@@ -298,6 +298,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
 
   // Interactive FAQ Accordion state
   const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
+  const [activeLandingSection, setActiveLandingSection] = useState<
+    'program-kursu' | 'metoda-nauki' | 'projekty-portfolio' | 'kalkulator-sciezki' | 'plany-dostepu' | 'faq'
+  >('program-kursu');
 
   const categories = [
     'Wszystkie',
@@ -387,6 +390,22 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   };
 
   const scrollToSection = (id: string) => {
+    const validTabIds = [
+      'program-kursu',
+      'metoda-nauki',
+      'projekty-portfolio',
+      'kalkulator-sciezki',
+      'plany-dostepu',
+      'faq',
+    ] as const;
+    if ((validTabIds as readonly string[]).includes(id)) {
+      setActiveLandingSection(id as typeof validTabIds[number]);
+      const tabsEl = document.getElementById('landing-explorer-tabs');
+      if (tabsEl) {
+        tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1006,10 +1025,71 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
       </section>
 
       {/* =====================================================================
+          ZERO-SCROLL SECTION SWITCHER BAR (Interactive Tabs Instead of Long Page Scroll)
+      ===================================================================== */}
+      <div
+        id="landing-explorer-tabs"
+        className="sticky top-[57px] z-30 border-b border-white/10 bg-[#080C15]/95 backdrop-blur-xl py-3"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 shrink-0">
+            {isEn ? 'Explore Section (No Long Scrolling):' : 'Wybierz Sekcję (Bez Długiego Przewijania):'}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                {
+                  id: 'program-kursu',
+                  label: isEn ? '1. Syllabus (15 Modules)' : '1. Program i Drzewko (15 Modułów)',
+                },
+                {
+                  id: 'metoda-nauki',
+                  label: isEn ? '2. 80% Method & Simulators' : '2. Metoda 80% i Symulatory',
+                },
+                {
+                  id: 'projekty-portfolio',
+                  label: isEn ? '3. Portfolio (12 Projects)' : '3. Portfolio (12 Projektów)',
+                },
+                {
+                  id: 'kalkulator-sciezki',
+                  label: isEn ? '4. Pace & Salary Calculator' : '4. Kalkulator Tempa i Zarobków',
+                },
+                {
+                  id: 'plany-dostepu',
+                  label: isEn ? '5. Free Access (0 PLN)' : '5. Darmowy Dostęp (0 zł)',
+                },
+                {
+                  id: 'faq',
+                  label: isEn ? '6. FAQ' : '6. Pytania FAQ',
+                },
+              ] as const
+            ).map((tab) => {
+              const isSelected = activeLandingSection === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveLandingSection(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-white/[0.04] text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.08] border border-white/[0.06]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
           2. ASYMMETRIC INTERACTIVE BENTO STUDIO ("Method & Tools")
              Breaks monotonous equal columns with dynamic col-spans & micro-interactions
       ===================================================================== */}
-      <section id="metoda-nauki" className="bg-[#090D16] py-20 lg:py-24 border-b border-white/[0.08]">
+      {activeLandingSection === 'metoda-nauki' && (
+      <section id="metoda-nauki" className="bg-[#090D16] py-12 lg:py-16 border-b border-white/[0.08]">
         <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-12">
           <RevealBlock className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
@@ -1386,12 +1466,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           3. VERTICAL MILESTONE TIMELINE & STICKY DARK INSPECTOR ("Curriculum")
              Breaks the boxed-list look with an architectural spine + live inspector
       ===================================================================== */}
-      <section id="program-kursu" className="bg-[#06080E] py-20 lg:py-24 border-b border-white/[0.08]">
+      {activeLandingSection === 'program-kursu' && (
+      <section id="program-kursu" className="bg-[#06080E] py-12 lg:py-16 border-b border-white/[0.08]">
         <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-10">
           <RevealBlock className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
@@ -1442,9 +1524,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </div>
           </RevealBlock>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left 7 cols: Vertical Milestone Timeline Spine */}
-            <div className="lg:col-span-7 relative pl-6 border-l border-white/10 space-y-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left 7 cols: Compact 2-Column Module Selector Grid (Zero Long Scroll) */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-1">
               {filteredModules.map((mod) => {
                 const isSelected = activeModule.id === mod.id;
                 return (
@@ -1452,36 +1534,25 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                     key={mod.id}
                     type="button"
                     onClick={() => setExpandedModuleId(mod.id)}
-                    className={`relative w-full text-left px-5 py-4 rounded-xl border transition-all duration-200 flex items-start justify-between gap-4 ${
+                    className={`relative w-full text-left px-4 py-3 rounded-xl border transition-all duration-200 flex items-start justify-between gap-3 cursor-pointer ${
                       isSelected
-                        ? 'border-indigo-500/60 bg-[#10172A] translate-x-1'
-                        : 'border-transparent hover:border-white/[0.08] hover:bg-[#0B101B]'
+                        ? 'border-indigo-500/70 bg-[#10172A] shadow-md'
+                        : 'border-white/[0.07] bg-[#0B101B]/70 hover:border-white/[0.15] hover:bg-[#0B101B]'
                     }`}
                   >
-                    {/* Timeline Node Dot directly aligned on the spine */}
-                    <span
-                      aria-hidden="true"
-                      className={`absolute -left-[29px] top-6 h-2.5 w-2.5 rounded-full border transition-all ${
-                        isSelected
-                          ? 'bg-indigo-500 border-indigo-300 scale-125'
-                          : 'bg-[#06080E] border-white/25'
-                      }`}
-                    />
                     <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#94A3B8]">
                         <span className="font-mono tabular-nums font-bold text-indigo-400">
-                          {isEn ? 'Module' : 'Moduł'} {String(mod.id).padStart(2, '0')}
+                          {isEn ? 'Mod' : 'Moduł'} {String(mod.id).padStart(2, '0')}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{mod.displayCategory}</span>
+                        <span className="truncate">{mod.displayCategory}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono tabular-nums">
-                          {mod.lessons.length} {isEn ? 'lessons' : 'lekcji'}
+                          {mod.lessons.length} {isEn ? 'les.' : 'lek.'}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{mod.durationHours}h</span>
                       </div>
-                      <h3 className="text-sm sm:text-base font-bold text-[#F8FAFC] leading-snug">
+                      <h3 className="text-xs sm:text-sm font-bold text-[#F8FAFC] leading-snug line-clamp-1">
                         {mod.title}
                       </h3>
                     </div>
@@ -1749,11 +1820,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           4. ARCHITECTURE BLUEPRINT STAGE & ASYMMETRIC GRADUATE SPOTLIGHT
       ===================================================================== */}
-      <section id="projekty-portfolio" className="bg-[#090D16] py-20 lg:py-24 border-b border-white/[0.08]">
+      {activeLandingSection === 'projekty-portfolio' && (
+      <section id="projekty-portfolio" className="bg-[#090D16] py-12 lg:py-16 border-b border-white/[0.08]">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           {/* Interactive Architecture Stage */}
           <RevealBlock className="space-y-8">
@@ -1877,11 +1950,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           5. INTERACTIVE CAREER CALCULATOR & SALARY BENCHMARK METER
       ===================================================================== */}
-      <section id="kalkulator-sciezki" className="bg-[#06080E] py-20 lg:py-24 border-b border-white/[0.08]">
+      {activeLandingSection === 'kalkulator-sciezki' && (
+      <section id="kalkulator-sciezki" className="bg-[#06080E] py-12 lg:py-16 border-b border-white/[0.08]">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Left: Interactive Track & Pace Calculator */}
@@ -2194,11 +2269,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           6. ACCESS MODES (100% Free Open Reading + Free Student Account)
       ===================================================================== */}
-      <section id="plany-dostepu" className="bg-[#090D16] py-20 lg:py-24 border-b border-white/[0.08]">
+      {activeLandingSection === 'plany-dostepu' && (
+      <section id="plany-dostepu" className="bg-[#090D16] py-12 lg:py-16 border-b border-white/[0.08]">
         <div className="mx-auto max-w-5xl px-4 sm:px-8 space-y-10">
           <RevealBlock className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-2.5">
@@ -2386,11 +2463,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* =====================================================================
           7. FAQ ACCORDION & DARK PORTFOLIO DESK CLOSING INVITATION
       ===================================================================== */}
-      <section id="faq" className="bg-[#06080E] py-20 lg:py-24">
+      {activeLandingSection === 'faq' && (
+      <section id="faq" className="bg-[#06080E] py-12 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-7 space-y-8">
@@ -2502,6 +2581,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
 
       {/* Smooth Back-to-Top Floating Button */}
       <button

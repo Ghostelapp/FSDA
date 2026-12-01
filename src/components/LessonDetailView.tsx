@@ -86,10 +86,14 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [independentHintVisible, setIndependentHintVisible] = useState(false);
   const [comfortTextSize, setComfortTextSize] = useState<boolean>(true);
-  const [stepFilter, setStepFilter] = useState<LessonStepId>('all');
+  const [stepFilter, setStepFilter] = useState<LessonStepId>('1-teoria');
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
   const [showWalkthroughSteps, setShowWalkthroughSteps] = useState<boolean>(false);
   const [showOptionalTasks, setShowOptionalTasks] = useState<boolean>(false);
+  const [showOverviewDetails, setShowOverviewDetails] = useState<boolean>(false);
+  const [activeTheoryCardIndex, setActiveTheoryCardIndex] = useState<number>(0);
+  const [activeStage2SubTab, setActiveStage2SubTab] = useState<'examples' | 'steps' | 'mistakes'>('examples');
+  const [activeCodeExampleIndex, setActiveCodeExampleIndex] = useState<number>(0);
 
   // Verification gates state
   const [editorCodeDraft, setEditorCodeDraft] = useState<{ html: string; css: string; js: string }>(() => {
@@ -114,9 +118,13 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     setQuizScore(null);
     setIndependentHintVisible(false);
     setVerificationBanner(null);
-    setStepFilter('all');
+    setStepFilter('1-teoria');
     setShowWalkthroughSteps(false);
     setShowOptionalTasks(false);
+    setShowOverviewDetails(false);
+    setActiveTheoryCardIndex(0);
+    setActiveStage2SubTab('examples');
+    setActiveCodeExampleIndex(0);
 
     const saved = currentUser.savedCode?.[lesson.interactiveExercise.id];
     const initialCode = {
@@ -519,11 +527,11 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'all', label: isEn ? 'Full view' : 'Pełny widok', done: isCompleted },
               { id: '1-teoria', label: isEn ? `1. Theory (${theorySections.length})` : `1. Teoria (${theorySections.length})`, done: false },
               { id: '2-przyklady', label: isEn ? '2. Examples & mistakes' : '2. Przykłady i błędy', done: false },
               { id: '3-cwiczenie', label: isEn ? '3. Code workshop' : '3. Warsztat kodu', done: exercisePassed },
               { id: '4-quiz', label: `4. Quiz (${lesson.quiz.length})`, done: quizPassed },
+              { id: 'all', label: isEn ? 'Full view (all)' : 'Pełny widok', done: isCompleted },
             ].map((tab) => {
               const active = stepFilter === tab.id;
               return (
@@ -568,263 +576,328 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
           className="space-y-8 will-change-transform"
         >
       {/* =====================================================================
-          STAGE 1: TEORIA, ANALOGIA, SŁOWNICZEK I KARTY ZAGADNIEŃ
+          STAGE 1: TEORIA, ANALOGIA, SŁOWNICZEK I KARTY ZAGADNIEŃ (COMPACT SLIDES)
       ===================================================================== */}
       {(stepFilter === 'all' || stepFilter === '1-teoria') && (
-        <div className="space-y-6">
-          
-          {/* Unified Lesson Overview Panel (Analogy + Objectives + Mini-Glossary) */}
+        <div className="space-y-4">
+          {/* Unified Lesson Overview Panel (Analogy + Collapsible Objectives & Mini-Glossary) */}
           <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 overflow-hidden shadow-lg">
-            {/* Top Banner: Simple Analogy */}
-            <div className="p-4 sm:p-7 bg-gradient-to-r from-emerald-950/35 via-slate-900/90 to-slate-900/90 border-b border-slate-800/80">
-              <div className="flex flex-col sm:flex-row items-start gap-2.5 sm:gap-4">
-                <div className="flex items-center gap-2 sm:block shrink-0">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 shrink-0">
+            {/* Top Banner: Simple Analogy + Toggle Button for Objectives/Glossary */}
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-950/35 via-slate-900/90 to-slate-900/90">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 shrink-0 mt-0.5">
                     <Compass className="h-4 w-4 sm:h-5 sm:w-5" />
                   </div>
-                  <span className="sm:hidden text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                    {isEn ? 'Real-world analogy' : 'Analogia z życia'}
-                  </span>
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                      {isEn
+                        ? 'Understand it in 30 seconds • Real-world analogy'
+                        : 'Zrozum temat w 30 sekund • Analogia z życia'}
+                    </span>
+                    <h2 className="text-sm sm:text-base font-bold text-white leading-snug">
+                      <RichInlineText text={beginnerAid.analogyTitle} />
+                    </h2>
+                    <p className="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-[74ch]">
+                      <RichInlineText text={beginnerAid.analogyText} />
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-1.5 min-w-0 w-full">
-                  <span className="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                    {isEn
-                      ? 'Understand it in 30 seconds • Real-world analogy'
-                      : 'Zrozum temat w 30 sekund • Analogia z życia'}
+
+                <button
+                  type="button"
+                  onClick={() => setShowOverviewDetails((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-950/90 hover:bg-slate-800 text-xs font-bold text-indigo-300 shrink-0 self-start sm:self-center cursor-pointer"
+                >
+                  <span>
+                    {showOverviewDetails
+                      ? isEn
+                        ? 'Hide goals & glossary'
+                        : 'Ukryj cele i słowniczek'
+                      : isEn
+                      ? `Goals (${lesson.objectives.length}) & Glossary (${beginnerAid.glossary.length})`
+                      : `Cele (${lesson.objectives.length}) i Słowniczek (${beginnerAid.glossary.length})`}
                   </span>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
-                    <RichInlineText text={beginnerAid.analogyTitle} />
-                  </h2>
-                  <p className="text-slate-200 text-sm sm:text-[15px] leading-relaxed max-w-[74ch]">
-                    <RichInlineText text={beginnerAid.analogyText} />
-                  </p>
-                </div>
+                  {showOverviewDetails ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
             </div>
 
-            {/* Two-Column Architectural Grid: Objectives & Key Terms */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80">
-              {/* Left Column: Learning Objectives & Prerequisites */}
-              <div className="lg:col-span-6 p-4 sm:p-6 space-y-3.5 sm:space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
-                    <ListChecks className="h-4 w-4 text-indigo-400 shrink-0" />
-                    {isEn ? 'What you will learn in this lesson' : 'Czego nauczysz się w tej lekcji'}
-                  </h3>
-                  <span className="text-[11px] font-mono text-slate-400 tabular-nums shrink-0">
-                    {isEn
-                      ? `${lesson.objectives.length} ${lesson.objectives.length === 1 ? 'goal' : 'goals'}`
-                      : `${lesson.objectives.length} cele`}
-                  </span>
+            {/* Collapsible Two-Column Grid: Objectives & Key Terms */}
+            {showOverviewDetails && (
+              <div className="border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80">
+                <div className="lg:col-span-6 p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+                      <ListChecks className="h-4 w-4 text-indigo-400 shrink-0" />
+                      {isEn ? 'What you will learn in this lesson' : 'Czego nauczysz się w tej lekcji'}
+                    </h3>
+                  </div>
+
+                  <ul className="space-y-2">
+                    {lesson.objectives.map((obj, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs text-slate-200 leading-relaxed">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>{renderInlineTokens(parseInlineTokens(obj))}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <ul className="space-y-2.5">
-                  {lesson.objectives.map((obj, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{renderInlineTokens(parseInlineTokens(obj))}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {lesson.prerequisites && lesson.prerequisites.length > 0 && (
-                  <div className="pt-3 border-t border-slate-800/70 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400 mr-1">
-                      {isEn ? 'Prerequisites:' : 'Wymagania wstępne:'}
-                    </span>
-                    {lesson.prerequisites.map((pre, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded-md bg-slate-950/90 border border-slate-800 text-[11px] text-slate-300"
-                      >
-                        <RichInlineText text={pre} />
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column: Mini Glossary of Terms */}
-              <div className="lg:col-span-6 p-4 sm:p-6 space-y-3.5 sm:space-y-4 bg-slate-950/30">
-                <div className="flex items-center justify-between">
+                <div className="lg:col-span-6 p-4 sm:p-5 space-y-3 bg-slate-950/30">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
                     <Lightbulb className="h-4 w-4 text-amber-400" />
                     {isEn ? 'Key terms glossary' : 'Słowniczek pojęć z tej lekcji'}
                   </h3>
-                  <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                    {isEn
-                      ? `${beginnerAid.glossary.length} ${beginnerAid.glossary.length === 1 ? 'term' : 'terms'}`
-                      : `${beginnerAid.glossary.length} pojęcia`}
-                  </span>
-                </div>
 
-                <dl className="divide-y divide-slate-800/70">
-                  {beginnerAid.glossary.map((item, idx) => (
-                    <div key={idx} className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
-                      <dt className="font-mono text-xs font-bold shrink-0 sm:w-44">
-                        <RichInlineText
-                          text={item.term.includes('<') || item.term.includes('`') ? item.term : `\`${item.term}\``}
-                        />
-                      </dt>
-                      <dd className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-                        <RichInlineText text={item.simpleDefinition} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                  <dl className="divide-y divide-slate-800/70">
+                    {beginnerAid.glossary.map((item, idx) => (
+                      <div key={idx} className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
+                        <dt className="font-mono text-xs font-bold shrink-0 sm:w-40">
+                          <RichInlineText
+                            text={item.term.includes('<') || item.term.includes('`') ? item.term : `\`${item.term}\``}
+                          />
+                        </dt>
+                        <dd className="text-xs text-slate-300 leading-relaxed">
+                          <RichInlineText text={item.simpleDefinition} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               </div>
-            </div>
+            )}
           </section>
 
-          {/* Quick-Jump Table of Contents when lesson has 2+ Theory Topic Cards */}
+          {/* Interactive Slide Switcher for Theory Topic Cards (Zero Endless Scrolling!) */}
           {theorySections.length > 1 && (
             <nav
               aria-label={isEn ? 'Topics in this lesson' : 'Spis zagadnień w tej lekcji'}
-              className="rounded-xl border border-slate-800/90 bg-slate-900/50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl border border-slate-800/90 bg-slate-900/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300 shrink-0">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-300 shrink-0">
                 <BookOpen className="h-4 w-4 text-indigo-400 shrink-0" />
                 <span>
                   {isEn
-                    ? `Theory sections (${theorySections.length}):`
-                    : `Spis części teoretycznych (${theorySections.length}):`}
+                    ? `Select Theory Part (${theorySections.length}):`
+                    : `Wybierz część teorii (${theorySections.length}):`}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {theorySections.map((sec) => (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => scrollToTopic(sec.id)}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/40 text-xs text-slate-200 transition-colors text-left"
-                  >
-                    <span className="font-mono text-[11px] font-bold text-indigo-400 tabular-nums">
-                      0{sec.index}
-                    </span>
-                    <span className="truncate max-w-[260px]">
-                      <RichInlineText
-                        text={sec.title.replace(/^\d+\.\s*/, '').replace(/:\s*$/, '')}
-                      />
-                    </span>
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {theorySections.map((sec, idx) => {
+                  const isCurrentSlide = activeTheoryCardIndex === idx;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => setActiveTheoryCardIndex(idx)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                        isCurrentSlide
+                          ? 'bg-indigo-600 border-indigo-400 text-white shadow'
+                          : 'bg-slate-950/90 hover:bg-slate-800 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] tabular-nums">
+                        0{sec.index}
+                      </span>
+                      <span className="truncate max-w-[160px]">
+                        <RichInlineText
+                          text={sec.title.replace(/^\d+\.\s*/, '').replace(/:\s*$/, '')}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveTheoryCardIndex((prev) => (prev === -1 ? 0 : -1))
+                  }
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                    activeTheoryCardIndex === -1
+                      ? 'bg-indigo-600 border-indigo-400 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {activeTheoryCardIndex === -1
+                    ? isEn
+                      ? 'Slide view'
+                      : 'Widok po 1 karcie'
+                    : isEn
+                    ? 'Show all'
+                    : 'Pokaż wszystkie'}
+                </button>
               </div>
             </nav>
           )}
 
-          {/* Numbered Theory Topic Cards (Karty Zagadnień) */}
-          <div className="space-y-6">
-            {theorySections.map((section) => (
-              <article
-                key={section.id}
-                id={section.id}
-                className="scroll-mt-24 rounded-2xl border border-slate-800/90 bg-slate-900/65 p-6 sm:p-8 shadow-lg space-y-5"
-              >
-                {/* Topic Card Header */}
-                <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/30 font-mono text-xs font-bold text-indigo-300 tabular-nums">
-                      0{section.index}
-                    </span>
-                    <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        {isEn
-                          ? `Part ${section.index} of ${theorySections.length}`
-                          : `Część ${section.index} z ${theorySections.length}`}
+          {/* Numbered Theory Topic Cards (Shows only the active card unless 'all' or -1 is selected) */}
+          <div className="space-y-4">
+            {theorySections
+              .filter((_, idx) => stepFilter === 'all' || activeTheoryCardIndex === -1 || idx === activeTheoryCardIndex)
+              .map((section) => (
+                <article
+                  key={section.id}
+                  id={section.id}
+                  className="scroll-mt-24 rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 sm:p-6 shadow-lg space-y-4"
+                >
+                  {/* Topic Card Header */}
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/30 font-mono text-xs font-bold text-indigo-300 tabular-nums">
+                        0{section.index}
                       </span>
-                      <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-                        {renderInlineTokens(parseInlineTokens(section.title.replace(/^\d+\.\s*/, '')))}
-                      </h2>
+                      <div>
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          {isEn
+                            ? `Part ${section.index} of ${theorySections.length}`
+                            : `Część ${section.index} z ${theorySections.length}`}
+                        </span>
+                        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                          {renderInlineTokens(parseInlineTokens(section.title.replace(/^\d+\.\s*/, '')))}
+                        </h2>
+                      </div>
                     </div>
+
+                    {theorySections.length > 1 && activeTheoryCardIndex !== -1 && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={activeTheoryCardIndex <= 0}
+                          onClick={() => setActiveTheoryCardIndex((prev) => Math.max(0, prev - 1))}
+                          className="px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-950 text-xs font-bold text-slate-300 disabled:opacity-35 hover:bg-slate-800 cursor-pointer"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          disabled={activeTheoryCardIndex >= theorySections.length - 1}
+                          onClick={() =>
+                            setActiveTheoryCardIndex((prev) =>
+                              Math.min(theorySections.length - 1, prev + 1)
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-950 text-xs font-bold text-slate-300 disabled:opacity-35 hover:bg-slate-800 cursor-pointer"
+                        >
+                          →
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                {/* Topic Card Content Blocks */}
-                <div className="space-y-5">
-                  {section.blocks.map((block, bIdx) => {
-                    if (block.type === 'code_block') {
-                      return (
-                        <div key={bIdx} className="my-4">
-                          <CodeBlock
-                            code={block.code}
-                            language={block.language}
-                            title={
-                              isEn
-                                ? `Syntax Example (${block.language.toUpperCase()})`
-                                : `Przykład składni (${block.language.toUpperCase()})`
-                            }
-                            badge={isEn ? 'Pattern' : 'Wzorzec'}
-                            badgeColor="indigo"
-                          />
-                        </div>
-                      );
-                    }
+                  {/* Topic Card Content Blocks */}
+                  <div className="space-y-4">
+                    {section.blocks.map((block, bIdx) => {
+                      if (block.type === 'code_block') {
+                        return (
+                          <div key={bIdx} className="my-3">
+                            <CodeBlock
+                              code={block.code}
+                              language={block.language}
+                              title={
+                                isEn
+                                  ? `Syntax Example (${block.language.toUpperCase()})`
+                                  : `Przykład składni (${block.language.toUpperCase()})`
+                              }
+                              badge={isEn ? 'Pattern' : 'Wzorzec'}
+                              badgeColor="indigo"
+                            />
+                          </div>
+                        );
+                      }
 
-                    if (block.type === 'ordered_list') {
-                      return (
-                        <ol
-                          key={bIdx}
-                          className="divide-y divide-slate-800/70 rounded-xl border border-slate-800/80 bg-slate-950/50 px-5 py-2"
-                        >
-                          {block.items.map((item, i) => (
-                            <li key={i} className="py-3.5 flex items-start gap-3.5">
-                              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-500/15 border border-indigo-500/30 font-mono text-xs font-bold text-indigo-300 tabular-nums">
-                                {item.number}
-                              </span>
-                              <div className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
-                                {item.title && (
-                                  <span className="font-bold text-white mr-1.5">
-                                    {renderInlineTokens(item.title)}
-                                    {item.title[item.title.length - 1]?.content?.trim().endsWith(':') ? '' : ':'}
-                                  </span>
-                                )}
-                                <span>{renderInlineTokens(item.body)}</span>
-                              </div>
-                            </li>
-                          ))}
-                        </ol>
-                      );
-                    }
+                      if (block.type === 'ordered_list') {
+                        return (
+                          <ol
+                            key={bIdx}
+                            className="divide-y divide-slate-800/70 rounded-xl border border-slate-800/80 bg-slate-950/50 px-4 py-1.5"
+                          >
+                            {block.items.map((item, i) => (
+                              <li key={i} className="py-2.5 flex items-start gap-3">
+                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-500/15 border border-indigo-500/30 font-mono text-xs font-bold text-indigo-300 tabular-nums">
+                                  {item.number}
+                                </span>
+                                <div className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
+                                  {item.title && (
+                                    <span className="font-bold text-white mr-1.5">
+                                      {renderInlineTokens(item.title)}
+                                      {item.title[item.title.length - 1]?.content?.trim().endsWith(':') ? '' : ':'}
+                                    </span>
+                                  )}
+                                  <span>{renderInlineTokens(item.body)}</span>
+                                </div>
+                              </li>
+                            ))}
+                          </ol>
+                        );
+                      }
 
-                    if (block.type === 'unordered_list') {
-                      return (
-                        <ul
-                          key={bIdx}
-                          className="divide-y divide-slate-800/60 rounded-xl border border-slate-800/80 bg-slate-950/40 px-5 py-2"
-                        >
-                          {block.items.map((itemTokens, i) => (
-                            <li key={i} className="py-3 flex items-start gap-3">
-                              <span className="mt-2 h-2 w-2 rounded-full bg-indigo-400 shrink-0" />
-                              <span className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
-                                {renderInlineTokens(itemTokens)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      );
-                    }
+                      if (block.type === 'unordered_list') {
+                        return (
+                          <ul
+                            key={bIdx}
+                            className="divide-y divide-slate-800/60 rounded-xl border border-slate-800/80 bg-slate-950/40 px-4 py-1.5"
+                          >
+                            {block.items.map((itemTokens, i) => (
+                              <li key={i} className="py-2.5 flex items-start gap-2.5">
+                                <span className="mt-2 h-2 w-2 rounded-full bg-indigo-400 shrink-0" />
+                                <span className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
+                                  {renderInlineTokens(itemTokens)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      }
 
-                    if (block.type === 'paragraph') {
-                      return (
-                        <p key={bIdx} className={`${proseSizeClass} text-slate-200 max-w-[72ch]`}>
-                          {renderInlineTokens(block.tokens)}
-                        </p>
-                      );
-                    }
+                      if (block.type === 'paragraph') {
+                        return (
+                          <p key={bIdx} className={`${proseSizeClass} text-slate-200 max-w-[72ch]`}>
+                            {renderInlineTokens(block.tokens)}
+                          </p>
+                        );
+                      }
 
-                    return null;
-                  })}
-                </div>
-              </article>
-            ))}
+                      return null;
+                    })}
+                  </div>
+                </article>
+              ))}
           </div>
 
           {stepFilter === '1-teoria' && (
-            <div className="flex justify-end pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              {theorySections.length > 1 &&
+              activeTheoryCardIndex !== -1 &&
+              activeTheoryCardIndex < theorySections.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveTheoryCardIndex((prev) =>
+                      Math.min(theorySections.length - 1, prev + 1)
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  <span>
+                    {isEn
+                      ? `Next Theory Part (${activeTheoryCardIndex + 2}/${theorySections.length})`
+                      : `Następna część teorii (${activeTheoryCardIndex + 2}/${theorySections.length})`}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <div />
+              )}
+
               <button
                 type="button"
                 onClick={() => handleStepChange('2-przyklady', true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/60 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/60 transition-all cursor-pointer"
               >
                 <span>
                   {isEn
@@ -839,222 +912,284 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       )}
 
       {/* =====================================================================
-          STAGE 2: PRZYKŁADY KODU, KROK PO KROKU I CZĘSTE BŁĘDY
+          STAGE 2: PRZYKŁADY KODU, KROK PO KROKU I CZĘSTE BŁĘDY (TABBED SUB-DECK)
       ===================================================================== */}
       {(stepFilter === 'all' || stepFilter === '2-przyklady') && (
-        <div className="space-y-8">
-          
-          {/* Code Examples */}
-          {lesson.codeExamples.length > 0 && (
-            <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-6 sm:p-8 shadow-lg space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800/80">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                    <Code2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                      {isEn ? 'Practical patterns' : 'Praktyczne wzorce'}
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-bold text-white">
+        <div className="space-y-4">
+          {/* Sub-Tab Bar inside Stage 2 so Examples, Step-by-Step, and Mistakes don't stack vertically */}
+          {stepFilter !== 'all' && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 p-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveStage2SubTab('examples')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeStage2SubTab === 'examples'
+                    ? 'bg-emerald-600 text-white shadow'
+                    : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                <span>
+                  {isEn
+                    ? `Code Examples (${lesson.codeExamples.length})`
+                    : `Gotowe przykłady kodu (${lesson.codeExamples.length})`}
+                </span>
+              </button>
+
+              {lesson.stepByStepGuide.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveStage2SubTab('steps')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeStage2SubTab === 'steps'
+                      ? 'bg-cyan-600 text-white shadow'
+                      : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>
+                    {isEn
+                      ? `Step-by-step guide (${lesson.stepByStepGuide.length})`
+                      : `Instrukcja krok po kroku (${lesson.stepByStepGuide.length})`}
+                  </span>
+                </button>
+              )}
+
+              {lesson.commonMistakes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveStage2SubTab('mistakes')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeStage2SubTab === 'mistakes'
+                      ? 'bg-rose-600 text-white shadow'
+                      : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <AlertOctagon className="h-3.5 w-3.5" />
+                  <span>
+                    {isEn
+                      ? `Common mistakes (${lesson.commonMistakes.length})`
+                      : `Częste błędy (${lesson.commonMistakes.length})`}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Code Examples (Tabbed by example index so only 1 example shows at a time!) */}
+          {(stepFilter === 'all' || activeStage2SubTab === 'examples') &&
+            lesson.codeExamples.length > 0 && (
+              <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 sm:p-6 shadow-lg space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                      <Code2 className="h-4 w-4" />
+                    </div>
+                    <h2 className="text-base sm:text-lg font-bold text-white">
                       {isEn ? 'Annotated code examples' : 'Gotowe przykłady kodu z wyjaśnieniem'}
                     </h2>
                   </div>
-                </div>
-                <span className="text-xs font-mono text-slate-400 tabular-nums">
-                  {lesson.codeExamples.length}{' '}
-                  {isEn
-                    ? lesson.codeExamples.length === 1
-                      ? 'example'
-                      : 'examples'
-                    : lesson.codeExamples.length === 1
-                    ? 'przykład'
-                    : 'przykłady'}
-                </span>
-              </div>
 
-              <div className="space-y-8">
-                {lesson.codeExamples.map((ex, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-800/90 bg-slate-950/50 p-5 space-y-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                        <span className="font-mono text-xs text-emerald-400 tabular-nums">#{idx + 1}</span>
-                        <span><RichInlineText text={ex.title} /></span>
-                      </h3>
-                      <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
-                        {ex.language}
-                      </span>
+                  {lesson.codeExamples.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {lesson.codeExamples.map((ex, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setActiveCodeExampleIndex(idx)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                            activeCodeExampleIndex === idx
+                              ? 'bg-emerald-600 border-emerald-400 text-white'
+                              : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          #{idx + 1}: {ex.title.slice(0, 26)}
+                        </button>
+                      ))}
                     </div>
+                  )}
+                </div>
 
-                    <CodeBlock
-                      code={ex.code}
-                      language={ex.language}
-                      title={ex.title}
-                      badge={isEn ? `Example #${idx + 1}` : `Przykład #${idx + 1}`}
-                      badgeColor="emerald"
-                    />
-
-                    <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3.5 flex items-start gap-3">
-                      <Lightbulb className="h-4 w-4 text-emerald-400 shrink-0 mt-1" />
-                      <div className="space-y-1">
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                          {isEn ? 'How does this code work?' : 'Jak działa ten kod?'}
+                {lesson.codeExamples
+                  .filter((_, idx) => stepFilter === 'all' || idx === activeCodeExampleIndex)
+                  .map((ex, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-800/90 bg-slate-950/50 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                          <span className="font-mono text-xs text-emerald-400 tabular-nums">
+                            #{stepFilter === 'all' ? idx + 1 : activeCodeExampleIndex + 1}
+                          </span>
+                          <span>
+                            <RichInlineText text={ex.title} />
+                          </span>
+                        </h3>
+                        <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
+                          {ex.language}
                         </span>
-                        <p className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
-                          {renderInlineTokens(parseInlineTokens(ex.explanation))}
-                        </p>
+                      </div>
+
+                      <CodeBlock
+                        code={ex.code}
+                        language={ex.language}
+                        title={ex.title}
+                        badge={
+                          isEn
+                            ? `Example #${stepFilter === 'all' ? idx + 1 : activeCodeExampleIndex + 1}`
+                            : `Przykład #${stepFilter === 'all' ? idx + 1 : activeCodeExampleIndex + 1}`
+                        }
+                        badgeColor="emerald"
+                      />
+
+                      <div className="rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3 flex items-start gap-2.5">
+                        <Lightbulb className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                            {isEn ? 'How does this code work?' : 'Jak działa ten kod?'}
+                          </span>
+                          <p className={`${proseSizeClass} text-slate-200 max-w-[70ch]`}>
+                            {renderInlineTokens(parseInlineTokens(ex.explanation))}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  ))}
+              </section>
+            )}
 
           {/* Step-by-Step Guide */}
-          {lesson.stepByStepGuide.length > 0 && (
-            <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-6 sm:p-8 shadow-lg space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-800/80">
-                <div className="p-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
-                  <Layers className="h-5 w-5" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">
-                    {isEn ? 'Implementation workflow' : 'Procedura wdrożenia'}
-                  </span>
-                  <h2 className="text-lg sm:text-xl font-bold text-white">
+          {(stepFilter === 'all' || activeStage2SubTab === 'steps') &&
+            lesson.stepByStepGuide.length > 0 && (
+              <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 sm:p-6 shadow-lg space-y-4">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-800/80">
+                  <div className="p-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400">
+                    <Layers className="h-4 w-4" />
+                  </div>
+                  <h2 className="text-base sm:text-lg font-bold text-white">
                     {isEn ? 'Step-by-step guide' : 'Instrukcja krok po kroku'}
                   </h2>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {lesson.stepByStepGuide.map((step) => (
-                  <div
-                    key={step.step}
-                    className="rounded-xl border border-slate-800/90 bg-slate-950/60 p-5 flex flex-col justify-between space-y-4"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="h-7 w-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center font-mono text-xs font-bold shrink-0 tabular-nums">
-                          0{step.step}
-                        </span>
-                        <h3 className="text-sm font-bold text-white leading-snug">
-                          <RichInlineText text={step.title} />
-                        </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {lesson.stepByStepGuide.map((step) => (
+                    <div
+                      key={step.step}
+                      className="rounded-xl border border-slate-800/90 bg-slate-950/60 p-4 flex flex-col justify-between space-y-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="h-6 w-6 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center font-mono text-xs font-bold shrink-0 tabular-nums">
+                            0{step.step}
+                          </span>
+                          <h3 className="text-xs sm:text-sm font-bold text-white leading-snug">
+                            <RichInlineText text={step.title} />
+                          </h3>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          {renderInlineTokens(parseInlineTokens(step.description))}
+                        </p>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        {renderInlineTokens(parseInlineTokens(step.description))}
-                      </p>
+                      {step.codeSnippet && (
+                        <div className="pt-2 border-t border-slate-800/80">
+                          <CodeBlock
+                            code={step.codeSnippet}
+                            language={defaultExampleLang}
+                            title={isEn ? `Step 0${step.step}` : `Krok 0${step.step}`}
+                            showLineNumbers={true}
+                          />
+                        </div>
+                      )}
                     </div>
-                    {step.codeSnippet && (
-                      <div className="pt-2 border-t border-slate-800/80">
-                        <CodeBlock
-                          code={step.codeSnippet}
-                          language={defaultExampleLang}
-                          title={isEn ? `Step 0${step.step}` : `Krok 0${step.step}`}
-                          showLineNumbers={true}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+              </section>
+            )}
 
           {/* Side-by-Side Common Mistakes Comparison (Błąd vs. Poprawnie) */}
-          {lesson.commonMistakes.length > 0 && (
-            <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-6 sm:p-8 shadow-lg space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800/80">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
-                    <AlertOctagon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400">
-                      {isEn ? 'Pitfalls & debugging' : 'Pułapki i debugowanie'}
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-bold text-white">
+          {(stepFilter === 'all' || activeStage2SubTab === 'mistakes') &&
+            lesson.commonMistakes.length > 0 && (
+              <section className="rounded-2xl border border-slate-800/90 bg-slate-900/65 p-5 sm:p-6 shadow-lg space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                      <AlertOctagon className="h-4 w-4" />
+                    </div>
+                    <h2 className="text-base sm:text-lg font-bold text-white">
                       {isEn
                         ? 'Common beginner mistakes (Wrong vs. Correct)'
-                        : 'Częste błędy początkujących (Porównanie: Błąd vs. Poprawnie)'}
+                        : 'Częste błędy początkujących (Błąd vs. Poprawnie)'}
                     </h2>
                   </div>
                 </div>
-              </div>
 
-              <div className="space-y-6">
-                {lesson.commonMistakes.map((mistake, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-800/90 bg-slate-950/60 overflow-hidden"
-                  >
-                    {/* Mistake Header */}
-                    <div className="px-5 py-4 bg-slate-900/90 border-b border-slate-800/80 flex flex-wrap items-center gap-2.5">
-                      <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-300 tabular-nums">
-                        {isEn ? `Pitfall #${idx + 1}` : `Pułapka #${idx + 1}`}
-                      </span>
-                      <h3 className="text-sm sm:text-base font-bold text-white">
-                        {renderInlineTokens(parseInlineTokens(mistake.mistake))}
-                      </h3>
-                    </div>
-
-                    {/* Side-by-Side Comparison Grid */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80 p-5 gap-5">
-                      <div className="space-y-3">
-                        <div className="rounded-lg bg-rose-950/25 border border-rose-500/25 p-3 space-y-1">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-rose-400">
-                            <X className="h-4 w-4 shrink-0" />
-                            <span>{isEn ? 'Why does this error happen?' : 'Dlaczego pojawia się błąd?'}</span>
-                          </div>
-                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            {renderInlineTokens(parseInlineTokens(mistake.whyItHappens))}
-                          </p>
-                        </div>
-                        <CodeBlock
-                          code={mistake.badCode}
-                          language={defaultExampleLang}
-                          title={isEn ? 'Buggy code' : 'Kod powodujący błąd'}
-                          badge={isEn ? 'Wrong' : 'Błąd'}
-                          badgeColor="rose"
-                        />
+                <div className="space-y-4">
+                  {lesson.commonMistakes.map((mistake, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-slate-800/90 bg-slate-950/60 overflow-hidden"
+                    >
+                      <div className="px-4 py-3 bg-slate-900/90 border-b border-slate-800/80 flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-300 tabular-nums">
+                          {isEn ? `Pitfall #${idx + 1}` : `Pułapka #${idx + 1}`}
+                        </span>
+                        <h3 className="text-xs sm:text-sm font-bold text-white">
+                          {renderInlineTokens(parseInlineTokens(mistake.mistake))}
+                        </h3>
                       </div>
 
-                      <div className="space-y-3 lg:pl-5 pt-4 lg:pt-0">
-                        <div className="rounded-lg bg-emerald-950/25 border border-emerald-500/25 p-3 space-y-1">
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                            <Check className="h-4 w-4 shrink-0" />
-                            <span>{isEn ? 'How to fix it?' : 'Jak to naprawić?'}</span>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80 p-4 gap-4">
+                        <div className="space-y-2.5">
+                          <div className="rounded-lg bg-rose-950/25 border border-rose-500/25 p-2.5 space-y-1">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-rose-400">
+                              <X className="h-3.5 w-3.5 shrink-0" />
+                              <span>{isEn ? 'Why does this error happen?' : 'Dlaczego pojawia się błąd?'}</span>
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                              {renderInlineTokens(parseInlineTokens(mistake.whyItHappens))}
+                            </p>
                           </div>
-                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            {renderInlineTokens(parseInlineTokens(mistake.howToFix))}
-                          </p>
+                          <CodeBlock
+                            code={mistake.badCode}
+                            language={defaultExampleLang}
+                            title={isEn ? 'Buggy code' : 'Kod powodujący błąd'}
+                            badge={isEn ? 'Wrong' : 'Błąd'}
+                            badgeColor="rose"
+                          />
                         </div>
-                        <CodeBlock
-                          code={mistake.goodCode}
-                          language={defaultExampleLang}
-                          title={isEn ? 'Correct pattern' : 'Prawidłowy wzorzec'}
-                          badge={isEn ? 'Correct' : 'Poprawnie'}
-                          badgeColor="emerald"
-                        />
+
+                        <div className="space-y-2.5 lg:pl-4 pt-3 lg:pt-0">
+                          <div className="rounded-lg bg-emerald-950/25 border border-emerald-500/25 p-2.5 space-y-1">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                              <Check className="h-3.5 w-3.5 shrink-0" />
+                              <span>{isEn ? 'How to fix it?' : 'Jak to naprawić?'}</span>
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                              {renderInlineTokens(parseInlineTokens(mistake.howToFix))}
+                            </p>
+                          </div>
+                          <CodeBlock
+                            code={mistake.goodCode}
+                            language={defaultExampleLang}
+                            title={isEn ? 'Correct pattern' : 'Prawidłowy wzorzec'}
+                            badge={isEn ? 'Correct' : 'Poprawnie'}
+                            badgeColor="emerald"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+              </section>
+            )}
 
           {stepFilter === '2-przyklady' && (
-            <div className="flex justify-between pt-2">
+            <div className="flex justify-between pt-1">
               <button
                 type="button"
                 onClick={() => handleStepChange('1-teoria', true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>{isEn ? 'Back to Theory' : 'Wróć do Teorii'}</span>
@@ -1062,7 +1197,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               <button
                 type="button"
                 onClick={() => handleStepChange('3-cwiczenie', true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/60 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/60 transition-all cursor-pointer"
               >
                 <span>
                   {isEn

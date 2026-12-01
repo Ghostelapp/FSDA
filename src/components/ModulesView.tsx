@@ -100,9 +100,8 @@ export const ModulesView: React.FC = () => {
     ]
   );
 
-  // Collapsible tree state: by default only the active/current module branch is expanded so there is minimal scrolling
-  const defaultActiveModuleId = mapSummary.currentTargetNode?.moduleId || allModules[0]?.id || 1;
-  const [expandedTreeModules, setExpandedTreeModules] = useState<number[]>(() => [defaultActiveModuleId]);
+  // Collapsible tree state: all modules start collapsed so the user sees the entire technology tree on one screen without scrolling
+  const [expandedTreeModules, setExpandedTreeModules] = useState<number[]>([]);
 
   const filteredZones = useMemo(() => {
     if (selectedDifficulty === 'all') return mapSummary.zones;

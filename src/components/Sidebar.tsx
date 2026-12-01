@@ -43,11 +43,10 @@ interface SidebarNavItem {
 export const Sidebar: React.FC = () => {
   const { activeTab, setActiveTab, selectedLessonId, currentUser, isAuthenticated, weakAreas, allLessons, allModules, allProjects, language } = useApp();
   const isEn = language === 'en';
-  const [isSidebarTreeOpen, setIsSidebarTreeOpen] = useState<boolean>(true);
-  const [expandedSidebarModuleId, setExpandedSidebarModuleId] = useState<number | null>(() => {
-    const activeLesson = allLessons.find((l) => l.id === selectedLessonId);
-    return activeLesson?.moduleId || 2;
-  });
+  const [isSidebarTreeOpen, setIsSidebarTreeOpen] = useState<boolean>(false);
+  const [isToolsGroupOpen, setIsToolsGroupOpen] = useState<boolean>(false);
+  const [isResourcesGroupOpen, setIsResourcesGroupOpen] = useState<boolean>(false);
+  const [expandedSidebarModuleId, setExpandedSidebarModuleId] = useState<number | null>(null);
 
   const primaryItems: SidebarNavItem[] = isEn
     ? [
@@ -126,49 +125,87 @@ export const Sidebar: React.FC = () => {
       : 0;
   const weeklyPercent = Math.min(100, Math.round((safeWeeklySpentMinutes / safeWeeklyGoalMinutes) * 100));
 
-  const renderNavGroup = (title: string, items: SidebarNavItem[]) => (
-    <div className="space-y-1 pt-2">
-      <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-        {title}
-      </div>
-      {items.map((item) => {
-        const Icon = item.icon;
-        const isActive = activeTab === item.id || (item.id === 'modules' && activeTab === 'lesson');
-        return (
+  const renderNavGroup = (
+    title: string,
+    items: SidebarNavItem[],
+    collapsible?: { isOpen: boolean; onToggle: () => void }
+  ) => {
+    const hasActiveChild = items.some(
+      (item) => activeTab === item.id || (item.id === 'modules' && activeTab === 'lesson')
+    );
+    const shouldShowItems = !collapsible || collapsible.isOpen || hasActiveChild;
+
+    return (
+      <div className="space-y-1 pt-1.5">
+        {collapsible ? (
           <button
-            key={item.id}
             type="button"
-            onClick={() => {
-              soundManager.playClick();
-              setActiveTab(item.id as any);
-            }}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all group ${
-              isActive
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
-            }`}
+            onClick={collapsible.onToggle}
+            className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-900/70 hover:bg-slate-900 border border-slate-800/80 text-[10px] font-bold uppercase tracking-wider text-slate-300 transition-colors cursor-pointer"
           >
-            <div className="flex items-center gap-2.5 truncate">
-              <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-cyan-400'}`} />
-              <span className="truncate">{item.label}</span>
-            </div>
-            {item.badge && (
-              <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold shrink-0 ${
-                isActive ? 'bg-indigo-700 text-indigo-100' : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'
-              }`}>
-                {item.badge}
-              </span>
-            )}
-            {item.count !== undefined && (
-              <span className="bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0">
-                {item.count}
-              </span>
+            <span>
+              {title} ({items.length})
+            </span>
+            {shouldShowItems ? (
+              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             )}
           </button>
-        );
-      })}
-    </div>
-  );
+        ) : (
+          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {title}
+          </div>
+        )}
+        {shouldShowItems &&
+          items.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              activeTab === item.id || (item.id === 'modules' && activeTab === 'lesson');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setActiveTab(item.id as any);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-medium transition-all group ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 truncate">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-cyan-400'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </div>
+                {item.badge && (
+                  <span
+                    className={`text-[9px] px-1.5 py-0.2 rounded font-bold shrink-0 ${
+                      isActive
+                        ? 'bg-indigo-700 text-indigo-100'
+                        : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                {item.count !== undefined && (
+                  <span className="bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0">
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+      </div>
+    );
+  };
 
   return (
     <aside className="hidden lg:flex w-60 xl:w-64 flex-col border-r border-slate-800 bg-slate-950/60 p-4 shrink-0 print:hidden">
@@ -290,8 +327,14 @@ export const Sidebar: React.FC = () => {
           )}
         </div>
 
-        {renderNavGroup(isEn ? 'Workshop & Simulators' : 'Warsztat & Symulatory', toolsItems)}
-        {renderNavGroup(isEn ? 'Resources' : 'Zasoby', extraItems)}
+        {renderNavGroup(isEn ? 'Workshop & Simulators' : 'Warsztat & Symulatory', toolsItems, {
+          isOpen: isToolsGroupOpen,
+          onToggle: () => setIsToolsGroupOpen((prev) => !prev),
+        })}
+        {renderNavGroup(isEn ? 'Resources & Reviews' : 'Zasoby i Powtórki', extraItems, {
+          isOpen: isResourcesGroupOpen,
+          onToggle: () => setIsResourcesGroupOpen((prev) => !prev),
+        })}
 
         <div className="pt-3">
           <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
