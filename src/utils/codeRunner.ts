@@ -537,6 +537,36 @@ async function validateSqlLesson(id: string, sql: string): Promise<PostgresExerc
   });
 }
 
+async function validateStateExhaustiveness(source: string): Promise<import('./typeScriptExhaustiveness').ExhaustivenessResult> {
+  if (!source.trim()) return 'missing_state';
+  if (source.length > 12_000) return 'invalid_types';
+  if (typeof window === 'undefined') {
+    // The browser loads the compiler only in its dedicated worker.
+    const checker = './typeScriptExhaustiveness.ts';
+    const [{ readFile }, { createRequire }, { checkStateExhaustiveness }] = await Promise.all([
+      import('node:fs/promises'), import('node:module'),
+      import(/* @vite-ignore */ checker) as Promise<typeof import('./typeScriptExhaustiveness')>,
+    ]);
+    const resolve = createRequire(import.meta.url).resolve;
+    const libraries = await Promise.all(['lib.es5.d.ts', 'lib.decorators.d.ts', 'lib.decorators.legacy.d.ts'].map(
+      async name => [name, await readFile(resolve('typescript-exercise/lib/' + name), 'utf8')],
+    ));
+    return checkStateExhaustiveness(source, Object.fromEntries(libraries));
+  }
+  return new Promise(resolve => {
+    const worker = new Worker(new URL('./typeScriptExhaustivenessWorker.ts', import.meta.url), { type: 'module' });
+    const finish = (result: import('./typeScriptExhaustiveness').ExhaustivenessResult) => {
+      window.clearTimeout(timer);
+      worker.terminate();
+      resolve(result);
+    };
+    const timer = window.setTimeout(() => finish('unavailable'), 12_000);
+    worker.onmessage = ({ data }) => finish(data);
+    worker.onerror = () => finish('unavailable');
+    worker.postMessage(source);
+  });
+}
+
 /**
  * Truly isolated asynchronous validator for browser execution.
  * Runs static HTML/CSS/TypeScript checks locally, and executes ALL runtime/React
@@ -548,9 +578,33 @@ export async function validateExerciseCodeAsync(
   code: { html: string; css: string; js: string },
   language: AppLanguage = 'pl'
 ): Promise<ValidationSummary> {
+  const exhaustiveRule = exercise.rules.find(rule =>
+    rule.ruleType === 'ts_typecheck_pass' && rule.param === 'exhaustive-state',
+  );
+  const baseline = await validateBaseExercise(exercise, code, language);
+  if (!exhaustiveRule) return baseline;
+
+  const result = await validateStateExhaustiveness(code?.js || '').catch(() => 'unavailable' as const);
+  if (result === 'passed') return baseline;
+  const messages = {
+    invalid_types: ['Kod musi przejść sprawdzanie typów w trybie strict.', 'The code must pass type checking in strict mode.'],
+    missing_state: ['Zachowaj deklarację unii type State.', 'Keep the type State union declaration.'],
+    incomplete_check: ['Dodanie nowego statusu musi wywołać błąd kompilatora w nieobsłużonej ścieżce.', 'Adding a status must cause a compiler error on the unhandled path.'],
+    unavailable: ['Nie udało się uruchomić kompilatora TypeScript. Sprawdź ponownie.', 'The TypeScript compiler could not start. Try checking again.'],
+  };
+  const message = messages[result][language === 'en' ? 1 : 0];
+  const results = baseline.results.map(rule => rule.id === exhaustiveRule.id ? { ...rule, passed: false, message } : rule);
+  return { ...baseline, results, passedCount: results.filter(rule => rule.passed).length, allPassed: false };
+}
+
+async function validateBaseExercise(
+  exercise: InteractiveExercise,
+  code: { html: string; css: string; js: string },
+  language: AppLanguage
+): Promise<ValidationSummary> {
   const layoutRule = exercise.rules.find(rule => rule.ruleType === 'css_layout_scope');
   if (layoutRule && typeof window !== 'undefined') {
-    const scenarios = [[375, 'column'], [900, 'row']] as const;
+    const scenarios = [[767, 'column'], [768, 'row']] as const;
     const checks = await Promise.all(scenarios.map(async ([width, direction]) => {
       const result = await executeInIsolatedIframe({
         html: stripCodeComments(code.html || '', 'html'),
@@ -563,11 +617,13 @@ export async function validateExerciseCodeAsync(
           expr: '(() => { const element = document.querySelector(".stack-container"); const style = element && getComputedStyle(element); return style?.display === "flex" && style.flexDirection === ' + JSON.stringify(direction) + '; })()',
         }],
       });
-      return result.ok && result.results[layoutRule.id]?.passed === true;
+      return result;
     }));
+    const passedInBrowser = checks.every(result => result.ok && result.results[layoutRule.id]?.passed === true);
+    const layoutError = checks.find(result => !result.ok && !result.timedOut)?.errorMessage;
     const baseline = validateExerciseCode(exercise, code, language);
     const results = baseline.results.map(result => result.id === layoutRule.id
-      ? { ...result, passed: result.passed && checks.every(Boolean) }
+      ? { ...result, passed: result.passed && passedInBrowser, message: layoutError ?? result.message }
       : result
     );
     const passedCount = results.filter(result => result.passed).length;
@@ -577,7 +633,16 @@ export async function validateExerciseCodeAsync(
     const result = await validateSqlLesson(exercise.sqlLesson, code?.js || '');
     const passed = result.passed;
     const rows = result.rows;
-    const message = result.error ?? (rows?.length
+    const feedback = result.issue === 'required_relation'
+      ? (language === 'en'
+        ? 'The profile_id column must reject both NULL and IDs that do not exist in profiles.'
+        : 'Kolumna profile_id musi odrzucać NULL oraz identyfikatory, których nie ma w profiles.')
+      : result.issue === 'missing_rollback'
+        ? (language === 'en'
+          ? 'Commit both sides of the transfer together, then attempt the additional debit and roll it back.'
+          : 'Zatwierdź oba kroki przelewu razem, a następnie wykonaj próbne obciążenie i je wycofaj.')
+        : undefined;
+    const message = result.error ?? feedback ?? (rows?.length
       ? JSON.stringify(rows).slice(0, 360)
       : undefined);
     return {

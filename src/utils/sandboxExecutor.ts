@@ -615,6 +615,19 @@ export function executeInIsolatedIframe(params: {
   );
   const safeCode = executableCode.replace(/<\/script/gi, '<\\/script');
   const safeCss = css.replace(/<\/style/gi, '<\\/style');
+  const viewportSetup = viewportWidth ? `
+    // A srcdoc script can run before Chromium has laid out its iframe.
+    var targetWidth = ${JSON.stringify(viewportWidth)};
+    var deadline = performance.now() + ${Math.max(0, timeoutMs - 250)};
+    while (window.innerWidth !== targetWidth && performance.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+    if (window.innerWidth !== targetWidth) {
+      throw new Error(${JSON.stringify(isEn
+        ? 'The browser could not initialize the CSS test viewport. Try checking again.'
+        : 'Przeglądarka nie przygotowała obszaru do testu CSS. Sprawdź ponownie.')});
+    }
+  ` : '';
   // Assertions come from the curriculum. Emit them as inline functions so the
   // sandbox can keep its CSP without enabling eval or the Function constructor.
   const assertionSource = assertions.map(({ id, expr }) =>
@@ -705,6 +718,7 @@ ${safeHtml}
   var fatalError = null;
   try {
     'use strict';
+    ${viewportSetup}
     ${safeCode}
     ${autoMountBlock}
     var assertions = [${assertionSource}];
@@ -748,6 +762,8 @@ ${safeHtml}
         position: 'fixed',
         left: '-10000px',
         width: viewportWidth + 'px',
+        maxWidth: 'none',
+        border: '0',
         height: '150px',
         pointerEvents: 'none',
       });

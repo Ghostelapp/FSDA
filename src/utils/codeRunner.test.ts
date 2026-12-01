@@ -582,3 +582,41 @@ test('audited exercises reject incorrect boundaries, missing storage and malform
     js: fetchExercise.solutionCode.js.replace(/if \(!response\.ok\)[^\n]+/, ''),
   })).allPassed, false);
 });
+
+test('Git accepts each documented status form, and TypeScript requires compiler-backed exhaustiveness', async () => {
+  const lessons = MODULES_DATA.flatMap(module => module.lessons);
+  const git = lessons.find(lesson => lesson.id === 'git-1')!.interactiveExercise;
+  for (const command of ['git status', 'git status -s', 'git status --short']) {
+    const js = git.solutionCode.js.replace('git status', command);
+    assert.equal((await validateExerciseCodeAsync(git, { ...git.solutionCode, js })).allPassed, true, command);
+  }
+  const wrongStage = git.solutionCode.js.replace('git add README.md', 'git add .');
+  assert.equal((await validateExerciseCodeAsync(git, { ...git.solutionCode, js: wrongStage })).allPassed, false);
+
+  const union = lessons.find(lesson => lesson.id === 'ts-3')!.interactiveExercise;
+  const check = (js: string) => validateExerciseCodeAsync(union, { ...union.solutionCode, js });
+  assert.equal((await check(union.solutionCode.js)).allPassed, true);
+  const defaultBranch = /default: \{[\s\S]*?return impossible;\s*\}/m;
+  const silentDefault = union.solutionCode.js.replace(defaultBranch, 'default: return "";');
+  assert.notEqual(silentDefault, union.solutionCode.js);
+  assert.equal((await check(silentDefault)).allPassed, false);
+  assert.equal((await check(union.solutionCode.js.replace(defaultBranch, ''))).allPassed, true);
+});
+
+test('SQL validates required relations and a real trial debit in a separate rolled-back transaction', async () => {
+  const lessons = MODULES_DATA.flatMap(module => module.lessons);
+  const relation = lessons.find(lesson => lesson.id === 'db-2')!.interactiveExercise;
+  const transfer = lessons.find(lesson => lesson.id === 'db-5')!.interactiveExercise;
+  const check = async (exercise: typeof relation, sql: string) => (
+    await validateExerciseCodeAsync(exercise, { ...exercise.solutionCode, js: sql })
+  ).allPassed;
+  assert.equal(await check(relation, relation.solutionCode.js), true);
+  for (const clause of [' NOT NULL', ' REFERENCES profiles(id) ON DELETE CASCADE', ' ON DELETE CASCADE']) {
+    assert.equal(await check(relation, relation.solutionCode.js.replace(clause, '')), false, clause);
+  }
+  const sql = transfer.solutionCode.js;
+  assert.equal(await check(transfer, sql.replaceAll('BEGIN;', 'START TRANSACTION;')), true);
+  assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance - 5 WHERE id = 1;', '')), false);
+  assert.equal(await check(transfer, sql.replace('ROLLBACK;', 'COMMIT;')), false);
+  assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance + 25', 'COMMIT;\nBEGIN;\nUPDATE accounts SET balance = balance + 25')), false);
+});
