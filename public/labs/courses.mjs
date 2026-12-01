@@ -7,10 +7,23 @@ const fixture = [
   { id: 2, title: 'JS', category: 'Web' },
 ];
 
-export function createApp({ courses = fixture, databaseReady = () => true, accepting = () => true } = {}) {
+export function createApp({ courses = fixture, databaseReady = () => true, accepting = () => true, writes } = {}) {
   const app = express();
   app.get('/live', (_req, res) => res.sendStatus(200));
   app.get('/ready', (_req, res) => res.sendStatus(accepting() && databaseReady() ? 200 : 503));
+
+  if (writes) {
+    app.post('/api/courses', express.json(), async (req, res) => {
+      if (await writes.currentRole(req) !== 'admin') return res.sendStatus(403);
+      const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+      if (!title || title.length > 120) return res.sendStatus(400);
+      const { rows } = await writes.db.query(
+        'INSERT INTO pg_temp.fsda_lab_courses (title) VALUES ($1) RETURNING id, title',
+        [title],
+      );
+      return res.status(201).json(rows[0]);
+    });
+  }
 
   app.get('/api/courses', (req, res) => {
     const { category } = req.query;

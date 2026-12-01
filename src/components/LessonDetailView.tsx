@@ -71,7 +71,7 @@ const localLabSections: Record<string, string> = {
   'react-4': 'react', 'react-5': 'react', 'react-6': 'react', 'react-7': 'react',
   'node-4': 'api', 'node-5': 'api', 'node-6': 'tracing', 'fullstack-1': 'api',
   'db-2': 'postgres', 'db-5': 'postgres',
-  'test-1': 'testing', 'test-2': 'testing', 'test-3': 'browser', 'test-4': 'api',
+  'test-1': 'testing', 'test-2': 'testing', 'test-3': 'browser', 'test-4': 'testing',
   'devops-1': 'ops', 'devops-2': 'ops', 'devops-3': 'ops',
   'next-1': 'advanced', 'next-2': 'advanced', 'next-3': 'advanced', 'next-4': 'tracing',
   'career-1': 'portfolio', 'career-2': 'portfolio', 'career-3': 'portfolio',

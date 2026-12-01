@@ -160,10 +160,10 @@ const practice: Record<string, Practice> = {
   },
   "git-1": {
     title: ["Przygotuj pierwszy commit", "Prepare your first commit"],
-    instructions: ["W pustym repozytorium masz plik README.md. W tablicy steps wpisz kolejno polecenia: pokaż status, dodaj tylko ten plik, utwórz commit o treści \"docs: add readme\", pokaż skrócony log. W laboratorium wykonaj kroki w tymczasowym repozytorium.", "In a fresh repo with README.md, enter commands in steps to show status, stage only that file, create a commit with the message \"docs: add readme\", and show the one-line log. Run them in a temporary repo in the linked lab."],
+    instructions: ["W pustym repozytorium masz plik README.md. W tablicy steps wpisz kolejno polecenia: pokaż status (git status, git status -s lub git status --short), dodaj tylko ten plik, utwórz commit o treści \"docs: add readme\", pokaż skrócony log. W laboratorium wykonaj kroki w tymczasowym repozytorium.", "In a fresh repo with README.md, enter commands in steps to show status (git status, git status -s, or git status --short), stage only that file, create a commit with the message \"docs: add readme\", and show the one-line log. Run them in a temporary repo in the linked lab."],
     starter: "const steps = [];",
     solution: "const steps = [\n  'git status',\n  'git add README.md',\n  'git commit -m \"docs: add readme\"',\n  'git log --oneline',\n];",
-    checks: [[["Plan zawiera właściwe polecenia w odpowiedniej kolejności", "The plan has the required commands in order"], "JSON.stringify(steps) === JSON.stringify([\"git status\", \"git add README.md\", \"git commit -m \\\"docs: add readme\\\"\", \"git log --oneline\"])"]],
+    checks: [[["Plan zawiera właściwe polecenia w odpowiedniej kolejności", "The plan has the required commands in order"], "Array.isArray(steps) && steps.length === 4 && [\"git status\", \"git status -s\", \"git status --short\"].includes(steps[0]?.trim()) && steps[1] === \"git add README.md\" && steps[2] === 'git commit -m \"docs: add readme\"' && steps[3] === \"git log --oneline\""]],
   },
   "git-2": {
     title: ["Zakończ rozwiązywanie konfliktu", "Finish resolving a merge conflict"],
@@ -382,6 +382,7 @@ export function getLessonPractice(id: string, exercise: InteractiveExercise, lan
     description: index === 0 ? 'Kod TypeScript przechodzi sprawdzanie typów warsztatu' : 'TypeScript code passes the workshop type checks',
     ruleType: 'ts_typecheck_pass',
     target: 'strict',
+    param: id === 'ts-3' ? 'exhaustive-state' : undefined,
   });
   return {
     ...exercise,
