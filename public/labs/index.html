@@ -25,6 +25,10 @@
   <a href="#ops">Wdrożenie / Deployment</a> · <a href="#advanced">Wydajność / Performance</a> ·
   <a href="#portfolio">Portfolio</a>
 </nav>
+<p>Gotowe laboratoria z plikami zależności znajdziesz w repozytorium. Użyj Node.js 24 i uruchamiaj polecenia w podanym katalogu. <span lang="en">The repository contains runnable labs and their lockfiles. Use Node.js 24 and run the commands from the indicated folder.</span></p>
+<pre><code>git clone https://github.com/Ghostelapp/FSDA.git
+cd FSDA/public/labs
+npm ci</code></pre>
 
 <section id="tools">
 <h2>Narzędzia programisty / Developer tools</h2>
@@ -69,12 +73,14 @@ test('parsed prices and broken input', () =&gt; {
 
 <section id="ts">
 <h2>Kompilator TypeScript / TypeScript compiler</h2>
+<p>W ćwiczeniu unii FSDA sprawdza poprawny kod kompilatorem, następnie dodaje wariant i sprawdza, czy nieobsłużona ścieżka powoduje błąd. <span lang="en">The union exercise first checks your TypeScript as written, then adds a union variant and checks that the compiler catches the unhandled path.</span></p>
 <p>Skopiuj swój model unii albo funkcję <code>statusLabel</code> do <code>lesson.ts</code>. W osobnym katalogu zainstaluj <code>typescript</code> i uruchom <code>npx tsc --strict --noEmit lesson.ts</code>. W unii dodaj wariant <code>{ status: 'retry' }</code> bez nowej gałęzi w switch. Dla etykiet dodaj wywołanie <code>statusLabel('bogus')</code>. Odczytaj pozycję błędu. Usuń błędne wywołanie albo popraw implementację i pokaż ponownie zielony wynik.</p>
 <p lang="en">Copy the union or <code>statusLabel</code> into <code>lesson.ts</code>. Run <code>npx tsc --strict --noEmit lesson.ts</code>. Add an unhandled union variant or an invalid status key and check where compilation fails. Fix the new case and verify that the diagnostic disappears.</p>
 </section>
 
 <section id="react">
 <h2>Hooki i nawigacja w aplikacji / Hooks and app navigation</h2>
+<p>Uruchom <code>node --import tsx --test routing.test.jsx</code> z <code>public/labs</code>. Gotowe scenariusze <a href="routing.test.jsx" download>MemoryRouter</a> sprawdzają kliknięcie linku, parametr kursu, ekran 404 i przekierowanie przy braku sesji. <span lang="en">Run the routing test to verify real link navigation, a course parameter, a 404 view and a signed-out redirect.</span></p>
 <p>W projekcie React użyj <code>MemoryRouter</code> z <code>initialEntries</code>. Ustaw scenariusze <code>/courses/sql</code>, <code>/missing</code> i <code>/account</code> bez sesji. Sprawdź odpowiednio parametr <code>sql</code>, widok nieznaleziony i docelową stronę logowania. Dla debounce użyj kontrolowanych zegarów w Vitest. Wprowadź trzy wartości w czasie krótszym niż 300 ms, odczekaj 300 ms i sprawdź jedno wywołanie. Powtórz z odmontowaniem przed upływem opóźnienia.</p>
 <p lang="en">Use MemoryRouter with one initial entry per case. Assert a course parameter, a not-found page and a redirect for a signed-out user. With fake timers, confirm that three quick inputs produce one delayed call and that unmounting cancels a pending call.</p>
 </section>
@@ -90,6 +96,7 @@ node --test courses.test.mjs</code></pre>
 
 <section id="tracing">
 <h2>Jeden ślad na kilku warstwach / One trace across layers</h2>
+<p>Z <code>public/labs</code> uruchom <code>node --test trace-http.test.mjs</code>. Test startuje osobne procesy bramy i API na adresie lokalnym, wykonuje połączenie HTTP i sprawdza wyeksportowane spany OpenTelemetry. Przeczytaj <a href="trace-http.mjs" download>kod propagacji</a> i <a href="trace-http.test.mjs" download>test</a>. <span lang="en">Run the HTTP trace test to start a gateway and API in separate processes, propagate W3C trace context over HTTP and verify the exported OpenTelemetry spans.</span></p>
 <p>Pobierz <a href="trace-context.mjs" download>trace-context.mjs</a> i <a href="trace-context.test.mjs" download>trace-context.test.mjs</a>. Uruchom <code>node --test trace-context.test.mjs</code>. Sprawdź wspólne <code>traceId</code>, odrębne <code>spanId</code>, relacje rodzic–dziecko i czas trwania. Model używa lokalnego transportu zastępczego. W kolejnym kroku uruchom warstwę API w drugim procesie i przenieś <code>traceparent</code> w nagłówku HTTP. W aplikacji produkcyjnej użyj instrumentacji OpenTelemetry i eksportera OTLP.</p>
 <p lang="en">Run the trace test after downloading both files. Verify the shared trace id, distinct span ids, parent links and measured duration. This lab uses an in-process transport. Next run the API in a second process and pass the same <code>traceparent</code> header over HTTP. Use OpenTelemetry and an OTLP exporter for a deployed application.</p>
 </section>
@@ -110,34 +117,27 @@ WHERE id = 1 AND balance &gt;= 100 RETURNING balance;
 
 <section id="testing">
 <h2>Dowody z testów / Test evidence</h2>
+<p>Utwórz odrębną lokalną bazę PostgreSQL i ustaw <code>TEST_DATABASE_URL</code> na jej adres. W <code>public/labs</code> uruchom <code>npm run test:postgres</code>. <a href="courses-write.test.mjs" download>Test zapisu</a> sprawdza, że student otrzymuje 403, pusty tytuł daje 400, a poprawny zapis administratora zwraca 201 i jest widoczny w PostgreSQL. Tabela tymczasowa istnieje tylko podczas tego połączenia. <span lang="en">Set TEST_DATABASE_URL to your local test database and run the integration test. A student and an invalid title leave the table empty. The admin's valid request returns 201 and persists a row. The test table is temporary.</span></p>
 <p>Uruchom <a href="#js">test jednostkowy</a>, <a href="#api">test integracyjny HTTP</a> i <a href="#browser">test w Chromium</a>. W wersji z bazą skonfiguruj osobny <code>TEST_DATABASE_URL</code> i upewnij się, że test odmawia pracy bez niego. Po odrzuceniu 403 tabela ma zostać pusta, a po 201 powinna zawierać rekord. W teście komponentu React wybierz przycisk według roli i tekstu za pomocą <code>getByRole</code>, wykonaj akcję przez <code>userEvent</code> i odczytaj wynik z roli status.</p>
 <p lang="en">Run the unit, HTTP integration and Chromium checks. For persistence tests use a separate <code>TEST_DATABASE_URL</code> and fail fast without an explicit test database. Verify a denied write leaves it unchanged and a successful write stores a row. In the React component test, use accessible roles and assert the resulting status message.</p>
 </section>
 
 <section id="ops">
 <h2>Kontener, gotowość i odtworzenie / Container, readiness and restore</h2>
-<p>Dopisz do <a href="courses.mjs" download>courses.mjs</a> własny punkt startowy <code>createApp().listen(3000, '0.0.0.0')</code>. W lokalnym Dockerze zbuduj obraz o konkretnym tagu. Zmapuj tylko lokalny port, sprawdź <code>/live</code> i <code>/ready</code>. Przećwicz nieudane wydanie, pobierając poprzedni sprawdzony obraz. Skonfiguruj Nginx tak, by przekazywał <code>/api/</code> do prywatnego portu, bez publikowania portu aplikacji bezpośrednio na hoście. Pokaż raport CI z faz testowania, budowania i smoke testu.</p>
-<p lang="en">Add an entry point to the course API and build a tagged image locally. Bind a loopback port and probe both health endpoints. Rehearse a rollback by running the last known good image. Put Nginx in front of the API and keep the upstream port private. Return the CI test, build and smoke test outputs.</p>
-<p>Zapisz poniższy Dockerfile obok courses.mjs oraz własnego serve.mjs, który importuje createApp i uruchamia serwer. Po wygenerowaniu package-lock.json uruchom polecenia w drugim bloku. <span lang="en">Put the Dockerfile beside courses.mjs and your own serve.mjs entry point. Generate package-lock.json before building.</span></p>
-<pre><code>FROM node:24-alpine
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-COPY courses.mjs serve.mjs ./
-USER node
-HEALTHCHECK CMD node -e "fetch('http://127.0.0.1:3000/ready').then(r=&gt;process.exit(r.ok?0:1)).catch(()=&gt;process.exit(1))"
-CMD ["node", "serve.mjs"]</code></pre>
-<pre><code>node --test courses.test.mjs
-docker build -t fsda-courses:lab-v1 .
-docker run --rm -p 127.0.0.1:3000:3000 fsda-courses:lab-v1
-# In another terminal
-curl -fsS http://127.0.0.1:3000/ready</code></pre>
+<p>Z <code>public/labs</code> uruchom <code>npm test</code> oraz <code>npm run test:container</code> z działającym Dockerem. Skrypt buduje obraz, uruchamia kontener, sprawdza <code>/ready</code> i <code>/live</code>, a potem usuwa kontener. Żeby przećwiczyć CI w osobnym repozytorium, skopiuj pliki tego laboratorium do jego katalogu głównego, a <a href="ci.yml" download>workflow</a> zapisz jako <code>.github/workflows/fsda-lab.yml</code>. <span lang="en">Run the container test with Docker. It builds the image, checks readiness and liveness, and removes the container. To try CI, copy the lab files into a separate repository and save the workflow under .github/workflows.</span></p>
+<p>Przejrzyj <a href="Dockerfile" download>Dockerfile</a> i <a href="ci-container.sh" download>skrypt testowy</a>. Przećwicz rollback do ostatniego sprawnego obrazu o znanym tagu i sprawdź oba punkty zdrowia. <span lang="en">Read the Dockerfile and test script. Rehearse a rollback to a known good image tag and verify both health endpoints.</span></p>
 <p>W lekcji odtwarzania użyj jednego pliku zrzutu dla obu poleceń, wyłącznie na danych lokalnych. Zapisz wynik kontrolnego <code>SELECT COUNT(*)</code> przed i po odtworzeniu oraz zmierz czas operacji.</p>
 <p lang="en">For the restore drill, use the same dump file on a fresh isolated database and compare row counts before and after the restore. Record the elapsed time.</p>
 </section>
 
 <section id="advanced">
 <h2>Next.js, połączenie na żywo i cache / Next.js, realtime and cache</h2>
+<p>W <code>public/labs/next-actions</code> znajdziesz małą aplikację z listą w Server Component, formularzem w Client Component i zapisem przez Server Action. Test Playwright sprawdza trzy przypadki w SQLite. <span lang="en">The standalone app renders a course list on the server and submits the client form to a Server Action. Playwright verifies that unauthorized and invalid submissions leave SQLite untouched and a valid admin submission persists.</span></p>
+<pre><code># From FSDA/public/labs
+cd next-actions
+npm ci
+npx playwright install chromium
+npm test</code></pre>
 <p>W Next.js wyrenderuj listę kursów w Server Component, dodaj mały przycisk w Client Component i sprawdź żądania w Network podczas pierwszego wejścia i nawigacji. Przetestuj Server Action dla nieprawidłowej roli i tytułu. Dla WebSocket uruchom dwie karty, odłącz jedną i sprawdź, czy po ponownym połączeniu otrzymuje jedno powiadomienie. Dla Redis zademonstruj kolejno miss, hit i wygaśnięcie krótkiego TTL z licznikiem odczytów źródła. Wynik CLS w Lighthouse zapisz osobno przed i po zmianie komponentu.</p>
 <p lang="en">Observe the server-rendered list and client button on initial navigation and a client transition. Assert that an invalid role or invalid title cannot write through the Server Action. In two tabs, show a reconnect with a single notification. For Redis capture a miss, a hit and a reload after expiry. Record Lighthouse CLS before and after changing a layout component.</p>
 </section>

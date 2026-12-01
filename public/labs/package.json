@@ -1,0 +1,31 @@
+{
+  "name": "fsda-web-labs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test courses.test.mjs trace-context.test.mjs trace-http.test.mjs && node --import tsx --test routing.test.jsx",
+    "test:postgres": "node --test courses-write.test.mjs",
+    "test:container": "sh ci-container.sh"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/context-async-hooks": "2.12.0",
+    "@opentelemetry/core": "2.12.0",
+    "@opentelemetry/sdk-trace": "2.12.0",
+    "@testing-library/react": "^16.3.0",
+    "ajv": "8.20.0",
+    "jsdom": "^28.0.0",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.0.0",
+    "supertest": "7.3.2",
+    "tsx": "^4.21.0"
+  }
+}
