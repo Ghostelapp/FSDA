@@ -33,6 +33,8 @@ import {
   Settings,
   Save,
   Cloud,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface AuthModalProps {
@@ -55,6 +57,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     updateCurrentUserProfile,
     resetUserPassword,
     logout,
+    deleteOwnAccount,
   } = useApp();
   const isEn = language === 'en';
 
@@ -75,6 +78,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const [profileBio, setProfileBio] = useState('');
   const [profileNewPassword, setProfileNewPassword] = useState('');
   const [profileWeeklyGoal, setProfileWeeklyGoal] = useState(180);
+
+  // Account Deletion Confirmation State
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // Anti-Bot Protection Fields
   const [challenge, setChallenge] = useState<AntiBotChallenge>(() => getRandomAntiBotChallenge(language));
@@ -107,6 +114,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
       setSliderProgress(0);
       setIsHumanConfirmed(false);
       setIsSubmittingAuth(false);
+      setShowDeleteConfirm(false);
+      setIsDeletingAccount(false);
       setErrorMessage('');
       setGoogleAuthIssue(null);
       setEmailAuthIssue(null);
@@ -1237,6 +1246,103 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                   </span>
                 </button>
               </form>
+
+              {/* Self-Service Account Deletion (Apple App Store Guideline 5.1.1(v) & GDPR) */}
+              <div className="pt-3 border-t border-rose-500/25">
+                <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                        <Trash2 className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                        <span>
+                          {isEn
+                            ? 'Delete Account & Personal Data'
+                            : 'Usuwanie Konta i Danych Osobowych'}
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                        {isEn
+                          ? 'Permanently delete your account, profile, and learning progress from Firebase Authentication, Cloud Firestore, and this device.'
+                          : 'Trwale usuń swoje konto, profil oraz postępy w nauce z bazy Firebase Authentication, Cloud Firestore i tego urządzenia.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {currentUser.role === 'admin' ? (
+                    <div className="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">
+                      {isEn
+                        ? 'The primary administrator account is protected from self-deletion. Log in with a standard student account (e.g. apple.review@fsda.tech) to test or record account deletion.'
+                        : 'Główne konto administratora jest chronione przed samousunięciem. Zaloguj się na konto kursanta (np. apple.review@fsda.tech), aby przetestować lub nagrać proces usuwania konta.'}
+                    </div>
+                  ) : !showDeleteConfirm ? (
+                    <button
+                      type="button"
+                      data-testid="open-delete-account-confirm"
+                      onClick={() => {
+                        setErrorMessage('');
+                        setShowDeleteConfirm(true);
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{isEn ? 'Delete My Account' : 'Usuń moje konto'}</span>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-rose-500/40 bg-slate-950/90 p-3 space-y-2.5">
+                      <div className="flex items-start gap-2 text-rose-200 text-[11px] leading-relaxed">
+                        <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>
+                          {isEn
+                            ? 'Are you sure you want to permanently delete your account? This action is irreversible and all your data will be erased immediately.'
+                            : 'Czy na pewno chcesz trwale usunąć swoje konto? Tej operacji nie można cofnąć, a wszystkie Twoje dane zostaną natychmiast wykasowane.'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button
+                          type="button"
+                          data-testid="confirm-delete-account-btn"
+                          disabled={isDeletingAccount}
+                          onClick={async () => {
+                            setIsDeletingAccount(true);
+                            setErrorMessage('');
+                            try {
+                              const res = await deleteOwnAccount();
+                              if (res.success) {
+                                setShowDeleteConfirm(false);
+                                onClose();
+                              } else {
+                                setErrorMessage(res.message);
+                              }
+                            } finally {
+                              setIsDeletingAccount(false);
+                            }
+                          }}
+                          className="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>
+                            {isDeletingAccount
+                              ? isEn
+                                ? 'Deleting account...'
+                                : 'Usuwanie konta...'
+                              : isEn
+                              ? 'Confirm Permanent Account Deletion'
+                              : 'Potwierdź trwałe usunięcie konta'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeletingAccount}
+                          onClick={() => setShowDeleteConfirm(false)}
+                          className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          {isEn ? 'Cancel' : 'Anuluj'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>

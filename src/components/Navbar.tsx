@@ -23,6 +23,7 @@ import {
   Search,
   LogOut,
   LogIn,
+  Briefcase,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { BrandLogo } from './BrandLogo';
@@ -427,6 +428,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               <Award className="h-4 w-4 text-yellow-400" />
               <span>{isEn ? 'Completion Certificate' : 'Certyfikat Ukończenia'}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('career');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
+            >
+              <Briefcase className="h-4 w-4 text-indigo-400" />
+              <span>{isEn ? 'CV Generator & Account Backup' : 'Generator CV i Kopia Zapasowa'}</span>
+            </button>
           </div>
 
           {/* Interactive Tools Group */}
@@ -524,8 +536,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               <span>
                 {isAuthenticated
                   ? isEn
-                    ? 'Manage Account / Switch Profile'
-                    : 'Zarządzaj Kontem / Zmień Profil'
+                    ? 'Account & Profile Settings'
+                    : 'Ustawienia Konta i Profilu'
                   : isEn
                   ? 'Sign In / Create Account'
                   : 'Zaloguj się / Załóż Konto'}
