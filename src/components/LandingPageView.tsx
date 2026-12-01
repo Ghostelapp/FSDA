@@ -718,43 +718,46 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </div>
 
                 {/* Kids & Teens (7-16) Roblox & Game Dev Hero Callout */}
-                <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/45 via-indigo-950/40 to-slate-900/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <div className="rounded-lg bg-emerald-500/20 border border-emerald-500/40 p-2 text-emerald-300 shrink-0 mt-0.5">
+                <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-emerald-950/40 via-[#0C1424] to-[#0B101B] p-4 space-y-3 shadow-lg">
+                  <div className="flex items-start gap-3">
+                    <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 p-2.5 text-emerald-300 shrink-0 mt-0.5">
                       <Gamepad2 className="h-4 w-4" />
                     </div>
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="rounded bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                          {isEn ? 'Ages 7–16 · New Zone' : 'Wiek 7–16 lat · Strefa Junior'}
-                        </span>
-                        <span className="text-xs font-extrabold text-white">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                        <span>
                           {isEn
-                            ? 'Coding for Kids & Roblox Studio (16 Missions)'
-                            : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (16 Misji)'}
+                            ? 'Ages 7–16 · Junior & Roblox Zone'
+                            : 'Wiek 7–16 lat · Strefa Junior & Roblox'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                      <h3 className="text-sm font-extrabold text-white leading-snug">
                         {isEn
-                          ? 'Visual logic blocks, live 2D Obby game simulator, Luau scripts, LEGO analogies & step-by-step video tutorials.'
-                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, skrypty Luau, analogie z LEGO oraz wideo-tutoriale.'}
+                          ? 'Coding for Kids: Game Dev & Roblox Studio (16 Missions)'
+                          : 'Kurs dla Dzieci: Programowanie Gier i Roblox Studio (16 Misji)'}
+                      </h3>
+                      <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                        {isEn
+                          ? 'Visual logic blocks, playable 2D Obby simulator, 3D .rbxlx export to Roblox Studio, Luau scripts, LEGO analogies & video tutorials.'
+                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, eksport świata 3D (.rbxlx) do Roblox Studio, skrypty Luau i analogie z LEGO.'}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
                     <button
                       type="button"
                       onClick={() => scrollToSection('strefa-junior-roblox')}
-                      className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 transition-colors cursor-pointer"
                     >
                       {isEn ? 'Preview Kids Syllabus' : 'Zobacz Program Junior'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('roblox_junior')}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white shadow-sm transition-colors cursor-pointer"
                     >
-                      {isEn ? 'Play Simulator →' : 'Uruchom Symulator →'}
+                      <span>{isEn ? 'Launch Simulator →' : 'Uruchom Symulator →'}</span>
                     </button>
                   </div>
                 </div>
