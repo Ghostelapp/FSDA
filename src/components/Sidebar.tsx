@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
+import { getModuleTreeBranchMeta } from '../utils/curriculumMap';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { 
   LayoutDashboard, 
@@ -15,6 +16,8 @@ import {
   Clock,
   Sparkles,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Database,
   Briefcase,
   TerminalSquare,
@@ -22,7 +25,9 @@ import {
   Cpu,
   Trophy,
   Brain,
-  FileText
+  FileText,
+  GitBranch,
+  Check,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -35,8 +40,13 @@ interface SidebarNavItem {
 }
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, currentUser, isAuthenticated, weakAreas, allLessons, allModules, allProjects, language } = useApp();
+  const { activeTab, setActiveTab, selectedLessonId, currentUser, isAuthenticated, weakAreas, allLessons, allModules, allProjects, language } = useApp();
   const isEn = language === 'en';
+  const [isSidebarTreeOpen, setIsSidebarTreeOpen] = useState<boolean>(true);
+  const [expandedSidebarModuleId, setExpandedSidebarModuleId] = useState<number | null>(() => {
+    const activeLesson = allLessons.find((l) => l.id === selectedLessonId);
+    return activeLesson?.moduleId || 2;
+  });
 
   const primaryItems: SidebarNavItem[] = isEn
     ? [
@@ -161,6 +171,122 @@ export const Sidebar: React.FC = () => {
     <aside className="hidden lg:flex w-60 xl:w-64 flex-col border-r border-slate-800 bg-slate-950/60 p-4 shrink-0 print:hidden">
       <div className="space-y-2">
         {renderNavGroup(isEn ? 'Learning Path' : 'Ścieżka Nauki', primaryItems)}
+
+        {/* Quick Interactive Lesson Tree inside Sidebar (HTML5 -> CSS3 -> JS...) */}
+        <div className="pt-1.5">
+          <button
+            type="button"
+            onClick={() => setIsSidebarTreeOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-bold text-indigo-300 hover:text-white hover:border-indigo-500/40 transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <GitBranch className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+              <span>{isEn ? 'Lesson Tree (Quick Jump)' : 'Drzewko Lekcji (Szybki Wybór)'}</span>
+            </span>
+            {isSidebarTreeOpen ? (
+              <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            )}
+          </button>
+
+          {isSidebarTreeOpen && (
+            <div className="mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-slate-800/90 bg-slate-950/90 p-1.5 space-y-1">
+              {allModules.map((mod) => {
+                const branchMeta = getModuleTreeBranchMeta(mod.id, language);
+                const isModOpen = expandedSidebarModuleId === mod.id;
+                const completedInMod = mod.lessons.filter((l) =>
+                  (currentUser.completedLessons ?? []).includes(l.id)
+                ).length;
+                const isModDone = mod.lessons.length > 0 && completedInMod === mod.lessons.length;
+
+                return (
+                  <div key={mod.id} className="rounded-lg overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSidebarModuleId((prev) => (prev === mod.id ? null : mod.id))
+                      }
+                      className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-left text-[11px] font-bold transition-colors cursor-pointer ${
+                        isModOpen
+                          ? 'bg-indigo-600/20 text-white border border-indigo-500/35'
+                          : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`font-mono text-[10px] px-1 py-0.2 rounded tabular-nums shrink-0 ${
+                            isModDone
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : isModOpen
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-slate-900 text-slate-400'
+                          }`}
+                        >
+                          {String(mod.id).padStart(2, '0')}
+                        </span>
+                        <span className={`truncate ${branchMeta.accentTextClass}`}>
+                          {branchMeta.shortTechLabel}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                          {completedInMod}/{mod.lessons.length}
+                        </span>
+                        {isModOpen ? (
+                          <ChevronUp className="h-3 w-3 text-indigo-300" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3 text-slate-500" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isModOpen && (
+                      <div className="relative ml-2.5 pl-2.5 py-1 border-l border-slate-800 space-y-0.5">
+                        {mod.lessons.map((lesson) => {
+                          const isLessonDone = (currentUser.completedLessons ?? []).includes(
+                            lesson.id
+                          );
+                          const isLessonActive =
+                            activeTab === 'lesson' && selectedLessonId === lesson.id;
+
+                          return (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              onClick={() => {
+                                soundManager.playClick();
+                                setActiveTab('lesson', lesson.id);
+                              }}
+                              title={lesson.title}
+                              className={`w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[11px] transition-colors cursor-pointer ${
+                                isLessonActive
+                                  ? 'bg-indigo-600 text-white font-bold'
+                                  : isLessonDone
+                                  ? 'text-emerald-300/90 hover:bg-slate-900 hover:text-white'
+                                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                              }`}
+                            >
+                              {isLessonDone ? (
+                                <Check className="h-3 w-3 text-emerald-400 shrink-0" />
+                              ) : (
+                                <span className="font-mono text-[10px] opacity-75 shrink-0 tabular-nums">
+                                  {mod.id}.{lesson.order}
+                                </span>
+                              )}
+                              <span className="truncate">{lesson.title}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         {renderNavGroup(isEn ? 'Workshop & Simulators' : 'Warsztat & Symulatory', toolsItems)}
         {renderNavGroup(isEn ? 'Resources' : 'Zasoby', extraItems)}
 

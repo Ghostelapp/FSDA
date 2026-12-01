@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { PublicHeader } from './PublicHeader';
 import { RichInlineText } from './RichInlineText';
 import { estimateLessonReadingMinutes, getBeginnerLessonAid } from '../utils/lessonReadability';
-import { buildCurriculumMap, MapLessonNode } from '../utils/curriculumMap';
+import { buildCurriculumMap, getModuleTreeBranchMeta, MapLessonNode } from '../utils/curriculumMap';
 import { formatCategoryLabel } from '../utils/i18n';
 import {
   ArrowRight,
@@ -18,6 +18,9 @@ import {
   Sparkles,
   CheckCircle2,
   Play,
+  ChevronDown,
+  ChevronUp,
+  GitBranch,
 } from 'lucide-react';
 
 interface KnowledgeBaseViewProps {
@@ -31,6 +34,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({ onOpenAuth
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
   const [inspectedLessonId, setInspectedLessonId] = useState<string | null>(null);
+  const [expandedKbModules, setExpandedKbModules] = useState<number[]>([1, 2]);
 
   const categories = [
     'Wszystkie',
@@ -54,6 +58,16 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({ onOpenAuth
       }),
     [allModules, searchQuery, selectedCategory]
   );
+
+  const isSearching = searchQuery.trim().length > 0;
+  const isKbBranchExpanded = (moduleId: number) =>
+    isSearching || expandedKbModules.includes(moduleId);
+
+  const toggleKbBranch = (moduleId: number) => {
+    setExpandedKbModules((prev) =>
+      prev.includes(moduleId) ? prev.filter((id) => id !== moduleId) : [...prev, moduleId]
+    );
+  };
 
   const activeNode: MapLessonNode | null = useMemo(() => {
     if (inspectedLessonId) {
@@ -91,18 +105,29 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({ onOpenAuth
   };
 
   const scrollToZone = (moduleId: number) => {
-    const el = document.getElementById(`kb-map-zone-${moduleId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setExpandedKbModules((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+    setTimeout(() => {
+      const el = document.getElementById(`kb-map-zone-${moduleId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 40);
   };
 
   const scrollToNode = (lessonId: string) => {
-    setInspectedLessonId(lessonId);
-    const el = document.getElementById(`kb-map-node-${lessonId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const target = mapSummary.flatNodes.find((n) => n.lesson.id === lessonId);
+    if (target) {
+      setExpandedKbModules((prev) =>
+        prev.includes(target.moduleId) ? prev : [...prev, target.moduleId]
+      );
     }
+    setInspectedLessonId(lessonId);
+    setTimeout(() => {
+      const el = document.getElementById(`kb-map-node-${lessonId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 40);
   };
 
   return (
@@ -259,174 +284,189 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({ onOpenAuth
              INTERACTIVE WINDING LESSON MAP + STICKY STATION INSPECTOR
           ===================================================================== */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT 7 COLUMNS: Winding Curriculum Path */}
+            {/* LEFT 7 COLUMNS: Interactive Collapsible Skill Tree */}
             <div
               data-testid="kb-interactive-curriculum-map"
-              className="lg:col-span-7 space-y-8"
+              className="lg:col-span-7 space-y-3"
             >
-              {mapSummary.zones.map(({ module: mod, nodes }) => (
-                <section
-                  key={mod.id}
-                  id={`kb-map-zone-${mod.id}`}
-                  aria-labelledby={`kb-module-${mod.id}`}
-                  className="scroll-mt-24 rounded-2xl border border-white/10 bg-[#0B101B] overflow-hidden shadow-lg"
-                >
-                  {/* Zone Header */}
-                  <div className="p-5 sm:p-6 border-b border-white/10 bg-[#0E1422] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 font-mono font-extrabold text-base text-indigo-300 tabular-nums">
-                        {String(mod.id).padStart(2, '0')}
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-indigo-400">
-                          <span className="font-bold">
-                            {isEn ? 'Zone' : 'Strefa'} {String(mod.id).padStart(2, '0')}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[#94A3B8] font-sans">{mod.displayCategory}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[#94A3B8] tabular-nums">
-                            {nodes.length} {isEn ? 'stations' : 'stacji'}
-                          </span>
-                        </div>
-                        <h2
-                          id={`kb-module-${mod.id}`}
-                          className="font-display text-lg sm:text-xl font-extrabold text-[#F8FAFC]"
+              {mapSummary.zones.map(({ module: mod, nodes }) => {
+                const branchMeta = getModuleTreeBranchMeta(mod.id, language);
+                const isBranchOpen = isKbBranchExpanded(mod.id);
+
+                return (
+                  <section
+                    key={mod.id}
+                    id={`kb-map-zone-${mod.id}`}
+                    aria-labelledby={`kb-module-${mod.id}`}
+                    className={`scroll-mt-24 rounded-2xl border transition-all overflow-hidden shadow-lg ${
+                      isBranchOpen
+                        ? 'border-indigo-500/45 bg-[#0B101B]'
+                        : 'border-white/10 bg-[#0B101B]/80 hover:border-indigo-500/35'
+                    }`}
+                  >
+                    {/* Clickable Tree Branch Header */}
+                    <button
+                      type="button"
+                      onClick={() => toggleKbBranch(mod.id)}
+                      aria-expanded={isBranchOpen}
+                      className="w-full text-left p-4 sm:p-5 bg-[#0E1422] flex items-center justify-between gap-4 cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border font-mono font-extrabold text-sm tabular-nums ${
+                            isBranchOpen
+                              ? 'bg-indigo-600 border-indigo-400 text-white'
+                              : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
+                          }`}
                         >
-                          {mod.title}
-                        </h2>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Winding Track of Station Nodes */}
-                  <div className="relative px-4 sm:px-8 py-8 bg-[#070B13]">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-6 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-indigo-500/35 via-white/10 to-emerald-500/35"
-                    />
-
-                    <div className="relative space-y-5">
-                      {nodes.map((node, nodeIdx) => {
-                        const isSelected = activeNode?.lesson.id === node.lesson.id;
-                        const nextNodeInZone =
-                          nodeIdx < nodes.length - 1 ? nodes[nodeIdx + 1] : null;
-                        const href = `/baza-wiedzy/${encodeURIComponent(node.lesson.id)}`;
-                        const readMinutes = estimateLessonReadingMinutes(node.lesson);
-
-                        const shiftClass =
-                          node.laneOffset === 'right'
-                            ? 'sm:translate-x-12'
-                            : node.laneOffset === 'center-right'
-                            ? 'sm:translate-x-6'
-                            : node.laneOffset === 'left'
-                            ? 'sm:-translate-x-12'
-                            : node.laneOffset === 'center-left'
-                            ? 'sm:-translate-x-6'
-                            : 'sm:translate-x-0';
-
-                        return (
-                          <div
-                            key={node.lesson.id}
-                            id={`kb-map-node-${node.lesson.id}`}
-                            className="relative flex flex-col items-center"
+                          {String(mod.id).padStart(2, '0')}
+                        </div>
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                            <span className={`font-extrabold ${branchMeta.accentTextClass}`}>
+                              {branchMeta.shortTechLabel}
+                            </span>
+                            <span aria-hidden="true" className="text-[#64748B]">·</span>
+                            <span className="text-[#94A3B8] font-sans">{mod.displayCategory}</span>
+                            <span aria-hidden="true" className="text-[#64748B]">·</span>
+                            <span className="text-[#94A3B8] tabular-nums">
+                              {nodes.length} {isEn ? 'lessons' : 'lekcji'}
+                            </span>
+                          </div>
+                          <h2
+                            id={`kb-module-${mod.id}`}
+                            className="font-display text-base sm:text-lg font-extrabold text-[#F8FAFC] truncate group-hover:text-indigo-300 transition-colors"
                           >
-                            <div
-                              className={`w-full max-w-md transition-transform duration-200 ${shiftClass}`}
-                            >
-                              <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => setInspectedLessonId(node.lesson.id)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    setInspectedLessonId(node.lesson.id);
-                                  }
-                                }}
-                                aria-label={`${isEn ? 'Station' : 'Stacja'} ${node.globalIndex}: ${node.lesson.title}`}
-                                aria-current={isSelected ? 'step' : undefined}
-                                className={`group relative rounded-2xl border p-4 transition-all cursor-pointer select-none ${
-                                  isSelected
-                                    ? 'border-indigo-400 bg-indigo-950/60 shadow-lg shadow-indigo-950/60 ring-2 ring-indigo-500/40'
-                                    : 'border-white/10 bg-[#0B101B] hover:border-indigo-500/50 hover:bg-[#0F1626]'
-                                }`}
-                              >
-                                <div className="flex items-start justify-between gap-3.5">
-                                  <div className="flex items-start gap-3.5 min-w-0">
-                                    <div
-                                      className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold tabular-nums border transition-colors ${
-                                        isSelected
-                                          ? 'bg-indigo-600 border-indigo-400 text-white'
-                                          : node.isMilestoneNode
-                                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                                          : 'bg-[#060911] border-white/10 text-slate-300 group-hover:border-indigo-500/40'
-                                      }`}
-                                    >
-                                      {node.isMilestoneNode ? (
-                                        <Flag className="h-4 w-4 text-amber-400" />
-                                      ) : (
-                                        <span>
-                                          {mod.id}.{node.indexInModule}
-                                        </span>
-                                      )}
-                                    </div>
+                            {mod.title}
+                          </h2>
+                        </div>
+                      </div>
 
-                                    <div className="space-y-1 min-w-0">
-                                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#94A3B8]">
-                                        <span className="font-mono font-semibold text-indigo-300 tabular-nums">
-                                          #{node.globalIndex}
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="font-mono tabular-nums">
-                                          ~{readMinutes} min
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="font-mono text-amber-300 tabular-nums">
-                                          +{node.lesson.xpReward} XP
-                                        </span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#060911] border border-white/10 text-xs font-bold text-[#CBD5E1] group-hover:text-white shrink-0">
+                        <span className="hidden sm:inline">
+                          {isBranchOpen
+                            ? isEn
+                              ? 'Collapse'
+                              : 'Zwiń'
+                            : isEn
+                            ? `Expand (${nodes.length})`
+                            : `Rozwiń (${nodes.length})`}
+                        </span>
+                        {isBranchOpen ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                      </span>
+                    </button>
+
+                    {/* Expanded Lessons in Branch */}
+                    {isBranchOpen && (
+                      <div className="relative px-4 sm:px-6 py-4 bg-[#070B13] border-t border-white/10">
+                        <div className="relative pl-4 sm:pl-6 space-y-2">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-1.5 sm:left-2.5 top-2 bottom-3 w-0.5 bg-indigo-500/30"
+                          />
+
+                          {nodes.map((node) => {
+                            const isSelected = activeNode?.lesson.id === node.lesson.id;
+                            const href = `/baza-wiedzy/${encodeURIComponent(node.lesson.id)}`;
+                            const readMinutes = estimateLessonReadingMinutes(node.lesson);
+
+                            return (
+                              <div
+                                key={node.lesson.id}
+                                id={`kb-map-node-${node.lesson.id}`}
+                                className="relative"
+                              >
+                                <div
+                                  aria-hidden="true"
+                                  className={`pointer-events-none absolute -left-2.5 sm:-left-3.5 top-5 w-2.5 sm:w-3.5 h-0.5 ${
+                                    isSelected ? 'bg-indigo-400' : 'bg-white/15'
+                                  }`}
+                                />
+                                <div
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => setInspectedLessonId(node.lesson.id)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setInspectedLessonId(node.lesson.id);
+                                    }
+                                  }}
+                                  aria-label={`${isEn ? 'Station' : 'Stacja'} ${node.globalIndex}: ${node.lesson.title}`}
+                                  aria-current={isSelected ? 'step' : undefined}
+                                  className={`group relative rounded-xl border p-3 transition-all cursor-pointer select-none ${
+                                    isSelected
+                                      ? 'border-indigo-400 bg-indigo-950/60 shadow-md ring-1 ring-indigo-500/40'
+                                      : 'border-white/10 bg-[#0B101B] hover:border-indigo-500/50 hover:bg-[#0F1626]'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div
+                                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold tabular-nums border transition-colors ${
+                                          isSelected
+                                            ? 'bg-indigo-600 border-indigo-400 text-white'
+                                            : node.isMilestoneNode
+                                            ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                                            : 'bg-[#060911] border-white/10 text-slate-300 group-hover:border-indigo-500/40'
+                                        }`}
+                                      >
+                                        {node.isMilestoneNode ? (
+                                          <Flag className="h-3.5 w-3.5 text-amber-400" />
+                                        ) : (
+                                          <span>
+                                            {mod.id}.{node.indexInModule}
+                                          </span>
+                                        )}
                                       </div>
 
-                                      <h3 className="text-sm sm:text-base font-bold text-[#F8FAFC] leading-snug group-hover:text-indigo-300 transition-colors">
-                                        <RichInlineText text={node.lesson.title} />
-                                      </h3>
+                                      <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#94A3B8]">
+                                          <span className="font-mono font-semibold text-indigo-300 tabular-nums">
+                                            #{node.globalIndex}
+                                          </span>
+                                          <span aria-hidden="true">·</span>
+                                          <span className="font-mono tabular-nums">
+                                            ~{readMinutes} min
+                                          </span>
+                                          <span aria-hidden="true">·</span>
+                                          <span className="font-mono text-amber-300 tabular-nums">
+                                            +{node.lesson.xpReward} XP
+                                          </span>
+                                        </div>
 
-                                      <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
-                                        <RichInlineText text={node.lesson.summary} />
-                                      </p>
+                                        <h3 className="text-xs sm:text-sm font-bold text-[#F8FAFC] leading-snug group-hover:text-indigo-300 transition-colors line-clamp-1">
+                                          <RichInlineText text={node.lesson.title} />
+                                        </h3>
+                                      </div>
                                     </div>
-                                  </div>
 
-                                  <a
-                                    href={href}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleOpenPublicLesson(e, node.lesson.id);
-                                    }}
-                                    className="shrink-0 self-center inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors whitespace-nowrap"
-                                  >
-                                    <Play className="h-3.5 w-3.5 fill-current shrink-0" />
-                                    <span>{isEn ? 'Open' : 'Otwórz'}</span>
-                                  </a>
+                                    <a
+                                      href={href}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleOpenPublicLesson(e, node.lesson.id);
+                                      }}
+                                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                                    >
+                                      <Play className="h-3 w-3 fill-current shrink-0" />
+                                      <span>{isEn ? 'Open' : 'Otwórz'}</span>
+                                    </a>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-
-                            {nextNodeInZone && (
-                              <div
-                                aria-hidden="true"
-                                className="h-5 flex items-center justify-center"
-                              >
-                                <div className="h-full w-0.5 bg-white/10" />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </section>
-              ))}
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
             </div>
 
             {/* RIGHT 5 COLUMNS: Sticky Interactive Station Inspector */}

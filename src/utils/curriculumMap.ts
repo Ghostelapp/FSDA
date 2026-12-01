@@ -286,3 +286,83 @@ export function getLessonTransitionContext(
     ),
   };
 }
+
+export interface ModuleTreeBranchMeta {
+  shortTechLabel: string;
+  badgeCode: string;
+  accentTextClass: string;
+  accentBorderClass: string;
+  accentBgClass: string;
+}
+
+const MODULE_TECH_LABELS_PL: Record<number, { short: string; code: string }> = {
+  1: { short: 'Start od zera', code: 'START' },
+  2: { short: 'HTML5', code: 'HTML' },
+  3: { short: 'CSS3 & RWD', code: 'CSS' },
+  4: { short: 'JavaScript', code: 'JS' },
+  5: { short: 'Git & GitHub', code: 'GIT' },
+  6: { short: 'TypeScript', code: 'TS' },
+  7: { short: 'React.js', code: 'REACT' },
+  8: { short: 'Node.js & API', code: 'NODE' },
+  9: { short: 'Bazy SQL', code: 'SQL' },
+  10: { short: 'Bezpieczeństwo', code: 'SEC' },
+  11: { short: 'Full Stack', code: 'STACK' },
+  12: { short: 'Testowanie', code: 'TEST' },
+  13: { short: 'DevOps & Docker', code: 'OPS' },
+  14: { short: 'Next.js & SSR', code: 'NEXT' },
+  15: { short: 'Kariera & CV', code: 'PRO' },
+};
+
+const MODULE_TECH_LABELS_EN: Record<number, { short: string; code: string }> = {
+  1: { short: 'Start from Zero', code: 'START' },
+  2: { short: 'HTML5', code: 'HTML' },
+  3: { short: 'CSS3 & RWD', code: 'CSS' },
+  4: { short: 'JavaScript', code: 'JS' },
+  5: { short: 'Git & GitHub', code: 'GIT' },
+  6: { short: 'TypeScript', code: 'TS' },
+  7: { short: 'React.js', code: 'REACT' },
+  8: { short: 'Node.js & API', code: 'NODE' },
+  9: { short: 'SQL Databases', code: 'SQL' },
+  10: { short: 'Web Security', code: 'SEC' },
+  11: { short: 'Full Stack', code: 'STACK' },
+  12: { short: 'Testing & QA', code: 'TEST' },
+  13: { short: 'DevOps & Docker', code: 'OPS' },
+  14: { short: 'Next.js & SSR', code: 'NEXT' },
+  15: { short: 'Career & Prep', code: 'PRO' },
+};
+
+const MODULE_ACCENT_STYLES: {
+  text: string;
+  border: string;
+  bg: string;
+}[] = [
+  { text: 'text-emerald-300', border: 'border-emerald-500/35', bg: 'bg-emerald-500/12' },
+  { text: 'text-amber-300', border: 'border-amber-500/35', bg: 'bg-amber-500/12' },
+  { text: 'text-sky-300', border: 'border-sky-500/35', bg: 'bg-sky-500/12' },
+  { text: 'text-yellow-300', border: 'border-yellow-500/35', bg: 'bg-yellow-500/12' },
+  { text: 'text-rose-300', border: 'border-rose-500/35', bg: 'bg-rose-500/12' },
+  { text: 'text-blue-300', border: 'border-blue-500/35', bg: 'bg-blue-500/12' },
+  { text: 'text-cyan-300', border: 'border-cyan-500/35', bg: 'bg-cyan-500/12' },
+  { text: 'text-emerald-300', border: 'border-emerald-500/35', bg: 'bg-emerald-500/12' },
+  { text: 'text-indigo-300', border: 'border-indigo-500/35', bg: 'bg-indigo-500/12' },
+];
+
+export function getModuleTreeBranchMeta(
+  moduleId: number,
+  language: 'pl' | 'en' = 'pl'
+): ModuleTreeBranchMeta {
+  const dict = language === 'en' ? MODULE_TECH_LABELS_EN : MODULE_TECH_LABELS_PL;
+  const entry = dict[moduleId] || {
+    short: language === 'en' ? `Module ${moduleId}` : `Moduł ${moduleId}`,
+    code: `M${moduleId}`,
+  };
+  const style = MODULE_ACCENT_STYLES[(Math.max(1, moduleId) - 1) % MODULE_ACCENT_STYLES.length];
+  return {
+    shortTechLabel: entry.short,
+    badgeCode: entry.code,
+    accentTextClass: style.text,
+    accentBorderClass: style.border,
+    accentBgClass: style.bg,
+  };
+}
+

@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { calculateLevel } from '../utils/gamification';
 import { formatDaysLabel } from '../utils/i18n';
+import { getModuleTreeBranchMeta } from '../utils/curriculumMap';
 import { LearningProgressChart } from './LearningProgressChart';
 import { DailyGoalReminderCard } from './DailyGoalReminderCard';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
@@ -17,9 +18,14 @@ import {
   AlertTriangle,
   FolderGit2,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   TrendingUp,
   Zap,
   Code2,
+  GitBranch,
+  Check,
+  Play,
 } from 'lucide-react';
 
 export const DashboardView: React.FC = () => {
@@ -49,23 +55,19 @@ export const DashboardView: React.FC = () => {
   // Next recommended lesson in strict pedagogical order
   const nextLesson = allLessons.find((l) => !safeCompletedLessons.includes(l.id)) || allLessons[0];
   const recommendedModuleId = nextLesson?.moduleId || 1;
-  const [selectedDashboardModuleId, setSelectedDashboardModuleId] = React.useState<number>(recommendedModuleId);
+  const [selectedDashboardModuleId, setSelectedDashboardModuleId] = React.useState<number | null>(
+    recommendedModuleId
+  );
 
-  const activeModule = allModules.find((m) => m.id === selectedDashboardModuleId) || allModules[0];
+  const activeModule =
+    allModules.find((m) => m.id === (selectedDashboardModuleId ?? recommendedModuleId)) ||
+    allModules[0];
   const activeModuleCompletedCount = activeModule.lessons.filter((l) =>
     safeCompletedLessons.includes(l.id)
   ).length;
 
   const isGuest = !isAuthenticated || currentUser.id === 'user-guest';
   const displayName = (currentUser.name || (isEn ? 'Developer' : 'Programisto')).replace(/\s*\(.*?\)\s*/g, '').trim();
-
-  const getShortModuleLabel = (modId: number) => {
-    if (modId === 1) return isEn ? 'Start Zero' : 'Start od zera';
-    if (modId === 2) return 'HTML5';
-    if (modId === 3) return 'CSS3';
-    if (modId === 4) return 'JavaScript';
-    return 'Git';
-  };
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8 space-y-4 sm:space-y-8">
@@ -312,170 +314,317 @@ export const DashboardView: React.FC = () => {
         </div>
       )}
 
-      {/* Ordered Module & Lessons Showcase */}
-      {activeModule && (
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 space-y-6">
-          {/* Quick Module Switcher (Modules 1-5 + All Modules Link) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {allModules.slice(0, 5).map((mod) => {
-                const isSelected = mod.id === activeModule.id;
-                return (
-                  <button
-                    key={mod.id}
-                    type="button"
-                    onClick={() => setSelectedDashboardModuleId(mod.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                    }`}
-                  >
-                    {isEn ? 'Module' : 'Moduł'} {mod.id}: {getShortModuleLabel(mod.id)}
-                  </button>
-                );
-              })}
+      {/* Interactive Collapsible Learning Tree (HTML5 -> CSS3 -> JavaScript -> React -> Node.js...) */}
+      <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-4 sm:p-7 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400">
+              <GitBranch className="h-4 w-4 shrink-0" />
+              <span>
+                {isEn
+                  ? `Interactive Learning Tree (${allModules.length} Technologies)`
+                  : `Interaktywne Drzewko Nauki (${allModules.length} Technologii)`}
+              </span>
             </div>
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white">
+              {isEn
+                ? 'Choose a technology branch & expand lessons'
+                : 'Wybierz gałąź technologii i rozwiń lekcje'}
+            </h2>
+            <p className="text-xs text-slate-400">
+              {isEn
+                ? 'Click any module (e.g. HTML5, CSS3, JavaScript) to expand its lessons right in place without endless scrolling.'
+                : 'Kliknij dowolny moduł (np. HTML5, CSS3, JavaScript), aby rozwinąć jego lekcje bez przewijania całej strony.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {selectedDashboardModuleId !== null && (
+              <button
+                type="button"
+                onClick={() => setSelectedDashboardModuleId(null)}
+                className="px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-950 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
+              >
+                {isEn ? 'Collapse branch' : 'Zwiń aktywną gałąź'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('modules')}
-              className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-500/35 text-xs font-bold text-indigo-300 hover:bg-indigo-600 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span>
-                {isEn ? `All ${allModules.length} modules` : `Wszystkie ${allModules.length} modułów`}
+                {isEn ? 'Full Tree & Inspector' : 'Pełne Drzewko + Inspektor'}
               </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
+        </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400 uppercase tracking-wider">
-                <span>
-                  {isEn
-                    ? `Module ${activeModule.id} of ${allModules.length}`
-                    : `Moduł ${activeModule.id} z ${allModules.length}`}
+        {/* Fast Horizontal Tech Branch Selector Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {allModules.map((mod) => {
+            const branchMeta = getModuleTreeBranchMeta(mod.id, language);
+            const isSelected = selectedDashboardModuleId === mod.id;
+            const modDoneCount = mod.lessons.filter((l) => safeCompletedLessons.includes(l.id)).length;
+            const isModCompleted = mod.lessons.length > 0 && modDoneCount === mod.lessons.length;
+
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() =>
+                  setSelectedDashboardModuleId((prev) => (prev === mod.id ? null : mod.id))
+                }
+                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
+                  isSelected
+                    ? 'bg-indigo-600 border-indigo-400 text-white shadow-sm'
+                    : isModCompleted
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                }`}
+              >
+                <span className="font-mono text-[10px] opacity-80 tabular-nums">
+                  {String(mod.id).padStart(2, '0')}
                 </span>
-                <span>•</span>
-                <span>{activeModule.displayCategory}</span>
-                <span>•</span>
-                <span className="text-emerald-400">
-                  {isEn ? 'Order: from simplest basics' : 'Kolejność: od najprostszych podstaw'}
+                <span>{branchMeta.shortTechLabel}</span>
+                <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                  ({modDoneCount}/{mod.lessons.length})
                 </span>
-              </div>
-              <h2 className="mt-1 text-xl sm:text-2xl font-bold text-white">{activeModule.title}</h2>
-              <p className="mt-1 text-xs sm:text-sm text-slate-300">
-                <RichInlineText text={activeModule.description} />
-              </p>
-            </div>
+              </button>
+            );
+          })}
+        </div>
 
-            <div className="text-right shrink-0">
-              <span className="text-xs text-slate-400">
-                {isEn ? 'Module progress' : 'Postęp modułu'}
-              </span>
-              <p className="text-lg font-black text-indigo-300 font-mono">
-                {Math.round((activeModuleCompletedCount / (activeModule.lessons.length || 1)) * 100)}%
-              </p>
-            </div>
-          </div>
+        {/* Vertical Collapsible Skill Tree */}
+        <div className="relative space-y-2">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-5 sm:left-6 top-5 bottom-5 w-0.5 bg-gradient-to-b from-indigo-500/60 via-slate-700/70 to-emerald-500/50"
+          />
 
-          {/* Lessons List in Active Module */}
-          <div className="space-y-3">
-            {activeModule.lessons.map((lesson) => {
-              const isDone = safeCompletedLessons.includes(lesson.id);
-              const isNext = nextLesson?.id === lesson.id;
-              const quizScore = currentUser.quizScores?.[lesson.id];
+          {allModules.map((mod) => {
+            const branchMeta = getModuleTreeBranchMeta(mod.id, language);
+            const isExpanded = selectedDashboardModuleId === mod.id;
+            const modDoneCount = mod.lessons.filter((l) => safeCompletedLessons.includes(l.id)).length;
+            const modTotalCount = mod.lessons.length;
+            const modPercent = modTotalCount > 0 ? Math.round((modDoneCount / modTotalCount) * 100) : 0;
+            const isModCompleted = modTotalCount > 0 && modDoneCount === modTotalCount;
+            const containsNextLesson = mod.lessons.some((l) => l.id === nextLesson?.id);
 
-              return (
-                <div
-                  key={lesson.id}
-                  onClick={() => setActiveTab('lesson', lesson.id)}
-                  className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-4 transition-all cursor-pointer ${
-                    isNext
-                      ? 'border-indigo-500/60 bg-indigo-950/20 hover:bg-indigo-950/30'
-                      : 'border-slate-800 bg-slate-950/70 hover:border-indigo-500/50 hover:bg-slate-900'
-                  }`}
+            return (
+              <div
+                key={mod.id}
+                className={`relative rounded-2xl border transition-all overflow-hidden ${
+                  isExpanded
+                    ? 'border-indigo-500/50 bg-slate-900/90 shadow-lg'
+                    : isModCompleted
+                    ? 'border-emerald-500/30 bg-slate-950/60 hover:border-emerald-500/50'
+                    : containsNextLesson
+                    ? 'border-amber-500/40 bg-slate-950/80 hover:border-amber-400'
+                    : 'border-slate-800/90 bg-slate-950/50 hover:border-slate-700'
+                }`}
+              >
+                {/* Module Branch Header Button */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedDashboardModuleId((prev) => (prev === mod.id ? null : mod.id))
+                  }
+                  aria-expanded={isExpanded}
+                  className="w-full text-left p-3 sm:p-3.5 flex items-center justify-between gap-3 cursor-pointer select-none group"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`mt-0.5 sm:mt-0 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
-                        isDone
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                          : isNext
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-800 text-slate-300'
+                      className={`relative z-10 flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl font-mono font-extrabold text-xs tabular-nums border ${
+                        isModCompleted
+                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                          : isExpanded
+                          ? 'bg-indigo-600 border-indigo-400 text-white'
+                          : containsNextLesson
+                          ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                          : 'bg-slate-900 border-slate-800 text-slate-300 group-hover:border-indigo-500/40'
                       }`}
                     >
-                      {lesson.order}
+                      {isModCompleted ? (
+                        <Check className="h-4 w-4 text-emerald-400" />
+                      ) : (
+                        String(mod.id).padStart(2, '0')
+                      )}
                     </div>
 
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-sm sm:text-base font-bold text-white group-hover:text-indigo-400 transition-colors">
-                          {isEn ? 'Lesson' : 'Lekcja'} {lesson.order}: <RichInlineText text={lesson.title} />
-                        </h4>
-                        {isDone && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            {isEn ? 'Completed' : 'Ukończono'}
-                          </span>
-                        )}
-                        {isNext && !isDone && (
-                          <span className="text-[11px] font-bold text-indigo-300">
-                            {isEn ? '· Up next for you' : '· Teraz Twoja kolej'}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
+                        <span className={`font-extrabold ${branchMeta.accentTextClass}`}>
+                          {branchMeta.shortTechLabel}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums text-slate-300">
+                          {modDoneCount}/{modTotalCount} {isEn ? 'lessons' : 'lekcji'} ({modPercent}%)
+                        </span>
+                        {containsNextLesson && !isModCompleted && (
+                          <span className="font-bold text-amber-300">
+                            · {isEn ? 'Your current module' : 'Twój aktualny moduł'}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-300 mt-0.5 line-clamp-1">
-                        <RichInlineText text={lesson.summary} />
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {lesson.durationMinutes} min
-                        </span>
-                        <span>•</span>
-                        <span className="text-indigo-300 font-semibold">+{lesson.xpReward} XP</span>
-                        <span>•</span>
-                        <span>
-                          <RichInlineText text={lesson.prerequisites.join(', ')} />
-                        </span>
-                        {quizScore !== undefined && (
-                          <>
-                            <span>•</span>
-                            <span
-                              className={
-                                quizScore >= 80
-                                  ? 'text-emerald-400 font-semibold'
-                                  : 'text-amber-400 font-semibold'
-                              }
-                            >
-                              Quiz: {quizScore}%
-                            </span>
-                          </>
-                        )}
-                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-indigo-300 transition-colors">
+                        {mod.title}
+                      </h3>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                    <span className="text-xs font-semibold text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                      {isDone
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline-block text-[11px] font-semibold text-slate-400 group-hover:text-white">
+                      {isExpanded
                         ? isEn
-                          ? 'Review lesson'
-                          : 'Powtórz lekcję'
+                          ? 'Hide lessons'
+                          : 'Zwiń lekcje'
                         : isEn
-                        ? 'Start learning'
-                        : 'Rozpocznij naukę'}
-                      <ChevronRight className="h-4 w-4" />
+                        ? `Expand (${modTotalCount})`
+                        : `Rozwiń (${modTotalCount})`}
                     </span>
+                    <div
+                      className={`p-1.5 rounded-lg border ${
+                        isExpanded
+                          ? 'bg-indigo-600/20 border-indigo-500/40 text-indigo-200'
+                          : 'bg-slate-900 border-slate-800 text-slate-400 group-hover:text-white'
+                      }`}
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                </button>
+
+                {/* Expanded Lesson Sub-Branches inside this Module */}
+                {isExpanded && (
+                  <div className="border-t border-slate-800/90 bg-slate-950/85 px-3 sm:px-5 py-3">
+                    <div className="relative pl-4 sm:pl-6 space-y-1.5">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-1.5 sm:left-2.5 top-2 bottom-3 w-0.5 bg-slate-800"
+                      />
+
+                      {mod.lessons.map((lesson) => {
+                        const isDone = safeCompletedLessons.includes(lesson.id);
+                        const isNext = nextLesson?.id === lesson.id;
+                        const quizScore = currentUser.quizScores?.[lesson.id];
+
+                        return (
+                          <div
+                            key={lesson.id}
+                            onClick={() => setActiveTab('lesson', lesson.id)}
+                            className="relative group"
+                          >
+                            {/* Horizontal Tree Twig */}
+                            <div
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute -left-2.5 sm:-left-3.5 top-4 w-2.5 sm:w-3.5 h-0.5 ${
+                                isDone
+                                  ? 'bg-emerald-500/60'
+                                  : isNext
+                                  ? 'bg-indigo-400'
+                                  : 'bg-slate-700'
+                              }`}
+                            />
+
+                            <div
+                              className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition-all cursor-pointer ${
+                                isNext
+                                  ? 'border-indigo-500/60 bg-indigo-950/35 hover:bg-indigo-950/50'
+                                  : isDone
+                                  ? 'border-emerald-500/25 bg-slate-900/60 hover:border-emerald-500/50'
+                                  : 'border-slate-800/90 bg-slate-900/50 hover:border-indigo-500/40 hover:bg-slate-900'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono font-bold text-[11px] tabular-nums ${
+                                    isDone
+                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                      : isNext
+                                      ? 'bg-indigo-600 text-white'
+                                      : 'bg-slate-800 text-slate-300'
+                                  }`}
+                                >
+                                  {isDone ? (
+                                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                  ) : (
+                                    lesson.order
+                                  )}
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <h4 className="text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
+                                      <RichInlineText text={lesson.title} />
+                                    </h4>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px] text-slate-400">
+                                    <span className="font-mono tabular-nums">
+                                      {lesson.durationMinutes} min
+                                    </span>
+                                    <span>·</span>
+                                    <span className="text-amber-300 font-mono font-semibold tabular-nums">
+                                      +{lesson.xpReward} XP
+                                    </span>
+                                    {quizScore !== undefined && (
+                                      <>
+                                        <span>·</span>
+                                        <span
+                                          className={
+                                            quizScore >= 80
+                                              ? 'text-emerald-400 font-semibold'
+                                              : 'text-amber-400 font-semibold'
+                                          }
+                                        >
+                                          Quiz: {quizScore}%
+                                        </span>
+                                      </>
+                                    )}
+                                    {isNext && !isDone && (
+                                      <span className="text-indigo-300 font-bold">
+                                        · {isEn ? 'Up next' : 'Teraz Twoja kolej'}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <span
+                                className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                                  isDone
+                                    ? 'bg-emerald-600/20 text-emerald-200 group-hover:bg-emerald-600 group-hover:text-white'
+                                    : 'bg-indigo-600 text-white group-hover:bg-indigo-500'
+                                }`}
+                              >
+                                <Play className="h-3 w-3 fill-current" />
+                                <span>
+                                  {isDone
+                                    ? isEn
+                                      ? 'Replay'
+                                      : 'Powtórz'
+                                    : isEn
+                                    ? 'Start'
+                                    : 'Start'}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
 
       {/* Badges & Achievements Section */}
       <div className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 space-y-6">
