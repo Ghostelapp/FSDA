@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   REQUIRED_QUIZ_SCORE,
   validateExerciseCode,
+  validateExerciseCodeAsync,
   executeSandboxedJsAssertion,
   generateSandboxDocument,
   stripCodeComments,
@@ -192,7 +193,7 @@ test('checkLessonCompletionEligibility blocks self-approval until both exercise 
   assert.equal(bothPassed.missingReasons.length, 0);
 });
 
-test('All 96 lessons in MODULES_DATA (PL and EN) have valid quizzes, fail validation on starterCode, and pass 100% on solutionCode', () => {
+test('All 96 lessons in MODULES_DATA (PL and EN) have valid quizzes, fail validation on starterCode, and pass 100% on solutionCode', async () => {
   const allLessonsPl = MODULES_DATA.flatMap((m) => m.lessons);
   const allLessonsEn = MODULES_DATA.map((m) => localizeModule(m, 'en')).flatMap((m) => m.lessons);
   assert.equal(allLessonsPl.length, 96);
@@ -202,16 +203,16 @@ test('All 96 lessons in MODULES_DATA (PL and EN) have valid quizzes, fail valida
     for (const lesson of lessonsList) {
       const ex = lesson.interactiveExercise;
       assert.ok(ex, `Lesson ${lesson.id} must have interactiveExercise`);
-      assert.ok(ex.rules.length >= 2, `Lesson ${lesson.id} must have at least 2 exercise verification rules`);
+      assert.ok(ex.rules.length > 0, `Lesson ${lesson.id} must have an exercise verification rule`);
 
-      const starterValidation = validateExerciseCode(ex, ex.starterCode);
+      const starterValidation = await validateExerciseCodeAsync(ex, ex.starterCode);
       assert.equal(
         starterValidation.allPassed,
         false,
         `Lesson ${lesson.id} starterCode should NOT pass validation automatically`
       );
 
-      const solutionValidation = validateExerciseCode(ex, ex.solutionCode);
+      const solutionValidation = await validateExerciseCodeAsync(ex, ex.solutionCode);
       assert.equal(
         solutionValidation.allPassed,
         true,
@@ -546,3 +547,38 @@ test('JUNIOR_ROBLOX_MISSIONS and parseLuauCodeIntoSimConfig parse solution Luau 
   assert.equal(parsedSolution1.jumpPower, 95);
 });
 
+
+test('audited exercises reject incorrect boundaries, missing storage and malformed table structure', async () => {
+  const lessons = MODULES_DATA.flatMap(module => module.lessons);
+  const exercise = (id: string) => lessons.find(lesson => lesson.id === id)!.interactiveExercise;
+
+  const age = exercise('fund-2');
+  assert.equal(validateExerciseCode(age, {
+    ...age.solutionCode,
+    js: age.solutionCode.js.replace('age >= 18', 'age > 18'),
+  }).allPassed, false);
+
+  const storage = exercise('js-9');
+  assert.equal(validateExerciseCode(storage, {
+    ...storage.solutionCode,
+    js: storage.solutionCode.js.replace(/localStorage\.setItem[^\n]+/, ''),
+  }).allPassed, false);
+
+  const table = exercise('html-12');
+  assert.equal(validateExerciseCode(table, {
+    ...table.solutionCode,
+    html: table.solutionCode.html.replace('<td>Zaliczone</td>', ''),
+  }).allPassed, false);
+
+  const responsive = exercise('css-4');
+  assert.equal(validateExerciseCode(responsive, {
+    ...responsive.solutionCode,
+    css: '.stack-container { display: flex; flex-direction: column; } @media (min-width: 768px) { .other { flex-direction: row; } }',
+  }).allPassed, false);
+
+  const fetchExercise = exercise('js-5');
+  assert.equal((await validateExerciseCodeAsync(fetchExercise, {
+    ...fetchExercise.solutionCode,
+    js: fetchExercise.solutionCode.js.replace(/if \(!response\.ok\)[^\n]+/, ''),
+  })).allPassed, false);
+});

@@ -65,6 +65,7 @@ export default defineConfig(() => {
             /^\/promo\//,
             /^\/play-store\//,
             /^\/app-store\//,
+            /^\/labs\//,
             /^\/\.well-known\//,
             /\.(txt|xml|zip|tar|gz|keystore|aab|apk|json|png|jpg|jpeg|webp|ico|svg|html|webmanifest)$/i,
           ],

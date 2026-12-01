@@ -1,3 +1,4 @@
+import { validatePostgresInWorker } from './validatePostgres';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
@@ -73,7 +74,7 @@ function getProject(projectId: unknown) {
   return project;
 }
 
-function validateCode(exercise: Lesson['interactiveExercise'], code: unknown): asserts code is CodeBundle {
+async function validateCode(exercise: Lesson['interactiveExercise'], code: unknown): Promise<void> {
   if (!code || typeof code !== 'object') throw new HttpsError('invalid-argument', 'Brak kodu do sprawdzenia.');
   const candidate = code as Partial<CodeBundle>;
   if (typeof candidate.html !== 'string' || typeof candidate.css !== 'string' || typeof candidate.js !== 'string') {
@@ -82,7 +83,10 @@ function validateCode(exercise: Lesson['interactiveExercise'], code: unknown): a
   if (candidate.html.length + candidate.css.length + candidate.js.length > 200_000) {
     throw new HttpsError('invalid-argument', 'Kod przekracza dozwolony rozmiar.');
   }
-  if (!validateExerciseCode(exercise, candidate as CodeBundle).allPassed) {
+  const passed = exercise.sqlLesson
+    ? (await validatePostgresInWorker(exercise.sqlLesson, candidate.js)).passed
+    : validateExerciseCode(exercise, candidate as CodeBundle).allPassed;
+  if (!passed) {
     throw new HttpsError('failed-precondition', 'Kod nie spełnia testów zadania.');
   }
 }
@@ -111,11 +115,11 @@ function applyXp(data: Record<string, any>, amount: number) {
   return { xp, level: calculateLevel(xp).level };
 }
 
-export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances: 20 }, async (request) => {
+export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances: 20, concurrency: 2, memory: '512MiB' }, async (request) => {
   const uid = requireUserId(request.auth?.uid);
   const lesson = lessons.find((item) => item.interactiveExercise?.id === request.data?.exerciseId);
   if (!lesson?.interactiveExercise) throw new HttpsError('not-found', 'Nie znaleziono ćwiczenia.');
-  validateCode(lesson.interactiveExercise, request.data?.code);
+  await validateCode(lesson.interactiveExercise, request.data?.code);
 
   const ref = getUserRef(uid);
   await database.runTransaction(async (transaction) => {
@@ -223,7 +227,7 @@ export const completeProject = onCall({ region: 'us-central1', maxInstances: 20 
   const uid = requireUserId(request.auth?.uid);
   const project = getProject(request.data?.projectId);
   const exercise = getProjectInteractiveExercise(project);
-  validateCode(exercise, request.data?.code);
+  await validateCode(exercise, request.data?.code);
   const ref = getUserRef(uid);
 
   await database.runTransaction(async (transaction) => {

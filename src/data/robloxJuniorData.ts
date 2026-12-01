@@ -448,7 +448,7 @@ lava.Touched:Connect(onLavaTouched)`,
       gravityScale: 1,
     },
     targetSimCheck: (config, code) => ({
-      passed: config.lavaDamageEnabled || /Health\s*=\s*0/.test(code),
+      passed: config.lavaDamageEnabled || /Health\s*=\s*0/.test(withoutLuauComments(code)),
       hintPl: 'Wpisz humanoid.Health = 0 wewnątrz funkcji onLavaTouched albo włącz klocek „Pułapka z Lawy: AKTYWNA”.',
       hintEn: 'Write humanoid.Health = 0 inside onLavaTouched or turn on the "Lava Trap: ACTIVE" block.',
     }),
@@ -565,7 +565,7 @@ bridge.Touched:Connect(onBridgeStep)`,
       gravityScale: 1,
     },
     targetSimCheck: (config, code) => ({
-      passed: config.vanishingBridgeEnabled || /CanCollide\s*=\s*false/.test(code),
+      passed: config.vanishingBridgeEnabled || /CanCollide\s*=\s*false/.test(withoutLuauComments(code)),
       hintPl: 'Ustaw bridge.CanCollide = false (i bridge.Transparency = 1) w kodzie lub włącz klocek „Znikający Most: TAK”.',
       hintEn: 'Set bridge.CanCollide = false (and bridge.Transparency = 1) in code or turn on the "Vanishing Bridge: ON" block.',
     }),
@@ -727,11 +727,16 @@ workspace.GameRules.CoinsGoal = 5`,
  * Parses kids' Luau script edits into live simulator configuration so typing real Luau code
  * immediately updates the playable Obby game!
  */
+function withoutLuauComments(code: string): string {
+  return code.replace(/--\[\[([\s\S]*?)\]\]|--[^\r\n]*/g, '');
+}
+
 export function parseLuauCodeIntoSimConfig(
   code: string,
   fallback: RobloxSimulatorConfig
 ): RobloxSimulatorConfig {
   const next: RobloxSimulatorConfig = { ...fallback };
+  code = withoutLuauComments(code);
 
   const jumpMatch = code.match(/JumpPower\s*=\s*(\d+)/i);
   if (jumpMatch) {

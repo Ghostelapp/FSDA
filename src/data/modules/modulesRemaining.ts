@@ -150,7 +150,7 @@ export interface CourseDto {
         practicalTask: {
           title: 'Konfiguracja QueryClient w TanStack Query v5 (staleTime vs gcTime)',
           brief: 'Skonfiguruj QueryClient w TanStack Query v5 z domyślną polityką retry: 1, czasem świeżości staleTime: 5 minut oraz czasem kolekcji śmieci gcTime: 10 minut (dawniej cacheTime w v4).',
-          steps: ['Utwórz const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 300_000, gcTime: 600_000 } } })', 'Opakuj aplikację w QueryClientProvider', 'Wskaż na osi czasu moment ponownego pobrania (po 5 min) i usunięcia nieaktywnego wpisu (10 min po odmontowaniu)'],
+          steps: ['Utwórz const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 300_000, gcTime: 600_000 } } })', 'Opakuj aplikację w QueryClientProvider', 'Zaznacz utratę świeżości po 5 min, powrót na widok po 6 min jako bodziec odświeżenia i usunięcie nieaktywnego wpisu po 10 min od opuszczenia widoku'],
           deliverable: 'Wzorcowa architektura stanu serwerowego w TanStack Query v5.',
         },
         completionCriteria: [
@@ -335,40 +335,73 @@ export function AddCourseButton() {
 5. Nasz backend weryfikuje podpis kryptograficzny nagłówka \`Stripe-Signature\` i aktywuje subskrypcję w bazie PostgreSQL!
 
 \`\`\`typescript
-app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
-  const sig = req.headers['stripe-signature'] as string;
+// Zamontuj trasę przed globalnym express.json(). pool to pg.Pool.
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res, next) => {
+  const signature = req.get('Stripe-Signature');
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) return next(new Error('Missing STRIPE_WEBHOOK_SECRET'));
+  if (!signature) return res.sendStatus(400);
 
   let event;
   try {
-    // Weryfikacja, czy żądanie naprawdę przyszło ze Stripe, a nie od hakera:
-    event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
-  } catch (err) {
-    return res.status(400).send('Invalid Webhook Signature');
+    event = stripe.webhooks.constructEvent(req.body, signature, secret);
+  } catch {
+    return res.sendStatus(400);
   }
 
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object;
-    await activateUserSubscription(session.client_reference_id);
+  if (event.type !== 'checkout.session.completed' &&
+      event.type !== 'checkout.session.async_payment_succeeded') {
+    return res.sendStatus(200);
   }
+  const session = event.data.object;
+  if (session.payment_status !== 'paid') return res.sendStatus(200);
 
-  res.status(200).json({ received: true });
+  try {
+    await recordPaidCheckout(event.id, session.id);
+    return res.sendStatus(200);
+  } catch (error) {
+    return next(error);
+  }
 });
 \`\`\`
 
-**2. Trwała Idempotentność w Bazie Danych (Odporność na duplikaty i restart procesu):**
-Serwery płatnicze ponawiają wysyłkę webhooka przez kolejne godziny, jeśli Twój serwer nie odpowie w ciągu kilku sekund. Trzymanie przetworzonych identyfikatorów wyłącznie w pamięci RAM (\`new Set()\`) sprawdza się tylko w **modelu symulacyjnym przepływu**, ponieważ po każdym restarcie lub wdrożeniu serwera pamięć RAM zostaje wyczyszczona!
-Na produkcji identyfikator \`event.id\` zapisujemy w **trwałej tabeli PostgreSQL (\`webhook_events\`) z kluczem głównym \`PRIMARY KEY\`** wewnątrz transakcji SQL — dzięki temu to samo zdarzenie przysłane dwukrotnie (nawet po restarcie serwera Node.js) wykona przejście stanu dokładnie jeden raz:
+**2. Trwała idempotentność i jedna transakcja PostgreSQL:**
+Utwórz tabelę \`webhook_events(event_id text PRIMARY KEY)\` oraz tabelę \`orders\` z unikatowym \`checkout_session_id\` i statusem zamówienia. Podczas tworzenia płatności skojarz identyfikator sesji Stripe z własnym zamówieniem. Rejestr zdarzeń i aktualizacja zamówienia korzystają z jednego połączenia i jednej transakcji. Gdy aktualizacja zawiedzie, wycofuje się także wpis o obsłudze zdarzenia. Warunek statusu chroni przed ponowną zmianą po innym zdarzeniu dotyczącym tej samej sesji.
+
 \`\`\`typescript
-// Produkcyjny zapis z trwałą idempotentnością w PostgreSQL:
-const inserted = await db.query(
-  'INSERT INTO webhook_events (event_id, event_type) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING RETURNING event_id',
-  [event.id, event.type]
-);
-if (inserted.rowCount === 0) {
-  // Zdarzenie było już obsłużone wcześniej (nawet przed restartem procesu!)
-  return res.status(200).json({ received: true, duplicate: true });
+async function recordPaidCheckout(eventId: string, sessionId: string) {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const event = await db.query(
+      'INSERT INTO webhook_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING event_id',
+      [eventId],
+    );
+    if (event.rowCount === 1) {
+      const order = await db.query(
+        'SELECT status FROM orders WHERE checkout_session_id = $1 FOR UPDATE',
+        [sessionId],
+      );
+      if (!order.rows[0]) throw new Error('Unknown checkout session');
+      if (order.rows[0].status === 'pending') {
+        await db.query(
+          "UPDATE orders SET status = 'paid' WHERE checkout_session_id = $1",
+          [sessionId],
+        );
+      }
+    }
+    await db.query('COMMIT');
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally {
+    db.release();
+  }
 }
-\`\`\``,
+\`\`\`
+
+**3. Powtórzenie tego samego zdarzenia:**
+W środowisku testowym utwórz jedno zdarzenie. Zapisz jego \`evt_…\` i wyślij je ponownie do zarejestrowanego endpointu testowego przez panel Stripe (Resend) lub \`stripe events resend <event_id> --webhook-endpoint=<we_…>\`. Kolejne \`stripe trigger\` tworzy nowe zdarzenie. W lokalnym teście integracyjnym użyj tego samego testowego payloadu i wygeneruj świeży testowy nagłówek podpisu dla każdego żądania. Sprawdź porażkę zapisu i odbiór ponowienia po jej naprawieniu.`,
         codeExamples: [
           {
             title: 'Wysyłka transakcyjnego e-maila powitalnego z szablonem HTML',
@@ -453,8 +486,8 @@ if (inserted.rowCount === 0) {
         ],
         practicalTask: {
           title: 'Laboratorium Stripe w trybie testowym: SDK constructEvent i trwały rejestr zdarzeń w PostgreSQL',
-          brief: 'Uruchom lokalny endpoint webhooka z użyciem oficjalnego SDK Stripe (stripe.webhooks.constructEvent na express.raw) oraz tabeli PostgreSQL webhook_events. Prześlij to samo zdarzenie dwukrotnie przez Stripe CLI (stripe trigger checkout.session.completed), zrestartuj serwer Node.js i wyślij je trzeci raz.',
-          steps: ['Zamontuj express.raw({ type: "application/json" }) i wywołaj stripe.webhooks.constructEvent', 'Zapisz event.id w tabeli PostgreSQL webhook_events (ON CONFLICT DO NOTHING)', 'Potwierdź, że powtórne wysłanie tego samego zdarzenia po restarcie procesu nie wykonuje ponownej aktywacji'],
+          brief: 'Uruchom lokalny endpoint webhooka z użyciem oficjalnego SDK Stripe (stripe.webhooks.constructEvent na express.raw) oraz tabeli PostgreSQL webhook_events. W trybie testowym zapisz jedno event.id. Ponów to samo zdarzenie z panelu Stripe lub poleceniem stripe events resend dla zarejestrowanego testowego endpointu. Sprawdź wynik po restarcie i po błędzie zapisu zamówienia.',
+          steps: ['Zamontuj express.raw({ type: "application/json" }) i wywołaj stripe.webhooks.constructEvent', 'Zapisz event.id i zaktualizuj zamówienie w tej samej transakcji PostgreSQL', 'Potwierdź, że powtórne wysłanie tego samego zdarzenia po restarcie procesu nie wykonuje ponownej aktywacji'],
           deliverable: 'Produkcyjny handler płatności Stripe odporny na podrobienie podpisu oraz restarty serwera.',
         },
         completionCriteria: [
@@ -1193,14 +1226,16 @@ Nigdy nie trzymaj backupów wyłącznie na tym samym dysku, na którym działa b
 **Krytyczna zasada bezpieczeństwa przy teście odtwarzania (\`pg_restore\`):** Nigdy nie odtwarzaj testowego backupu bezpośrednio na działającą bazę produkcyjną (\`moja_baza\`), ponieważ nadpiszesz lub uszkodzisz bieżące dane klientów! Zawsze utwórz obok **izolowaną bazę testową** (\`createdb moja_baza_restore_drill\`), zmierz czas odtwarzania (**RTO**) i porównaj liczbę rekordów zapytaniami kontrolnymi \`SELECT COUNT(*)\`:
 \`\`\`bash
 # 1. Wykonanie skompresowanego zrzutu bazy produkcyjnej:
-pg_dump -U postgres -Fc moja_baza > backup_$(date +%F).dump
+set -e
+backup="backup_$(date +%F).dump"
+pg_dump -U postgres -Fc -f "$backup" moja_baza
 
 # 2. Utworzenie czystej, izolowanej bazy do próby odtworzenia (DR Drill):
 createdb -U postgres moja_baza_restore_drill
 
 # 3. Odtworzenie kopii do bazy testowej z pomiarem czasu (RTO):
 SECONDS=0
-pg_restore -U postgres -d moja_baza_restore_drill --no-owner backup_2026-10-23.dump
+pg_restore -U postgres -d moja_baza_restore_drill --no-owner --exit-on-error "$backup"
 echo "Czas odtwarzania (RTO): \${SECONDS}s"
 
 # 4. Kontrolna weryfikacja spójności rekordów po odtworzeniu:

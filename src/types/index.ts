@@ -151,7 +151,10 @@ export interface ExerciseRule {
     | 'js_runtime_assert'
     | 'js_console_output'
     | 'ts_typecheck_pass'
-    | 'react_render_assert';
+    | 'react_render_assert'
+    | 'html_table_structure'
+    | 'css_layout_scope'
+    | 'postgres_result';
   target: string;
   param?: string;
 }
@@ -164,6 +167,7 @@ export interface InteractiveExercise {
   difficulty?: ExerciseDifficulty;
   runtimeMode?: ExerciseRuntimeMode;
   examMode?: boolean;
+  sqlLesson?: string;
   starterCode: {
     html: string;
     css: string;

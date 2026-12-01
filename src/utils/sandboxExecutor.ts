@@ -281,7 +281,7 @@ export function createMiniDom(html: string) {
 interface NodeVmLike {
   createContext: (
     sandbox?: Record<string, unknown>,
-    options?: { codeGeneration?: { strings?: boolean; wasm?: boolean } }
+    options?: { codeGeneration?: { strings?: boolean; wasm?: boolean }; microtaskMode?: 'afterEvaluate' }
   ) => unknown;
   Script: new (code: string) => {
     runInContext: (ctx: unknown, options?: { timeout?: number }) => unknown;
@@ -461,6 +461,7 @@ export function executeInIsolatedNodeVm(params: {
 
   const vmContext = vm.createContext(sandboxBase, {
     codeGeneration: { strings: false, wasm: false },
+    microtaskMode: 'afterEvaluate',
   });
 
   try {
@@ -484,8 +485,25 @@ export function executeInIsolatedNodeVm(params: {
 })();`
         : '';
 
-    const fullScript = `'use strict';\n${executableCode}\n${autoMountReact}\n;\nBoolean((() => { return (${assertionExpr}); })());`;
-    const passed = Boolean(new vm.Script(fullScript).runInContext(vmContext, { timeout: timeoutMs }));
+    const fullScript = `'use strict';
+${executableCode}
+${autoMountReact}
+;
+(() => {
+  const result = { passed: false };
+  const assertion = (${assertionExpr});
+  if (assertion && typeof assertion.then === 'function') {
+    assertion.then(
+      (value) => { result.passed = Boolean(value); },
+      () => { result.passed = false; }
+    );
+  } else {
+    result.passed = Boolean(assertion);
+  }
+  return result;
+})();`;
+    const outcome = new vm.Script(fullScript).runInContext(vmContext, { timeout: timeoutMs }) as { passed: boolean };
+    const passed = outcome.passed;
     return {
       ok: true,
       passed,
@@ -526,6 +544,8 @@ export const STRICT_SANDBOX_CSP =
 export function executeInIsolatedIframe(params: {
   html: string;
   userJs: string;
+  css?: string;
+  viewportWidth?: number;
   assertions: Array<{ id: string; expr: string }>;
   runtimeMode?: ExerciseRuntimeMode;
   language?: AppLanguage;
@@ -541,6 +561,8 @@ export function executeInIsolatedIframe(params: {
   const {
     html,
     userJs,
+    css = '',
+    viewportWidth,
     assertions,
     runtimeMode = 'web',
     language = 'pl',
@@ -592,7 +614,12 @@ export function executeInIsolatedIframe(params: {
     '<\\/script'
   );
   const safeCode = executableCode.replace(/<\/script/gi, '<\\/script');
-  const serializedAssertions = JSON.stringify(assertions).replace(/<\/script/gi, '<\\/script');
+  const safeCss = css.replace(/<\/style/gi, '<\\/style');
+  // Assertions come from the curriculum. Emit them as inline functions so the
+  // sandbox can keep its CSP without enabling eval or the Function constructor.
+  const assertionSource = assertions.map(({ id, expr }) =>
+    `{ id: ${JSON.stringify(id)}, check: () => (${expr}) }`
+  ).join(',\n').replace(/<\/script/gi, '<\\/script');
   const reactRuntimeBlock =
     runtimeMode === 'react-tsx'
       ? REACT_SANDBOX_RUNTIME_SCRIPT.replace(/<\/script/gi, '<\\/script')
@@ -621,11 +648,12 @@ export function executeInIsolatedIframe(params: {
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="${STRICT_SANDBOX_CSP}">
+  <style>${safeCss}</style>
 </head>
 <body>
 ${safeHtml}
 <script>
-(function() {
+(async function() {
   var RUN_ID = ${JSON.stringify(runId)};
   var __logs = [];
   var __errors = [];
@@ -673,17 +701,17 @@ ${safeHtml}
   window.console = mockConsole;
   ${reactRuntimeBlock}
 
-  var assertions = ${serializedAssertions};
   var results = {};
   var fatalError = null;
   try {
     'use strict';
     ${safeCode}
     ${autoMountBlock}
+    var assertions = [${assertionSource}];
     for (var i = 0; i < assertions.length; i++) {
       var item = assertions[i];
       try {
-        var passed = Boolean(eval('(' + item.expr + ')'));
+        var passed = Boolean(await item.check());
         results[item.id] = { passed: passed };
       } catch (assertErr) {
         results[item.id] = {
@@ -695,9 +723,6 @@ ${safeHtml}
   } catch (userErr) {
     fatalError = String(userErr && userErr.message ? userErr.message : userErr);
     __errors.push(fatalError);
-    for (var j = 0; j < assertions.length; j++) {
-      results[assertions[j].id] = { passed: false, errorMessage: fatalError };
-    }
   }
 
   window.parent.postMessage({
@@ -718,7 +743,17 @@ ${safeHtml}
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts');
     iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.display = 'none';
+    if (viewportWidth) {
+      Object.assign(iframe.style, {
+        position: 'fixed',
+        left: '-10000px',
+        width: viewportWidth + 'px',
+        height: '150px',
+        pointerEvents: 'none',
+      });
+    } else {
+      iframe.style.display = 'none';
+    }
 
     let settled = false;
     const cleanup = () => {

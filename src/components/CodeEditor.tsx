@@ -76,7 +76,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const effectiveExercise = useMemo(() => {
     if (isExamMode) return exercise;
-    return buildTieredExercise(exercise, selectedTier, language);
+    return exercise.sqlLesson ? exercise : buildTieredExercise(exercise, selectedTier, language);
   }, [exercise, selectedTier, language, isExamMode]);
 
   const detectedRuntimeMode = useMemo(
@@ -86,12 +86,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const runtimeMode: ExerciseRuntimeMode =
     allowRuntimeSwitch && customRuntimeMode ? customRuntimeMode : detectedRuntimeMode;
 
+  const isSql = Boolean(effectiveExercise.sqlLesson);
   const isIndependentMode = isExamMode || selectedTier === 'advanced';
-  const primaryTab = detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode });
+  const primaryTab = isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode });
   const [activeFileTab, setActiveFileTab] = useState<'html' | 'css' | 'js'>(() =>
-    detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode })
+    isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode })
   );
-  const [activeOutputTab, setActiveOutputTab] = useState<'preview' | 'tests' | 'console'>('preview');
+  const [activeOutputTab, setActiveOutputTab] = useState<'preview' | 'tests' | 'console'>(isSql ? 'tests' : 'preview');
   const [syntaxHighlightingEnabled, setSyntaxHighlightingEnabled] = useState(true);
 
   const [code, setCode] = useState<{ html: string; css: string; js: string }>({
@@ -125,7 +126,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       : exercise.difficulty ?? defaultDifficulty ?? 'beginner';
     setSelectedTier(nextTier);
     setCustomRuntimeMode(null);
-    const tiered = exercise.examMode ? exercise : buildTieredExercise(exercise, nextTier, language);
+    const tiered = exercise.examMode || exercise.sqlLesson ? exercise : buildTieredExercise(exercise, nextTier, language);
     const initialCode = {
       html: savedCode?.html ?? tiered.starterCode.html,
       css: savedCode?.css ?? tiered.starterCode.css,
@@ -135,8 +136,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     setConsoleLogs([]);
     setValidationResult(null);
     const detectedMode = detectExerciseRuntimeMode(tiered);
-    setActiveFileTab(detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode }));
-    setActiveOutputTab('preview');
+    setActiveFileTab(tiered.sqlLesson ? 'js' : detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode }));
+    setActiveOutputTab(tiered.sqlLesson ? 'tests' : 'preview');
     setShowHints(false);
     setHintIndex(0);
     setShowSolutionModal(false);
@@ -167,7 +168,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   }, []);
 
   const runCodeInSandbox = () => {
-    if (iframeRef.current) {
+    if (!isSql && iframeRef.current) {
       const doc = generateSandboxDocument(code.html, code.css, code.js, language, runtimeMode);
       iframeRef.current.srcdoc = doc;
     }
@@ -186,6 +187,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   // Debounced async isolated validation for live checklist (runs in null-origin CSP iframe)
   useEffect(() => {
+    if (isSql) return;
     let cancelled = false;
     const exerciseForCheck: InteractiveExercise = {
       ...effectiveExercise,
@@ -203,12 +205,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [effectiveExercise, runtimeMode, code.html, code.css, code.js, language]);
+  }, [effectiveExercise, isSql, runtimeMode, code.html, code.css, code.js, language]);
 
   const currentLives = currentUser.isPro ? 5 : (livesInfo.currentLives ?? currentUser.lives ?? 5);
 
   const handleSelectDifficultyTier = (nextTier: ExerciseDifficulty) => {
-    if (isExamMode || nextTier === selectedTier) return;
+    if (isExamMode || isSql || nextTier === selectedTier) return;
     setSelectedTier(nextTier);
     const nextExercise = buildTieredExercise(exercise, nextTier, language);
     const nextStarter = {
@@ -354,7 +356,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   };
 
-  const jsFileName =
+  const jsFileName = isSql ? 'exercise.sql' :
     runtimeMode === 'react-tsx'
       ? 'App.tsx'
       : runtimeMode === 'typescript'
@@ -362,7 +364,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       : 'app.js';
 
   const currentCodeContent = code[activeFileTab];
-  const langForTab =
+  const langForTab = isSql ? 'sql' :
     activeFileTab === 'html'
       ? 'html'
       : activeFileTab === 'css'
@@ -545,7 +547,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* Row 1.5: Difficulty Tier Switcher & Optional Runtime Mode Switcher */}
-      {(!isExamMode || allowRuntimeSwitch) && (
+      {!isSql && (!isExamMode || allowRuntimeSwitch) && (
         <div className="border-b border-slate-800/80 bg-slate-950/70 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           {!isExamMode ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -774,6 +776,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 flex-1">
               <button
                 type="button"
+                style={isSql ? { display: 'none' } : undefined}
                 onClick={() => setActiveFileTab('html')}
                 className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'html'
@@ -791,6 +794,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
               <button
                 type="button"
+                style={isSql ? { display: 'none' } : undefined}
                 onClick={() => setActiveFileTab('css')}
                 className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'css'
@@ -951,7 +955,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setActiveOutputTab('preview')}
+                style={isSql ? { display: 'none' } : undefined}
+              onClick={() => setActiveOutputTab('preview')}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   activeOutputTab === 'preview'
                     ? 'border-indigo-500 text-indigo-400 bg-slate-950'
@@ -986,7 +991,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setActiveOutputTab('console')}
+                style={isSql ? { display: 'none' } : undefined}
+              onClick={() => setActiveOutputTab('console')}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   activeOutputTab === 'console'
                     ? 'border-indigo-500 text-indigo-400 bg-slate-950'

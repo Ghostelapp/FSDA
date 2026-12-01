@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FSDA · Laboratoria lokalne / Local labs</title>
+  <style>
+    :root { color-scheme: light dark; font: 1rem/1.6 system-ui, sans-serif; }
+    body { max-width: 860px; padding: 1rem; margin: auto; }
+    section { border-top: 1px solid GrayText; margin: 2rem 0; scroll-margin-top: 1rem; }
+    pre { padding: .8rem 1rem; overflow-x: auto; background: color-mix(in srgb, CanvasText 9%, Canvas); }
+    a { text-underline-offset: .2em; }
+    :focus-visible { outline: 2px solid LinkText; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+<main>
+<h1>Laboratoria FSDA / FSDA local labs</h1>
+<p>Ćwiczenia uruchamiaj na danych przykładowych i w osobnym katalogu. <span lang="en">Run these labs on sample data in a separate directory.</span></p>
+<nav aria-label="Laboratoria / Labs">
+  <a href="#tools">Narzędzia / Tools</a> · <a href="#browser">Przeglądarka / Browser</a> ·
+  <a href="#git">Git</a> · <a href="#js">JavaScript</a> · <a href="#ts">TypeScript</a> ·
+  <a href="#react">React</a> · <a href="#api">API</a> · <a href="#tracing">Tracing</a> ·
+  <a href="#postgres">PostgreSQL</a> · <a href="#testing">Testy / Tests</a> ·
+  <a href="#ops">Wdrożenie / Deployment</a> · <a href="#advanced">Wydajność / Performance</a> ·
+  <a href="#portfolio">Portfolio</a>
+</nav>
+
+<section id="tools">
+<h2>Narzędzia programisty / Developer tools</h2>
+<p>Utwórz pusty katalog i plik <code>main.js</code> z treścią <code>const title="FSDA"</code>. W VS Code wybierz Format Document, zapisz i uruchom <code>npx prettier --check main.js</code>. W przeglądarce otwórz panel Console i wykonaj <code>throw new Error('FSDA exercise')</code>. Wskaż nazwę błędu i pierwszą ramkę stosu. W panelu Network po odświeżeniu zanotuj URL, status, typ i źródło odpowiedzi.</p>
+<p lang="en">Create a clean folder and put <code>const title="FSDA"</code> in <code>main.js</code>. Format the document in VS Code, save, then run <code>npx prettier --check main.js</code>. Use the browser console to throw the sample error and identify its first stack frame. Reload with Network open and record the URL, status, content type and response source.</p>
+</section>
+
+<section id="browser">
+<h2>Klawiatura i układ na dwóch ekranach / Keyboard and two viewport sizes</h2>
+<p>Otwórz <a href="browser.html">formularz testowy / browser fixture</a>. Za pomocą Tab i Shift+Tab przejdź w obu kierunkach, wybierz SQL i potwierdź Enterem. Sprawdź widoczny fokus, tekst komunikatu i kontrast fokusu względem tła. W DevTools ustaw 375 px i 900 px, a następnie porównaj obliczone <code>flex-direction</code>.</p>
+<p lang="en">Use Tab and Shift+Tab to traverse the sample form in both directions. Select SQL and submit with Enter. Check visible focus, the status message and focus contrast. Use DevTools at widths of 375 and 900 pixels and compare the computed <code>flex-direction</code>.</p>
+<p>Do automatycznego testu pobierz <a href="browser.html" download>browser.html</a> i <a href="browser.spec.mjs" download>browser.spec.mjs</a> do jednego katalogu.</p>
+<p lang="en">Download both files to the same folder to automate the browser checks.</p>
+<pre><code>npm init -y
+npm install -D @playwright/test
+npx playwright install chromium
+npx playwright test browser.spec.mjs</code></pre>
+<p>Sprawdź też kontrolowaną porażkę. Zmień tekst komunikatu w formularzu i odczytaj różnicę w raporcie testu. <span lang="en">Change the status text in the fixture, run the tests again and inspect the resulting assertion failure.</span></p>
+</section>
+
+<section id="git">
+<h2>Git na rzeczywistym repozytorium / Git in a real repository</h2>
+<p>Pobierz <a href="git-lab.sh" download>git-lab.sh</a> i uruchom <code>bash git-lab.sh</code> w Bashu lub Git Bash. Skrypt tworzy izolowane repozytorium i sprawdza trzy stany pliku <code>config.txt</code>. Wejdź do katalogu podanego przez skrypt. Załóż gałąź <code>review</code>, zacommituj zmianę i przejrzyj <code>git diff main...review</code> oraz <code>git blame config.txt</code>. Wykonaj dwie sprzeczne zmiany na osobnych gałęziach i połącz je w kontrolowaną próbę konfliktu. Po rozwiązaniu sprawdź wynik przez <code>git log --oneline --graph --all</code>.</p>
+<p lang="en">Run <code>bash git-lab.sh</code> in Bash or Git Bash. The script creates an isolated repository and verifies the three states of <code>config.txt</code>. In its printed directory, create a review branch, commit a change, inspect the merge-base diff and check attribution. Make two conflicting changes on separate branches, resolve the merge and inspect the commit graph.</p>
+</section>
+
+<section id="js">
+<h2>Moduł z funkcją i plik wywołujący / ES module and caller</h2>
+<p>Skopiuj <code>readPrice</code> z ćwiczenia do <code>price.mjs</code> i dodaj <code>export</code> przed funkcją. Zapisz poniższy kod jako <code>price.test.mjs</code>. Zmień dane w poprawnym przypadku oraz wprowadź uszkodzony JSON. Następnie czasowo usuń obsługę błędu i sprawdź, który test ją wykrywa.</p>
+<p lang="en">Export <code>readPrice</code> from <code>price.mjs</code>, save the caller below as <code>price.test.mjs</code> and run <code>node --test price.test.mjs</code>. Change the inputs, then remove JSON error handling to verify that the test catches the regression.</p>
+<pre><code>import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { readPrice } from './price.mjs';
+
+test('parsed prices and broken input', () =&gt; {
+  assert.equal(readPrice('{"price":29.99}'), 29.99);
+  assert.equal(readPrice('{"price":0}'), 0);
+  assert.equal(readPrice('{"price":-1}'), null);
+  assert.equal(readPrice('{'), null);
+});</code></pre>
+</section>
+
+<section id="ts">
+<h2>Kompilator TypeScript / TypeScript compiler</h2>
+<p>Skopiuj swój model unii albo funkcję <code>statusLabel</code> do <code>lesson.ts</code>. W osobnym katalogu zainstaluj <code>typescript</code> i uruchom <code>npx tsc --strict --noEmit lesson.ts</code>. W unii dodaj wariant <code>{ status: 'retry' }</code> bez nowej gałęzi w switch. Dla etykiet dodaj wywołanie <code>statusLabel('bogus')</code>. Odczytaj pozycję błędu. Usuń błędne wywołanie albo popraw implementację i pokaż ponownie zielony wynik.</p>
+<p lang="en">Copy the union or <code>statusLabel</code> into <code>lesson.ts</code>. Run <code>npx tsc --strict --noEmit lesson.ts</code>. Add an unhandled union variant or an invalid status key and check where compilation fails. Fix the new case and verify that the diagnostic disappears.</p>
+</section>
+
+<section id="react">
+<h2>Hooki i nawigacja w aplikacji / Hooks and app navigation</h2>
+<p>W projekcie React użyj <code>MemoryRouter</code> z <code>initialEntries</code>. Ustaw scenariusze <code>/courses/sql</code>, <code>/missing</code> i <code>/account</code> bez sesji. Sprawdź odpowiednio parametr <code>sql</code>, widok nieznaleziony i docelową stronę logowania. Dla debounce użyj kontrolowanych zegarów w Vitest. Wprowadź trzy wartości w czasie krótszym niż 300 ms, odczekaj 300 ms i sprawdź jedno wywołanie. Powtórz z odmontowaniem przed upływem opóźnienia.</p>
+<p lang="en">Use MemoryRouter with one initial entry per case. Assert a course parameter, a not-found page and a redirect for a signed-out user. With fake timers, confirm that three quick inputs produce one delayed call and that unmounting cancels a pending call.</p>
+</section>
+
+<section id="api">
+<h2>Express, OpenAPI i Supertest / Express, OpenAPI and Supertest</h2>
+<p>Pobierz do jednego katalogu <a href="courses.mjs" download>courses.mjs</a>, <a href="courses.test.mjs" download>courses.test.mjs</a> i <a href="openapi.json" download>openapi.json</a>. Uruchom testy. Zmień nazwę pola odpowiedzi lub limit w implementacji, uruchom test ponownie i sprawdź, czy wykrywa rozbieżność z kontraktem. Przetestuj awarię zależności oraz stan wygaszania. Przetwarzanie strumieni przećwicz osobno przez <code>pipeline</code> z plikiem przykładowym, porównując sumy kontrolne przed i po.</p>
+<p lang="en">Download all three files into one directory and run the tests. Change an output field or limit and inspect the failing contract test. Verify database unavailability and startup or draining against the readiness probe. For streams, use <code>pipeline</code> on a sample file and compare checksums.</p>
+<pre><code>npm init -y
+npm install express@5 supertest@7 ajv@8
+node --test courses.test.mjs</code></pre>
+</section>
+
+<section id="tracing">
+<h2>Jeden ślad na kilku warstwach / One trace across layers</h2>
+<p>Pobierz <a href="trace-context.mjs" download>trace-context.mjs</a> i <a href="trace-context.test.mjs" download>trace-context.test.mjs</a>. Uruchom <code>node --test trace-context.test.mjs</code>. Sprawdź wspólne <code>traceId</code>, odrębne <code>spanId</code>, relacje rodzic–dziecko i czas trwania. Model używa lokalnego transportu zastępczego. W kolejnym kroku uruchom warstwę API w drugim procesie i przenieś <code>traceparent</code> w nagłówku HTTP. W aplikacji produkcyjnej użyj instrumentacji OpenTelemetry i eksportera OTLP.</p>
+<p lang="en">Run the trace test after downloading both files. Verify the shared trace id, distinct span ids, parent links and measured duration. This lab uses an in-process transport. Next run the API in a second process and pass the same <code>traceparent</code> header over HTTP. Use OpenTelemetry and an OTLP exporter for a deployed application.</p>
+</section>
+
+<section id="postgres">
+<h2>Transakcje na dwóch połączeniach / Transactions on two connections</h2>
+<p>Otwórz dwa terminale <code>psql</code> do tej samej pustej lokalnej bazy testowej. W A utwórz dane testowe i rozpocznij transakcję. Zmiany wykonuj na <code>fsda_lab_accounts</code>.</p>
+<p lang="en">Open two <code>psql</code> terminals connected to the same disposable local database. Use A to seed the example and start the first transaction.</p>
+<pre><code>CREATE TABLE fsda_lab_accounts (id int PRIMARY KEY, balance int CHECK (balance &gt;= 0));
+INSERT INTO fsda_lab_accounts VALUES (1, 150);
+BEGIN;
+UPDATE fsda_lab_accounts SET balance = balance - 100
+WHERE id = 1 AND balance &gt;= 100 RETURNING balance;
+-- Leave A open for the next step.</code></pre>
+<p>W B uruchom ten sam <code>UPDATE</code>. Wróć do A i wykonaj <code>COMMIT</code>. B powinien zgłosić UPDATE 0, a końcowe saldo ma wynosić 50. Powtórz na nowej bazie z <code>ROLLBACK</code> w A. B powinien wtedy wykonać jedną zmianę. Dla Prisma użyj plików z lekcji i jawnie uruchom <code>npx prisma validate</code>, migrację, <code>npx prisma generate</code> i pierwsze zapytanie. Sprawdź DDL przed wdrożeniem migracji.</p>
+<p lang="en">Run the same UPDATE in B. Commit A and wait for B to return UPDATE 0. Verify the balance is 50. Repeat in a fresh database and roll back A to observe a single successful update in B. For Prisma, follow the schema, configuration, migration, generation and smoke query provided in the lesson.</p>
+</section>
+
+<section id="testing">
+<h2>Dowody z testów / Test evidence</h2>
+<p>Uruchom <a href="#js">test jednostkowy</a>, <a href="#api">test integracyjny HTTP</a> i <a href="#browser">test w Chromium</a>. W wersji z bazą skonfiguruj osobny <code>TEST_DATABASE_URL</code> i upewnij się, że test odmawia pracy bez niego. Po odrzuceniu 403 tabela ma zostać pusta, a po 201 powinna zawierać rekord. W teście komponentu React wybierz przycisk według roli i tekstu za pomocą <code>getByRole</code>, wykonaj akcję przez <code>userEvent</code> i odczytaj wynik z roli status.</p>
+<p lang="en">Run the unit, HTTP integration and Chromium checks. For persistence tests use a separate <code>TEST_DATABASE_URL</code> and fail fast without an explicit test database. Verify a denied write leaves it unchanged and a successful write stores a row. In the React component test, use accessible roles and assert the resulting status message.</p>
+</section>
+
+<section id="ops">
+<h2>Kontener, gotowość i odtworzenie / Container, readiness and restore</h2>
+<p>Dopisz do <a href="courses.mjs" download>courses.mjs</a> własny punkt startowy <code>createApp().listen(3000, '0.0.0.0')</code>. W lokalnym Dockerze zbuduj obraz o konkretnym tagu. Zmapuj tylko lokalny port, sprawdź <code>/live</code> i <code>/ready</code>. Przećwicz nieudane wydanie, pobierając poprzedni sprawdzony obraz. Skonfiguruj Nginx tak, by przekazywał <code>/api/</code> do prywatnego portu, bez publikowania portu aplikacji bezpośrednio na hoście. Pokaż raport CI z faz testowania, budowania i smoke testu.</p>
+<p lang="en">Add an entry point to the course API and build a tagged image locally. Bind a loopback port and probe both health endpoints. Rehearse a rollback by running the last known good image. Put Nginx in front of the API and keep the upstream port private. Return the CI test, build and smoke test outputs.</p>
+<p>Zapisz poniższy Dockerfile obok courses.mjs oraz własnego serve.mjs, który importuje createApp i uruchamia serwer. Po wygenerowaniu package-lock.json uruchom polecenia w drugim bloku. <span lang="en">Put the Dockerfile beside courses.mjs and your own serve.mjs entry point. Generate package-lock.json before building.</span></p>
+<pre><code>FROM node:24-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY courses.mjs serve.mjs ./
+USER node
+HEALTHCHECK CMD node -e "fetch('http://127.0.0.1:3000/ready').then(r=&gt;process.exit(r.ok?0:1)).catch(()=&gt;process.exit(1))"
+CMD ["node", "serve.mjs"]</code></pre>
+<pre><code>node --test courses.test.mjs
+docker build -t fsda-courses:lab-v1 .
+docker run --rm -p 127.0.0.1:3000:3000 fsda-courses:lab-v1
+# In another terminal
+curl -fsS http://127.0.0.1:3000/ready</code></pre>
+<p>W lekcji odtwarzania użyj jednego pliku zrzutu dla obu poleceń, wyłącznie na danych lokalnych. Zapisz wynik kontrolnego <code>SELECT COUNT(*)</code> przed i po odtworzeniu oraz zmierz czas operacji.</p>
+<p lang="en">For the restore drill, use the same dump file on a fresh isolated database and compare row counts before and after the restore. Record the elapsed time.</p>
+</section>
+
+<section id="advanced">
+<h2>Next.js, połączenie na żywo i cache / Next.js, realtime and cache</h2>
+<p>W Next.js wyrenderuj listę kursów w Server Component, dodaj mały przycisk w Client Component i sprawdź żądania w Network podczas pierwszego wejścia i nawigacji. Przetestuj Server Action dla nieprawidłowej roli i tytułu. Dla WebSocket uruchom dwie karty, odłącz jedną i sprawdź, czy po ponownym połączeniu otrzymuje jedno powiadomienie. Dla Redis zademonstruj kolejno miss, hit i wygaśnięcie krótkiego TTL z licznikiem odczytów źródła. Wynik CLS w Lighthouse zapisz osobno przed i po zmianie komponentu.</p>
+<p lang="en">Observe the server-rendered list and client button on initial navigation and a client transition. Assert that an invalid role or invalid title cannot write through the Server Action. In two tabs, show a reconnect with a single notification. For Redis capture a miss, a hit and a reload after expiry. Record Lighthouse CLS before and after changing a layout component.</p>
+</section>
+
+<section id="portfolio">
+<h2>Kryteria oddania projektu / Project handoff criteria</h2>
+<p>Dołącz adres repozytorium i działającego wdrożenia, instrukcję odtworzenia środowiska, komendę testową oraz opis jednej decyzji technicznej. Wskaż sposób wykonania migracji i odtworzenia kopii. Poproś inną osobę o uruchomienie aplikacji wyłącznie z README i dopisz każdy brakujący krok.</p>
+<p lang="en">Provide the repository and live URL, setup instructions, a test command and a technical decision. Document a migration and a restore drill. Ask another person to follow only your README and note any steps that needed clarification.</p>
+</section>
+</main>
+</body>
+</html>

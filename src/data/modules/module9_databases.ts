@@ -172,22 +172,22 @@ CREATE TABLE orders (
       theoryMarkdown: `Pisanie surowych zapytań SQL jako zwykłych stringów w JavaScript niesie ryzyko literówek w nazwach kolumn oraz rozjechania się typów TypeScript ze strukturą bazy danych. **Prisma** rozwiązuje ten problem jako nowoczesny ORM (*Object-Relational Mapper*) zaprojektowany od zera pod pełne bezpieczeństwo typów (*Type-Safety*).
 
 **1. Trzy filary ekosystemu Prisma i przypięcie wersji w projekcie:**
-W całym module i projektach Akademii przypinamy stabilne wersje pakietów (np. \`npm install @prisma/client@7.0.0\` oraz \`npm install -D prisma@7.0.0\`), aby uniknąć niespodzianek między środowiskiem lokalnym a serwerem CI/CD:
-- **Prisma Schema (\`prisma/schema.prisma\`):** Pojedynczy, czytelny plik źródła prawdy, w którym deklarujesz generator (\`provider = "prisma-client-js"\`), połączenie z PostgreSQL oraz modele (tabele), ich kolumny, wartości domyślne, indeksy (\`@@index\`) i relacje (\`@relation\`).
+W tym ćwiczeniu przypinamy wersje pakietów (np. \`npm install @prisma/client@7.0.0\` oraz \`npm install -D prisma@7.0.0\`), aby uniknąć niespodzianek między środowiskiem lokalnym a serwerem CI/CD:
+- **Prisma Schema (\`prisma/schema.prisma\`):** Pojedynczy, czytelny plik źródła prawdy, w którym deklarujesz generator (\`provider = "prisma-client"\`), połączenie z PostgreSQL oraz modele (tabele), ich kolumny, wartości domyślne, indeksy (\`@@index\`) i relacje (\`@relation\`).
 - **Prisma Migrate (\`migrate dev\` vs \`migrate deploy\`):** Mechanizm wersjonowania zmian bazy danych:
   - **\`npx prisma migrate dev --name init_db\`** używamy **wyłącznie lokalnie podczas developmentu** — porównuje różnice w \`schema.prisma\`, generuje nowy plik migracji SQL (\`prisma/migrations/.../migration.sql\`) i aplikuje go na lokalnej bazie deweloperskiej.
-  - **\`npx prisma migrate deploy\`** uruchamiamy **na produkcji i w potokach CI/CD** — nigdy nie generuje nowych plików ani nie kasuje danych, lecz wykonuje wyłącznie zatwierdzone w Git migracje, które nie zostały jeszcze wdrożone.
-- **Prisma Client i jawne \`npx prisma generate\`:** W **Prisma 7** polecenie \`migrate dev\` nie regeneruje już klienta automatycznie w każdym scenariuszu. Dlatego po każdej zmianie schematu (oraz w skryptach \`postinstall\` / \`build\`) zawsze wykonujemy jawny krok **\`npx prisma generate\`**, który buduje aktualny, w 100% typowany klient TypeScript.
+  - **\`npx prisma migrate deploy\`** uruchamiamy **na produkcji i w potokach CI/CD** — wykonuje oczekujące migracje z Git. Sprawdź SQL przed wdrożeniem, ponieważ migracja może usunąć kolumny lub dane.
+- **Prisma Client i jawne \`npx prisma generate\`:** W **Prisma 7** polecenie \`migrate dev\` nie regeneruje klienta automatycznie. Dlatego po każdej zmianie schematu (oraz w skryptach \`postinstall\` / \`build\`) zawsze wykonujemy jawny krok **\`npx prisma generate\`**, który buduje aktualny, w 100% typowany klient TypeScript.
 
 **2. Przykład konfiguracji i relacji 1:N w \`prisma/schema.prisma\`:**
 \`\`\`prisma
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 model User {
@@ -209,7 +209,40 @@ model Post {
 }
 \`\`\`
 
-**3. Pobieranie danych i pułapka wielokrotnych instancji:**
+**3. Konfiguracja i pierwsze zapytanie (Node.js 22.12+ albo 24):**
+Ustaw lokalny \`DATABASE_URL\` w ignorowanym pliku \`.env\`. Projekt powinien mieć \`type: module\`. Do klienta potrzebujesz też \`@prisma/adapter-pg@7.0.0\`, \`pg\` i \`dotenv\`.
+
+\`\`\`typescript
+// prisma.config.ts
+import 'dotenv/config';
+import { defineConfig, env } from 'prisma/config';
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  datasource: { url: env('DATABASE_URL') },
+});
+\`\`\`
+
+Uruchom \`npx prisma validate\`, \`npx prisma migrate dev --name init_db\` oraz \`npx prisma generate\`. Poniższe \`smoke.ts\` uruchom przez \`npx tsx smoke.ts\`:
+
+\`\`\`typescript
+import 'dotenv/config';
+import { PrismaPg } from '\`prisma/adapter-pg';
+import { PrismaClient } from './generated/prisma/client';
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error('Missing DATABASE_URL');
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+
+try {
+  console.log(await prisma.user.count());
+} finally {
+  await prisma.$disconnect();
+}
+\`\`\`
+
+**4. Pobieranie danych i pułapka wielokrotnych instancji:**
 \`\`\`typescript
 const userWithPosts = await prisma.user.findUnique({
   where: { email: 'kursant@academy.dev' },
@@ -241,9 +274,9 @@ await prisma.$transaction(async (tx) => {
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Zainstaluj przypiętą wersję Prisma', description: 'npm install @prisma/client@7.0.0 oraz npm install -D prisma@7.0.0.' },
-        { step: 2, title: 'Zainicjalizuj konfigurację i wykonaj migrację', description: 'npx prisma init, a następnie lokalnie npx prisma migrate dev --name init_db (na produkcji: npx prisma migrate deploy).' },
-        { step: 3, title: 'Wygeneruj klienta TypeScript', description: 'Uruchom jawnie npx prisma generate, aby odświeżyć typy PrismaClient w edytorze.' },
+        { step: 1, title: 'Zainstaluj przypiętą wersję Prisma', description: 'npm pkg set type=module; npm install @prisma/client@7.0.0 @prisma/adapter-pg@7.0.0 pg dotenv oraz npm install -D prisma@7.0.0 tsx.' },
+        { step: 2, title: 'Zainicjalizuj konfigurację i wykonaj migrację', description: 'Zapisz oba pliki i ustaw DATABASE_URL tylko dla lokalnej bazy. Uruchom npx prisma validate i npx prisma migrate dev --name init_db.' },
+        { step: 3, title: 'Wygeneruj klienta TypeScript', description: 'Uruchom npx prisma generate, a następnie npx tsx smoke.ts. W pustej bazie liczba użytkowników wynosi 0.' },
       ],
       interactiveExercise: {
         id: 'ex-db-2',

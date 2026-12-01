@@ -63,6 +63,20 @@ interface LessonDetailViewProps {
   lesson: Lesson;
 }
 
+const localLabSections: Record<string, string> = {
+  'fund-1': 'tools', 'fund-3': 'tools', 'fund-4': 'tools', 'fund-5': 'tools', 'fund-6': 'tools',
+  'html-5': 'browser', 'css-4': 'browser', 'js-10': 'js',
+  'git-1': 'git', 'git-2': 'git', 'git-3': 'git', 'git-4': 'git', 'git-5': 'git', 'git-6': 'git',
+  'ts-2': 'ts', 'ts-3': 'ts', 'ts-4': 'ts', 'ts-5': 'ts', 'ts-6': 'ts',
+  'react-4': 'react', 'react-5': 'react', 'react-6': 'react', 'react-7': 'react',
+  'node-4': 'api', 'node-5': 'api', 'node-6': 'tracing', 'fullstack-1': 'api',
+  'db-2': 'postgres', 'db-5': 'postgres',
+  'test-1': 'testing', 'test-2': 'testing', 'test-3': 'browser', 'test-4': 'api',
+  'devops-1': 'ops', 'devops-2': 'ops', 'devops-3': 'ops',
+  'next-1': 'advanced', 'next-2': 'advanced', 'next-3': 'advanced', 'next-4': 'tracing',
+  'career-1': 'portfolio', 'career-2': 'portfolio', 'career-3': 'portfolio',
+};
+
 export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) => {
   const {
     currentUser,
@@ -1310,6 +1324,13 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 }
               }}
             />
+
+            {localLabSections[lesson.id] && (
+              <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-indigo-500/45 px-3 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/15 focus-visible:outline focus-visible:outline-2"
+                href={'/labs/index.html#' + localLabSections[lesson.id]} target="_blank" rel="noopener noreferrer">
+                {isEn ? 'Open the local lab' : 'Otwórz laboratorium lokalne'}
+              </a>
+            )}
 
             {/* Collapsible Optional Challenges (So they don't clutter the primary workspace) */}
             <div className="pt-2 border-t border-slate-800/80">

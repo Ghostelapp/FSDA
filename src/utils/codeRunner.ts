@@ -1,3 +1,5 @@
+import { hasLessonTableStructure, hasResponsiveStack } from './structuralExerciseChecks';
+import type { PostgresExerciseResult } from './postgresExercise';
 import { ExerciseRuntimeMode, InteractiveExercise, Lesson, Project } from '../types';
 import type { AppLanguage } from './i18n';
 import {
@@ -358,6 +360,14 @@ export function validateExerciseCode(
         break;
       }
 
+      case 'html_table_structure':
+        passed = hasLessonTableStructure(cleanHtml);
+        break;
+
+      case 'css_layout_scope':
+        passed = hasResponsiveStack(cleanCss);
+        break;
+
       case 'css_contains': {
         const rawTarget = rule.target.toLowerCase().replace(/\s+/g, ' ').trim();
         const canonicalTarget = normalizeCssSnippet(rule.target);
@@ -505,6 +515,28 @@ export function validateExerciseCode(
   };
 }
 
+async function validateSqlLesson(id: string, sql: string): Promise<PostgresExerciseResult> {
+  if (!sql.trim() || sql.length > 12_000) return { passed: false };
+  if (typeof window === 'undefined') {
+    const { runPostgresExercise } = await import('./postgresExercise');
+    return runPostgresExercise(id, sql);
+  }
+  return new Promise(resolve => {
+    const worker = new Worker(new URL('./postgresExerciseWorker.ts', import.meta.url), { type: 'module' });
+    const finish = (result: PostgresExerciseResult) => {
+      window.clearTimeout(timer);
+      worker.terminate();
+      resolve(result);
+    };
+    const timer = window.setTimeout(
+      () => finish({ passed: false, error: 'PostgreSQL: timeout' }), 12_000,
+    );
+    worker.onmessage = ({ data }: MessageEvent<PostgresExerciseResult>) => finish(data);
+    worker.onerror = () => finish({ passed: false, error: 'PostgreSQL: worker unavailable' });
+    worker.postMessage({ id, sql });
+  });
+}
+
 /**
  * Truly isolated asynchronous validator for browser execution.
  * Runs static HTML/CSS/TypeScript checks locally, and executes ALL runtime/React
@@ -516,6 +548,45 @@ export async function validateExerciseCodeAsync(
   code: { html: string; css: string; js: string },
   language: AppLanguage = 'pl'
 ): Promise<ValidationSummary> {
+  const layoutRule = exercise.rules.find(rule => rule.ruleType === 'css_layout_scope');
+  if (layoutRule && typeof window !== 'undefined') {
+    const scenarios = [[375, 'column'], [900, 'row']] as const;
+    const checks = await Promise.all(scenarios.map(async ([width, direction]) => {
+      const result = await executeInIsolatedIframe({
+        html: stripCodeComments(code.html || '', 'html'),
+        css: code.css,
+        userJs: '',
+        viewportWidth: width,
+        language,
+        assertions: [{
+          id: layoutRule.id,
+          expr: '(() => { const element = document.querySelector(".stack-container"); const style = element && getComputedStyle(element); return style?.display === "flex" && style.flexDirection === ' + JSON.stringify(direction) + '; })()',
+        }],
+      });
+      return result.ok && result.results[layoutRule.id]?.passed === true;
+    }));
+    const baseline = validateExerciseCode(exercise, code, language);
+    const results = baseline.results.map(result => result.id === layoutRule.id
+      ? { ...result, passed: result.passed && checks.every(Boolean) }
+      : result
+    );
+    const passedCount = results.filter(result => result.passed).length;
+    return { allPassed: passedCount === results.length, passedCount, totalCount: results.length, results };
+  }
+  if (exercise.sqlLesson) {
+    const result = await validateSqlLesson(exercise.sqlLesson, code?.js || '');
+    const passed = result.passed;
+    const rows = result.rows;
+    const message = result.error ?? (rows?.length
+      ? JSON.stringify(rows).slice(0, 360)
+      : undefined);
+    return {
+      allPassed: passed,
+      passedCount: Number(passed),
+      totalCount: 1,
+      results: [{ ...exercise.rules[0], passed, message }],
+    };
+  }
   const isEn = language === 'en';
   const runtimeMode = detectExerciseRuntimeMode(exercise);
   const runtimeRuleTypes = new Set(['js_runtime_assert', 'js_console_output', 'react_render_assert']);

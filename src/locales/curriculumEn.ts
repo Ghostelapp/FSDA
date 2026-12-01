@@ -1,3 +1,5 @@
+import { LESSON_WORKED_EXAMPLES_EN } from './lessonWorkedExamplesEn';
+import { getLessonPractice } from '../data/modules/lessonPractice';
 import { Announcement, Badge, ExerciseRule, Lesson, Module, Project } from '../types';
 import { AppLanguage, formatAnnouncementCategory, formatCategoryLabel, formatDifficultyLabel } from '../utils/i18n';
 import type { GlossaryItem } from '../utils/lessonReadability';
@@ -182,6 +184,7 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
     topics: [
       'How V8 engine, the Node.js event loop, and non-blocking async I/O work',
       'Building an HTTP server and routing in Express.js',
+      'OpenAPI 3.1 contracts, response schema testing and distributed HTTP tracing',
       'Middleware architecture: authentication, request logging (Morgan/Winston), JSON parsing',
       'REST API design standard: resources, HTTP methods (GET, POST, PUT, PATCH, DELETE), and status codes',
       'Strict input validation using the Zod schema library',
@@ -1511,6 +1514,10 @@ function translateRuleDescriptionEn(rule: ExerciseRule): string {
       return `Console output prints "${rule.target}" at runtime`;
     case 'js_runtime_assert':
       return `Runtime behavior check passes (${rule.id})`;
+    case 'html_table_structure':
+      return 'Table has two headings and a two-cell row in tbody';
+    case 'css_layout_scope':
+      return 'Stack direction is column by default and row from 768px';
     case 'ts_typecheck_pass':
       return 'TypeScript static type-checking passes with zero errors';
     case 'react_render_assert':
@@ -1526,6 +1533,8 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
   const modMeta = MODULES_EN[lesson.moduleId];
   const details = ALL_LESSON_DETAILS_EN[lesson.id];
   const localizedTitle = lessonMeta?.title || lesson.title;
+  const coreTheory = details?.theoryMarkdown || lesson.theoryMarkdown;
+  const workedExample = LESSON_WORKED_EXAMPLES_EN[lesson.id];
 
   return {
     ...lesson,
@@ -1534,7 +1543,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
     moduleTitle: modMeta?.title || lesson.moduleTitle,
     prerequisites: lesson.prerequisites.map((p) => translatePrerequisite(p, lesson.moduleId, language)),
     objectives: details?.objectives || lesson.objectives,
-    theoryMarkdown: details?.theoryMarkdown || lesson.theoryMarkdown,
+    theoryMarkdown: workedExample ? coreTheory + '\n\n### Worked example\n\n' + workedExample : coreTheory,
     codeExamples: details?.codeExamples
       ? lesson.codeExamples.map((ex, idx) => ({
           ...ex,
@@ -1549,7 +1558,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
           description: details.stepByStepGuide?.[idx]?.description || step.description,
         }))
       : lesson.stepByStepGuide,
-    interactiveExercise: {
+    interactiveExercise: getLessonPractice(lesson.id, lesson.interactiveExercise, language) ?? {
       ...lesson.interactiveExercise,
       title: details?.interactiveExercise?.title || localizedTitle,
       instructions:
@@ -1565,8 +1574,9 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
       rules: lesson.interactiveExercise.rules.map((r) => ({
         ...r,
         description:
-          details?.interactiveExercise?.ruleDescriptions?.[r.id] ||
-          translateRuleDescriptionEn(r),
+          r.ruleType === 'html_table_structure' || r.ruleType === 'css_layout_scope'
+            ? translateRuleDescriptionEn(r)
+            : details?.interactiveExercise?.ruleDescriptions?.[r.id] || translateRuleDescriptionEn(r),
       })),
     },
     independentTask: details?.independentTask
