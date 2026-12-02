@@ -51,7 +51,6 @@ export const Sidebar: React.FC = () => {
 
   const primaryItems: SidebarNavItem[] = isEn
     ? [
-        { id: 'landing', label: 'Home Page (Landing)', icon: Sparkles },
         { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
         { id: 'modules', label: `Course Path (${allModules.length} + Kids)`, icon: Layers },
         {
@@ -65,7 +64,6 @@ export const Sidebar: React.FC = () => {
         { id: 'certificate', label: 'Completion Certificate', icon: Award },
       ]
     : [
-        { id: 'landing', label: 'Strona Główna (Landing)', icon: Sparkles },
         { id: 'dashboard', label: 'Pulpit Kursanta', icon: LayoutDashboard },
         { id: 'modules', label: `Ścieżka Kursu (${allModules.length} + Dzieci)`, icon: Layers },
         {
@@ -221,6 +219,33 @@ export const Sidebar: React.FC = () => {
   return (
     <aside className="hidden lg:flex w-60 xl:w-64 flex-col border-r border-slate-800 bg-slate-950/60 p-4 shrink-0 print:hidden">
       <div className="space-y-2">
+        <div className="pb-2 border-b border-slate-800/80">
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              setActiveTab('landing');
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all group cursor-pointer ${
+              activeTab === 'landing'
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                : 'bg-slate-900/80 hover:bg-slate-900 text-slate-200 hover:text-white border border-slate-800/90 hover:border-indigo-500/40'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 truncate">
+              <Sparkles
+                className={`h-4 w-4 shrink-0 ${
+                  activeTab === 'landing' ? 'text-white' : 'text-indigo-400 group-hover:text-cyan-400'
+                }`}
+              />
+              <span className="truncate">
+                {isEn ? 'Home Page (Landing)' : 'Strona Główna (Landing)'}
+              </span>
+            </div>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-indigo-300 shrink-0" />
+          </button>
+        </div>
+
         {renderNavGroup(isEn ? 'Learning Path' : 'Ścieżka Nauki', primaryItems)}
 
         {/* Quick Interactive Lesson Tree inside Sidebar (HTML5 -> CSS3 -> JS...) */}

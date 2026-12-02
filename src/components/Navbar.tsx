@@ -383,8 +383,26 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             <PWAInstallButton variant="full" className="w-full justify-center py-2" />
           </div>
 
+          {/* Top-level Home Page (Landing) link above Learning Path */}
+          <div className="py-1 border-b border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('landing');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-left font-semibold text-slate-100 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80"
+            >
+              <Sparkles className="h-4 w-4 text-indigo-400" />
+              <span>{isEn ? 'Home Page (Landing)' : 'Strona Główna (Landing)'}</span>
+            </button>
+          </div>
+
           {/* Primary Navigation */}
           <div className="pt-1 space-y-1">
+            <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {isEn ? 'Learning Path' : 'Ścieżka Nauki'}
+            </div>
             <button
               type="button"
               onClick={() => {
