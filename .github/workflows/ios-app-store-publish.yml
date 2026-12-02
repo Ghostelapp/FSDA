@@ -33,7 +33,7 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      - name: Weryfikacja metadanych App Store i zasobów iOS (v3.2.3 build 13)
+      - name: Weryfikacja metadanych App Store i zasobów iOS
         run: |
           node -e '
             const fs = require("fs");
@@ -108,7 +108,7 @@ jobs:
       - name: Udostępnij wygenerowany projekt iOS i metadane App Store
         uses: actions/upload-artifact@v4
         with:
-          name: fullstack-academy-ios-v3.2.3-build13-artifacts
+          name: fullstack-academy-ios-release-artifacts
           path: |
             public/app-store/*
             public/.well-known/apple-app-site-association

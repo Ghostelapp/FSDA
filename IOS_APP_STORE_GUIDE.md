@@ -1,28 +1,29 @@
 # Full Stack Academy — Przewodnik Publikacji w Apple App Store (iOS / iPadOS)
 
-Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.3`**, `buildNumber: "13"`, domena produkcyjna `https://fsda.tech`).
+Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.3`**, `buildNumber: "14"`, domena produkcyjna `https://fsda.tech`).
 
 ---
 
-## 1. Co zostało przygotowane w repozytorium (v3.2.3 / Build 13)?
+## 1. Co zostało przygotowane w repozytorium (v3.2.3 / Build 14)?
 
 1. **Projekt Expo SDK 54 + React Native WebView (`expo-mobile-app/`)**:
    - `app.json` zawiera:
      - `bundleIdentifier`: `com.fullstackacademy.app`
-     - `version`: `"3.2.3"` oraz `buildNumber`: `"13"`
+     - `version`: `"3.2.3"` oraz `buildNumber`: `"14"`
      - `supportsTablet`: `true` (natywne wsparcie dla iPhone oraz iPad)
      - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, RGB bez kanału alpha — wymagane przez App Store Connect)
      - `associatedDomains`: `["applinks:fsda.tech", "webcredentials:fsda.tech"]`
      - `infoPlist.ITSAppUsesNonExemptEncryption`: `false` oraz `CFBundleLocalizations: ["pl", "en"]`
      - `privacyManifests` (`PrivacyInfo.xcprivacy`): deklaracja `NSPrivacyTracking: false` oraz `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`), wymagana przez Apple od 2024 roku.
    - `plugins/withFmtConstevalFix.js` — poprawka Podfile dla Xcode 16 / Xcode 26 (`FMT_USE_CONSTEVAL=0`).
+   - `plugins/withIosSceneLifecycle.js` — generuje manifest sceny i uruchamia React Native przez `SceneDelegate` na iOS i iPadOS.
    - `App.tsx` — natywny kontener `WKWebView` z `SafeAreaView` (pełna zgodność z Dynamic Island, Home Indicator i iPadOS), obsługą Apple Universal Links (`Linking.getInitialURL` + listener), gestów wstecz/dalej (`allowsBackForwardNavigationGestures`), płynnego przewijania (`decelerationRate="normal"`), automatycznego odzyskiwania po zakończeniu procesu WebContent (`onContentProcessDidTerminate`) i ekranu Offline.
 2. **Zgodność z wymogami Apple App Review**:
    - **Guideline 5.1.1(v) — Samodzielne usuwanie konta w aplikacji**: zalogowany kursant może trwale usunąć swoje konto (profil Firestore + konto Firebase Auth) w zakładce **Kariera & Backup → Strefa Konta → Usuń moje konto** z dwuetapowym potwierdzeniem.
    - **Otwarty dostęp do treści**: cała Baza Wiedzy (96 lekcji w `/baza-wiedzy`) oraz 13 Poradników Eksperckich (`/poradniki`) działają bez wymuszania logowania.
 3. **Apple Universal Links (`public/.well-known/apple-app-site-association`)**:
    - Skonfigurowane trasy: `/baza-wiedzy/*`, `/poradniki`, `/poradniki/*`, `/app/*`, `/o-nas`, `/kontakt` + nagłówek `Content-Type: application/json` w `vercel.json`.
-   - **Wymagany krok przed publikacją:** zamień `YOUR_APPLE_TEAM_ID` na swój 10-znakowy Team ID z [Apple Developer Portal](https://developer.apple.com/account).
+   - Prefiks aplikacji uzupełniono identyfikatorem zespołu z buildu 12. Przy dystrybucji sprawdź zgodność z uprawnieniem `application-identifier` w podpisanej aplikacji.
 4. **Zasoby App Store Connect (`public/app-store/`)**:
    - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.3` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
    - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px RGB.
@@ -52,13 +53,13 @@ npm install
 npx eas-cli login
 
 # 3a. Opcjonalnie — testowy build na Symulator iOS (bez płatnego Apple Developer):
-npm run build:ios-sim
+npx eas-cli build -p ios --profile simulator
 
 # 3b. Wygeneruj podpisany plik .IPA gotowy do TestFlight i App Store Connect:
-npm run build:ios
+npx eas-cli build -p ios --profile production
 
 # 4. Wyślij zbudowane .IPA bezpośrednio do App Store Connect (TestFlight):
-npm run submit:ios
+npx eas-cli submit -p ios --profile production
 ```
 
 Podczas pierwszego uruchomienia `npm run build:ios` narzędzie EAS zapyta o login Apple ID i automatycznie wygeneruje certyfikat dystrybucyjny oraz `Distribution Provisioning Profile`.
@@ -86,8 +87,8 @@ open ios/FullStackAcademy.xcworkspace
 ## 4. Lista kontrolna przed wysłaniem do Apple App Review
 
 1. W [App Store Connect](https://appstoreconnect.apple.com) utwórz aplikację z Bundle ID **`com.fullstackacademy.app`**.
-2. Skopiuj swój **Apple Team ID** (10 znaków, np. `A1B2C3D4E5`) i podmień `YOUR_APPLE_TEAM_ID` w `public/.well-known/apple-app-site-association`, a następnie zrób deploy `fsda.tech`.
-3. Wgraj plik `.ipa` przez `npm run submit:ios` (lub aplikację Apple **Transporter**).
+2. Wdróż `public/.well-known/apple-app-site-association` na `fsda.tech` i porównaj identyfikator z uprawnieniem `application-identifier` podpisanej aplikacji.
+3. Wgraj plik `.ipa` przez `npx eas-cli submit -p ios --profile production` (lub aplikację Apple **Transporter**).
 4. W karcie aplikacji uzupełnij teksty i „Co nowego w tej wersji” z `public/app-store/karta-app-store.json` oraz wgraj:
    - Zrzuty iPhone 6.7": `public/app-store/iphone-67-*.png` (4 szt., `1290×2796` px)
    - Zrzuty iPad 13": `public/app-store/ipad-13-*.png` (3 szt., `2048×2732` px)

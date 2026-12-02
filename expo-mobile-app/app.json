@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",
@@ -71,7 +71,8 @@
       ]
     },
     "plugins": [
-      "./plugins/withFmtConstevalFix.js"
+      "./plugins/withFmtConstevalFix.js",
+      "./plugins/withIosSceneLifecycle.js"
     ],
     "extra": {
       "appUrl": "https://fsda.tech/app"

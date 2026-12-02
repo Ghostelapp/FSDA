@@ -4,7 +4,7 @@
     "details": [
       {
         "appIDs": [
-          "YOUR_APPLE_TEAM_ID.com.fullstackacademy.app"
+          "7RPT2WR98Q.com.fullstackacademy.app"
         ],
         "components": [
           {
@@ -37,7 +37,7 @@
   },
   "webcredentials": {
     "apps": [
-      "YOUR_APPLE_TEAM_ID.com.fullstackacademy.app"
+      "7RPT2WR98Q.com.fullstackacademy.app"
     ]
   }
 }
