@@ -36,6 +36,7 @@ export interface KidGlossaryTerm {
 export interface JuniorMission {
   id: string;
   trackId: JuniorTrackId;
+  practice?: "coins" | "guard";
   order: number;
   ageBadgePl: string;
   ageBadgeEn: string;
@@ -169,6 +170,74 @@ export const JUNIOR_TRACKS: {
   },
 ];
 
+const coinStoreScript = `local Players = game:GetService("Players")
+local store = game:GetService("DataStoreService"):GetDataStore("JuniorPracticeCoinsV1")
+local balances = {}
+
+local coin = Instance.new("Part")
+coin.Name = "PracticeCoin"
+coin.Anchored = true
+coin.Position = Vector3.new(0, 4, 0)
+coin.Parent = workspace
+local prompt = Instance.new("ProximityPrompt")
+prompt.ActionText = "+1"
+prompt.Parent = coin
+
+local function load(player)
+    local ok, amount = pcall(function()
+        return store:GetAsync(tostring(player.UserId))
+    end)
+    if not ok then warn(amount) return end
+    if player.Parent ~= Players then return end
+    balances[player] = amount or 0
+    print(player.Name, balances[player])
+end
+
+prompt.Triggered:Connect(function(player)
+    if balances[player] == nil then return end
+    balances[player] += 1
+    print(player.Name, balances[player])
+end)
+
+local function save(player)
+    local amount = balances[player]
+    if amount == nil then return end
+    local ok, err = pcall(function()
+        store:SetAsync(tostring(player.UserId), amount)
+    end)
+    if not ok then warn(err) end
+end
+Players.PlayerAdded:Connect(load)
+for _, player in Players:GetPlayers() do task.spawn(load, player) end
+Players.PlayerRemoving:Connect(function(player)
+    save(player)
+    balances[player] = nil
+end)
+game:BindToClose(function()
+    for player in balances do save(player) end
+end)`;
+
+const guardPathScript = `local service = game:GetService("PathfindingService")
+local guard = workspace:WaitForChild("GuardNPC")
+local humanoid = guard:WaitForChild("Humanoid")
+local root = guard:WaitForChild("HumanoidRootPart")
+local goal = workspace:WaitForChild("Goal")
+local path = service:CreatePath()
+local ok, err = pcall(function()
+    path:ComputeAsync(root.Position, goal.Position)
+end)
+if not ok or path.Status ~= Enum.PathStatus.Success then
+    warn(err or "No path")
+    return
+end
+for _, waypoint in path:GetWaypoints() do
+    if waypoint.Action == Enum.PathWaypointAction.Jump then
+        humanoid.Jump = true
+    end
+    humanoid:MoveTo(waypoint.Position)
+    if not humanoid.MoveToFinished:Wait() then break end
+end`;
+
 export const JUNIOR_ROBLOX_MISSIONS: JuniorMission[] = [
   // =========================================================================
   // TRACK 1: 7-10 LAT (WIZUALNE KLOCKI LOGICZNE I PIERWSZA GRA OBBY)
@@ -179,8 +248,8 @@ export const JUNIOR_ROBLOX_MISSIONS: JuniorMission[] = [
     order: 1,
     ageBadgePl: '7–10 lat · Klocki',
     ageBadgeEn: 'Ages 7–10 · Blocks',
-    titlePl: 'Misja 1: Super-Buty Skoczka — Przeskocz nad pierwszą przepaścią!',
-    titleEn: 'Mission 1: Super Jumper Boots — Leap over the first gap!',
+    titlePl: "Superbuty skoczka",
+    titleEn: "Super jump boots",
     subtitlePl:
       'Dowiedz się, czym jest parametr JumpPower (Siła Skoku) i pomóż bohaterowi wskoczyć na wysoką platformę.',
     subtitleEn:
@@ -323,8 +392,8 @@ workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")`,
     order: 2,
     ageBadgePl: '7–10 lat · Klocki',
     ageBadgeEn: 'Ages 7–10 · Blocks',
-    titlePl: 'Misja 2: Turbo-Biegacz i Złote Monety (WalkSpeed + Coins)',
-    titleEn: 'Mission 2: Turbo Runner & Golden Coins (WalkSpeed + Coins)',
+    titlePl: "Wyścig po złote monety",
+    titleEn: "Race for gold coins",
     subtitlePl:
       'Włącz super-szybki bieg bohatera i rozmieść 5 złotych monet na planszy.',
     subtitleEn:
@@ -452,8 +521,8 @@ workspace.GameRules.CoinsGoal = 5`,
     order: 3,
     ageBadgePl: '7–10 lat · Klocki',
     ageBadgeEn: 'Ages 7–10 · Blocks',
-    titlePl: 'Misja 3: Kolorowy Świat Marzeń — Malowanie Klocków (BrickColor i Anchored)',
-    titleEn: 'Mission 3: Colorful Dream World — Painting Blocks (BrickColor & Anchored)',
+    titlePl: "Pomaluj swój świat",
+    titleEn: "Paint your world",
     subtitlePl:
       'Pokoloruj platformy swojego toru przeszkód na złoty lub karmazynowy kolor i zakotwicz je w powietrzu.',
     subtitleEn:
@@ -592,8 +661,8 @@ part.Anchored = true`,
     order: 4,
     ageBadgePl: '7–10 lat · Klocki',
     ageBadgeEn: 'Ages 7–10 · Blocks',
-    titlePl: 'Misja 4: Magiczna Trampolina i Checkpoint (JumpPower = 115 + SpawnLocation)',
-    titleEn: 'Mission 4: Magic Trampoline & Checkpoint (JumpPower = 115 + SpawnLocation)',
+    titlePl: "Magiczna trampolina",
+    titleEn: "Magic trampoline",
     subtitlePl:
       'Zbuduj najmocniejszą trampolinę w grze (JumpPower 115) i poznaj działanie bazy startowej SpawnLocation!',
     subtitleEn:
@@ -2439,8 +2508,8 @@ workspace.GameRules.CoinsGoal = 5`,
     order: 17,
     ageBadgePl: '7–10 lat · Klocki & Złoty Most',
     ageBadgeEn: 'Ages 7–10 · Blocks & Golden Bridge',
-    titlePl: 'Misja 17: Tęczowy Most Mistrza i Sekretne Monety',
-    titleEn: 'Mission 17: Champion Rainbow Bridge & Secret Coins',
+    titlePl: "Tęczowy most",
+    titleEn: "Rainbow bridge",
     subtitlePl:
       'Połącz złoty kolor platform, migający most i 4 monety w jedno wielkie wyzwanie na zakończenie Poziomu 1!',
     subtitleEn:
@@ -2967,6 +3036,7 @@ workspace.GameRules.CoinsGoal = 5`,
   },
   {
     id: 'jr-multi-1',
+    practice: 'coins',
     trackId: 'multiplayer_13_16',
     order: 21,
     ageBadgePl: '12–16 lat · Zapis w Chmurze',
@@ -2980,9 +3050,9 @@ workspace.GameRules.CoinsGoal = 5`,
     xpReward: 145,
     durationMinutes: 15,
     storyIntroPl:
-      'Wyobraź sobie, że gracz zbierał monety przez godzinę, zamyka Robloxa, wraca jutro… i ma 0 monet! Żeby temu zapobiec, profesjonalni twórcy gier używają `DataStoreService` — wielkiego sejfu w chmurze Roblox, który pamięta wynik każdego gracza po jego `player.UserId`. Ustaw w symulatorze cel 5 monet i Złoty Pomarańcz sejfu!',
+      "Zbierz trzy monety i odzyskaj je po powrocie do gry.",
     storyIntroEn:
-      'Imagine a player collects coins for an hour, closes Roblox, comes back tomorrow… and has 0 coins! To prevent that, pro game devs use `DataStoreService` — a cloud vault that remembers every player’s score by their `player.UserId`. Set a 5-coin goal and Golden Orange vault color!',
+      "Collect three coins and recover them when you rejoin.",
     kidAnalogyPl:
       'DataStoreService to jak podpisana szafka szkolna z Twoim unikalnym numerem (UserId)! Kiedy wychodzisz ze szkoły (zamykasz grę), wkładasz monety do szafki (`SetAsync`), a rano po powrocie otwierasz szafkę (`GetAsync`) i wszystko na Ciebie czeka!',
     kidAnalogyEn:
@@ -3005,30 +3075,19 @@ workspace.GameRules.CoinsGoal = 5`,
       },
     ],
     commonMistakeKidPl:
-      'W Roblox Studio pamiętaj, aby włączyć „Enable Studio Access to API Services” w Game Settings -> Security! W symulatorze ustaw Złoty Pomarańcz i 5 monet.',
+      "Użyj tego samego klucza przy zapisie i odczycie.",
     commonMistakeKidEn:
-      'In Roblox Studio, remember to turn on "Enable Studio Access to API Services" in Game Settings -> Security! In the simulator, set Golden Orange and 5 coins.',
+      "Use the same key to save and load.",
     parentTipPl:
       'Uczeń poznaje fundamenty baz danych NoSQL typu Klucz–Wartość (`Key-Value Store`), asynchroniczny zapis w chmurze oraz obsługę wyjątków sieciowych (`pcall`).',
     parentTipEn:
       'Your student learns the fundamentals of NoSQL Key-Value databases, asynchronous cloud persistence, and network error handling (`pcall`).',
     goalDescriptionPl:
-      'Skonfiguruj Sejf DataStore: ustaw kolor platform na Złoty Pomarańcz (Bright yellow) oraz cel 5 monet (CoinsGoal = 5).',
+      "Zbierz trzy monety i odzyskaj je po powrocie do gry.",
     goalDescriptionEn:
-      'Configure the DataStore Vault: set platform color to Golden Orange (Bright yellow) and CoinsGoal = 5.',
-    starterLuauCode: `-- Misja 21: Zapisywanie Monet w Chmurze (DataStoreService)!
-local DataStoreService = game:GetService("DataStoreService")
-local coinStore = DataStoreService:GetDataStore("PlayerCoinsV1")
-
--- Ustaw Złoty kolor sejfu ("Bright yellow") i 5 monet:
-workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
-workspace.GameRules.CoinsGoal = 2`,
-    solutionLuauCode: `-- Misja 21: Sejf DataStore zapisuje 5 złotych monet!
-local DataStoreService = game:GetService("DataStoreService")
-local coinStore = DataStoreService:GetDataStore("PlayerCoinsV1")
-
-workspace.ObbyPart.BrickColor = BrickColor.new("Bright yellow")
-workspace.GameRules.CoinsGoal = 5`,
+      "Collect three coins and recover them when you rejoin.",
+    starterLuauCode: coinStoreScript.replace('store:SetAsync(tostring(player.UserId), amount)', '-- TODO: SetAsync'),
+    solutionLuauCode: coinStoreScript,
     defaultSimConfig: {
       platformColor: 'indigo',
       jumpPower: 95,
@@ -3038,12 +3097,10 @@ workspace.GameRules.CoinsGoal = 5`,
       coinsGoal: 2,
       gravityScale: 1.0,
     },
-    targetSimCheck: (config) => ({
-      passed: config.platformColor === 'amber' && config.coinsGoal >= 5,
-      hintPl:
-        'Wybierz Złoty Pomarańcz (Bright yellow) oraz ustaw cel na 5 monet (CoinsGoal = 5)!',
-      hintEn:
-        'Select Golden Orange (Bright yellow) and set the goal to 5 coins (CoinsGoal = 5)!',
+    targetSimCheck: (_config, code) => ({
+      passed: /\bstore:SetAsync\s*\(/.test(withoutLuauComments(code)),
+      hintPl: "Zbierz trzy monety i odzyskaj je po powrocie do gry.",
+      hintEn: "Collect three coins and recover them when you rejoin.",
     }),
     videoSlides: [
       {
@@ -3052,11 +3109,11 @@ workspace.GameRules.CoinsGoal = 5`,
         titlePl: 'Otwieranie sejfu: GetDataStore("PlayerCoinsV1")',
         titleEn: 'Opening the cloud vault: GetDataStore("PlayerCoinsV1")',
         narrationPl:
-          'Kiedy gracz wchodzi na serwer (PlayerAdded), wywołujemy coinStore:GetAsync(player.UserId), aby odczytać z chmury Roblox jego zapisane wcześniej monety!',
+          'Kiedy gracz wchodzi na serwer (PlayerAdded), wywołujemy coinStore:GetAsync(tostring(player.UserId)), aby odczytać z chmury Roblox jego zapisane wcześniej monety!',
         narrationEn:
-          'When a player joins the server (PlayerAdded), we call coinStore:GetAsync(player.UserId) to load their saved coins from the Roblox cloud!',
+          'When a player joins the server (PlayerAdded), we call coinStore:GetAsync(tostring(player.UserId)) to load their saved coins from the Roblox cloud!',
         robloxStudioPath: 'ServerScriptService -> DataStoreManager',
-        highlightCode: 'local savedCoins = coinStore:GetAsync(player.UserId) or 0',
+        highlightCode: 'local savedCoins = coinStore:GetAsync(tostring(player.UserId)) or 0',
       },
       {
         stepNumber: 2,
@@ -3064,22 +3121,22 @@ workspace.GameRules.CoinsGoal = 5`,
         titlePl: 'Zapisywanie przy wyjściu: PlayerRemoving + SetAsync',
         titleEn: 'Saving on exit: PlayerRemoving + SetAsync',
         narrationPl:
-          'Kiedy gracz opuszcza grę (Players.PlayerRemoving), zapisujemy jego aktualny wynik do chmury za pomocą coinStore:SetAsync(player.UserId, monety.Value)!',
+          'Kiedy gracz opuszcza grę (Players.PlayerRemoving), zapisujemy jego aktualny wynik do chmury za pomocą coinStore:SetAsync(tostring(player.UserId), monety.Value)!',
         narrationEn:
-          'When a player leaves the game (Players.PlayerRemoving), we save their current score to the cloud using coinStore:SetAsync(player.UserId, coins.Value)!',
+          'When a player leaves the game (Players.PlayerRemoving), we save their current score to the cloud using coinStore:SetAsync(tostring(player.UserId), coins.Value)!',
         robloxStudioPath: 'ServerScriptService -> DataStoreManager',
-        highlightCode: 'coinStore:SetAsync(player.UserId, player.leaderstats.Monety.Value)',
+        highlightCode: 'coinStore:SetAsync(tostring(player.UserId), player.leaderstats.Monety.Value)',
       },
     ],
     robloxStudioStepsPl: [
-      'W Roblox Studio otwórz Game Settings -> Security i włącz przełącznik „Enable Studio Access to API Services”.',
-      'W ServerScriptService dodaj Script i pobierz usługę: `local DataStoreService = game:GetService("DataStoreService")`.',
-      'Użyj `GetAsync(player.UserId)` w zdarzeniu `PlayerAdded` oraz `SetAsync(player.UserId, coins.Value)` w zdarzeniu `PlayerRemoving`!',
+      "Opublikuj prywatną mapę testową. W jej ustawieniach włącz dostęp Studio do usług API.",
+      "Wstaw przykład do Script w ServerScriptService. Uruchom Play, podejdź do PracticeCoin w punkcie (0, 4, 0) i trzy razy użyj przycisku +1.",
+      "Odczytaj saldo w Output. Zatrzymaj grę i uruchom ją ponownie z tym samym graczem. Porównaj oba wyniki.",
     ],
     robloxStudioStepsEn: [
-      'In Roblox Studio, open Game Settings -> Security and turn on "Enable Studio Access to API Services".',
-      'In ServerScriptService, add a Script and fetch the service: `local DataStoreService = game:GetService("DataStoreService")`.',
-      'Use `GetAsync(player.UserId)` inside `PlayerAdded` and `SetAsync(player.UserId, coins.Value)` inside `PlayerRemoving`!',
+      "Publish a private test place and enable Studio access to API services for that place.",
+      "Put the example in a Script in ServerScriptService. Press Play, approach PracticeCoin at (0, 4, 0) and activate +1 three times.",
+      "Read the balance in Output. Stop and play again as the same player, then compare balances.",
     ],
     quiz: {
       questionPl:
@@ -3657,6 +3714,7 @@ workspace.VanishingBridge.CanCollide = false`,
   },
   {
     id: 'jr-boss-1',
+    practice: 'guard',
     trackId: 'ai_boss_14_16',
     order: 26,
     ageBadgePl: '13–16 lat · Sztuczna Inteligencja NPC',
@@ -3670,9 +3728,9 @@ workspace.VanishingBridge.CanCollide = false`,
     xpReward: 155,
     durationMinutes: 16,
     storyIntroPl:
-      'Jak to działa, że potwory, strażnicy lub zwierzaki (Pets) w grach na Robloxie nie blokują się na ścianach, tylko same znajdują drogę przez labirynt? Używają usługi `PathfindingService` (wyszukiwania ścieżki) oraz komendy `npcHumanoid:MoveTo(waypoint.Position)`! Ucieknij strażnikowi: ustaw WalkSpeed >= 34 i Szmaragdową Zieleń labiryntu!',
+      "Postaw ścianę i poprowadź strażnika do flagi przez punkty pośrednie.",
     storyIntroEn:
-      'How do monsters, guards, or Pets in Roblox games avoid getting stuck on walls and navigate mazes on their own? They use `PathfindingService` and `npcHumanoid:MoveTo(waypoint.Position)`! Outrun the guard: set WalkSpeed >= 34 and Emerald Green maze blocks!',
+      "Place a wall and guide the guard to the flag using waypoints.",
     kidAnalogyPl:
       'PathfindingService działa dokładnie jak nawigacja GPS w samochodzie! Podajesz jej punkt startowy (gdzie stoi robot NPC) i punkt docelowy (gdzie stoi gracz), a GPS wyznacza kropki na podłodze (`Waypoints`), omijając wszystkie przeszkody!',
     kidAnalogyEn:
@@ -3695,30 +3753,19 @@ workspace.VanishingBridge.CanCollide = false`,
       },
     ],
     commonMistakeKidPl:
-      'Aby wyprzedzić strażnika NPC na trasie, ustaw kolor labiryntu na Szmaragdową Zieleń (Bright green) oraz Szybkość Biegu (WalkSpeed) na minimum 34!',
+      "Zostaw miejsce na obejście ściany.",
     commonMistakeKidEn:
-      'To outrun the NPC guard along the course, set the maze color to Emerald Green (Bright green) and WalkSpeed to at least 34!',
+      "Leave room to walk around the wall.",
     parentTipPl:
       'Uczeń poznaje praktyczne zastosowanie algorytmów grafowych wyszukiwania ścieżki (A* / NavMesh Pathfinding) w przestrzeni trójwymiarowej.',
     parentTipEn:
       'Your student explores the practical application of graph pathfinding algorithms (A* / NavMesh Pathfinding) in 3D space.',
     goalDescriptionPl:
-      'Wyprzedź Strażnika Labiryntu: ustaw kolor Szmaragdowa Zieleń (Bright green) oraz Szybkość Biegu (WalkSpeed >= 34).',
+      "Postaw ścianę i poprowadź strażnika do flagi przez punkty pośrednie.",
     goalDescriptionEn:
-      'Outrun the Maze Guard: set Emerald Green color (Bright green) and WalkSpeed >= 34.',
-    starterLuauCode: `-- Misja 26: Strażnik NPC i PathfindingService!
-local PathfindingService = game:GetService("PathfindingService")
-local humanoid = game.Players.LocalPlayer.Character.Humanoid
-
--- Ustaw "Bright green" i WalkSpeed = 36, aby wyprzedzić strażnika NPC:
-workspace.ObbyPart.BrickColor = BrickColor.new("Bright blue")
-humanoid.WalkSpeed = 18`,
-    solutionLuauCode: `-- Misja 26: Labirynt NPC pokonany z Turbo-Sprintem!
-local PathfindingService = game:GetService("PathfindingService")
-local humanoid = game.Players.LocalPlayer.Character.Humanoid
-
-workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")
-humanoid.WalkSpeed = 36`,
+      "Place a wall and guide the guard to the flag using waypoints.",
+    starterLuauCode: guardPathScript.replace('path:ComputeAsync(root.Position, goal.Position)', '-- TODO: ComputeAsync'),
+    solutionLuauCode: guardPathScript,
     defaultSimConfig: {
       platformColor: 'indigo',
       jumpPower: 95,
@@ -3728,12 +3775,10 @@ humanoid.WalkSpeed = 36`,
       coinsGoal: 3,
       gravityScale: 1.0,
     },
-    targetSimCheck: (config) => ({
-      passed: config.platformColor === 'emerald' && config.walkSpeed >= 34,
-      hintPl:
-        'Wybierz kolor Szmaragdowa Zieleń (Bright green) oraz ustaw Szybkość Biegu na minimum 34!',
-      hintEn:
-        'Select Emerald Green color (Bright green) and set WalkSpeed to at least 34!',
+    targetSimCheck: (_config, code) => ({
+      passed: /\bpath:ComputeAsync\s*\(/.test(withoutLuauComments(code)),
+      hintPl: "Postaw ścianę i poprowadź strażnika do flagi przez punkty pośrednie.",
+      hintEn: "Place a wall and guide the guard to the flag using waypoints.",
     }),
     videoSlides: [
       {
@@ -3757,19 +3802,19 @@ humanoid.WalkSpeed = 36`,
           'Tworzymy ścieżkę PathfindingService:CreatePath(), obliczamy trasę do gracza i w pętli for przesuwamy strażnika po kolejnych punktach: npcHumanoid:MoveTo(waypoint.Position)!',
         narrationEn:
           'We create a path with PathfindingService:CreatePath(), compute the route to the player, and loop through waypoints calling npcHumanoid:MoveTo(waypoint.Position)!',
-        robloxStudioPath: 'Workspace -> GuardNPC -> AI_Script',
+        robloxStudioPath: 'ServerScriptService -> Script',
         highlightCode: 'path:ComputeAsync(npcRoot.Position, targetPos)\nnpcHumanoid:MoveTo(waypoint.Position)',
       },
     ],
     robloxStudioStepsPl: [
-      'W Roblox Studio otwórz zakładkę `Avatar -> Rig Builder` i wstaw na mapę postać `R15 Block Rig` (nazwij ją „GuardNPC”).',
-      'Upewnij się, że część `HumanoidRootPart` wewnątrz NPC ma wyłączone `Anchored` (`Anchored = false`), aby postać mogła chodzić.',
-      'Dodaj do NPC `Script` używający `PathfindingService:CreatePath()` oraz `npc.Humanoid:MoveTo(...)`!',
+      "Na płaskiej mapie wstaw rig o nazwie GuardNPC. Odblokuj jego HumanoidRootPart (Anchored wyłączone).",
+      "W Workspace dodaj zakotwiczoną część Goal przy podłodze, z wyłączonym CanCollide. Między nią a strażnikiem postaw zakotwiczoną ścianę i zostaw miejsce na obejście.",
+      "Wstaw przykład do Script w ServerScriptService. Wciśnij Play, obserwuj trasę. Zatrzymaj grę, przesuń ścianę i powtórz.",
     ],
     robloxStudioStepsEn: [
-      'In Roblox Studio, open `Avatar -> Rig Builder` and insert an `R15 Block Rig` onto your map (name it "GuardNPC").',
-      'Make sure the `HumanoidRootPart` inside the NPC has `Anchored = false` so the character can walk.',
-      'Add a `Script` inside the NPC using `PathfindingService:CreatePath()` and `npc.Humanoid:MoveTo(...)`!',
+      "Insert a rig named GuardNPC on a flat map. Unanchor its HumanoidRootPart.",
+      "Add an anchored part named Goal near the floor in Workspace. Disable its CanCollide. Put an anchored wall between the rig and Goal, leaving room around it.",
+      "Put the example in a Script in ServerScriptService. Press Play and watch the route. Stop, move the wall and repeat.",
     ],
     quiz: {
       questionPl:
@@ -4341,8 +4386,8 @@ workspace.GameRules.CoinsGoal = 5`,
     order: 31,
     ageBadgePl: '7–10 lat · Klocki #6',
     ageBadgeEn: 'Ages 7–10 · Blocks #6',
-    titlePl: 'Magiczna Fontanna Monet i Tęczowy Skok',
-    titleEn: 'Magic Coin Fountain & Rainbow Jump',
+    titlePl: "Fontanna monet",
+    titleEn: "Coin fountain",
     subtitlePl: 'Łączymy wysoki skok, złoty kolor i 5 monet w jednej wesołej planszy',
     subtitleEn: 'Combining high jump, golden color, and 5 coins in one joyful level',
     xpReward: 170,
@@ -5138,4 +5183,10 @@ export function parseLuauCodeIntoSimConfig(
   }
 
   return next;
+}
+
+export function juniorMissionNumber(mission: JuniorMission, isEn: boolean): string {
+  if (mission.trackId !== 'blocks_7_10') return String(mission.order);
+  const track = JUNIOR_ROBLOX_MISSIONS.filter(item => item.trackId === mission.trackId);
+  return [track.findIndex(item => item.id === mission.id) + 1, track.length].join(isEn ? ' of ' : ' z ');
 }

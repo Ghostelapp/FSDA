@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import {
+  juniorMissionNumber,
   JUNIOR_TRACKS,
   JUNIOR_ROBLOX_MISSIONS,
   JuniorTrackId,
@@ -446,13 +447,13 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums border ${
+                      className={`flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums border ${
                         isDone
                           ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
                           : 'bg-slate-950 border-slate-800 text-emerald-300'
                       }`}
                     >
-                      {isDone ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : `16.${mission.order}`}
+                      {isDone ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : mission.trackId === 'blocks_7_10' ? juniorMissionNumber(mission, isEn) : `16.${mission.order}`}
                     </div>
 
                     <div className="min-w-0 flex-1">
