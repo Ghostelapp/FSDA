@@ -310,8 +310,8 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {isEn
-                    ? 'Connect your Roblox player nickname/ID, download any of the 36 lessons as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
-                    : 'Podepnij konto gracza Roblox (nick lub ID), pobierz dowolną z 36 lekcji jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
+                    ? 'Connect your Roblox player nickname/ID, download a lesson as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
+                    : 'Podepnij konto gracza Roblox (nick lub ID), pobierz wybraną lekcję jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
                 </p>
               </div>
 

@@ -1,3 +1,5 @@
+import { bridgeMystery } from './bridgeMystery';
+
 export type JuniorTrackId =
   | 'blocks_7_10'
   | 'roblox_10_14'
@@ -36,7 +38,7 @@ export interface KidGlossaryTerm {
 export interface JuniorMission {
   id: string;
   trackId: JuniorTrackId;
-  practice?: "coins" | "guard";
+  practice?: "coins" | "guard" | "bridge";
   order: number;
   ageBadgePl: string;
   ageBadgeEn: string;
@@ -5106,11 +5108,12 @@ workspace.GameRules.CoinsGoal = 5`,
       optionsEn: ['BillboardGui', 'StarterPack', 'SoundService', 'CollisionGroup'],
       correctIndex: 0,
       explanationPl:
-        ' Wielkie Gratulacje — ukończyłeś wszystkie 36 misji Modułu Dzieci & Roblox Studio! `BillboardGui` to element interfejsu zawieszony w przestrzeni 3D nad obiektem.',
+        '`BillboardGui` to element interfejsu zawieszony w przestrzeni 3D nad obiektem.',
       explanationEn:
-        'Huge Congratulations — you completed all 36 missions of the Kids & Roblox Studio Module! `BillboardGui` is a UI container suspended in 3D space above an object.',
+        '`BillboardGui` is a UI container suspended in 3D space above an object.',
     },
   },
+  bridgeMystery,
 ];
 
 /**

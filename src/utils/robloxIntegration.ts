@@ -221,9 +221,11 @@ lava.Touched:Connect(function(hit)
 \tend
 end)`;
 
+  // The mystery mission runs its own touch-triggered timer.
+  const autoBlink = simConfig.vanishingBridgeEnabled && mission.practice !== 'bridge';
   const vanishingBridgeScript = `-- Skrypt Znikającego Mostu (Akademia Junior & Roblox)
 local bridge = script.Parent
-local BRIDGE_ACTIVE = ${simConfig.vanishingBridgeEnabled ? 'true' : 'false'}
+local BRIDGE_ACTIVE = ${autoBlink ? 'true' : 'false'}
 
 if BRIDGE_ACTIVE then
 \ttask.spawn(function()
@@ -411,7 +413,7 @@ end)`;
       <Properties>
         <string name="Name">VanishingBridge</string>
         <bool name="Anchored">true</bool>
-        <bool name="CanCollide">${simConfig.vanishingBridgeEnabled ? 'false' : 'true'}</bool>
+        <bool name="CanCollide">${autoBlink ? 'false' : 'true'}</bool>
         <int name="BrickColor">107</int>
         <Color3 name="Color">
           <R>0.12</R>

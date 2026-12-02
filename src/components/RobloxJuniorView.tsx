@@ -1,3 +1,4 @@
+import { BridgeMysteryPractice } from './BridgeMysteryPractice';
 import { CoinPractice, GuardPractice } from './JuniorPractice';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
@@ -1199,11 +1200,13 @@ workspace.GravityScale = ${merged.gravityScale}
           {/* LIVE PLAYABLE ROBLOX OBBY SIMULATOR + DUAL CODING DECK */}
           {activeMission.practice ? <div key={activeMission.id} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
             <h3 className="font-bold">{isEn ? 'Browser experiment' : 'Eksperyment w przeglądarce'}</h3>
-            {activeMission.practice === 'coins'
+            {activeMission.practice === 'bridge'
+              ? <BridgeMysteryPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Bridge deliveries')} />
+              : activeMission.practice === 'coins'
               ? <CoinPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Coin experiment')} />
               : <GuardPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Guard experiment')} />}
             <label className="block font-bold" htmlFor="practice-script">{isEn ? 'Roblox Studio script' : 'Skrypt do Roblox Studio'}</label>
-            <p className="text-sm">{isEn ? 'Fill in TODO or load the solution above. Follow the Studio steps below to run this script.' : 'Uzupełnij TODO lub wczytaj rozwiązanie powyżej. Uruchom skrypt według instrukcji w zakładce Roblox Studio.'}</p>
+            <p className="text-sm">{activeMission.practice === 'bridge' ? (isEn ? 'Try changing seconds in the Studio script.' : 'W skrypcie Studio spróbuj zmienić liczbę sekund (seconds).') : isEn ? 'Fill in TODO or load the solution above. Follow the Studio steps below to run this script.' : 'Uzupełnij TODO lub wczytaj rozwiązanie powyżej. Uruchom skrypt według instrukcji w zakładce Roblox Studio.'}</p>
             <textarea id="practice-script" className="w-full rounded-lg bg-slate-950 p-3 font-mono text-sm" rows={12} value={luauCode} onChange={e => setLuauCode(e.target.value)} />
           </div> : <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
             {/* Playable Obby Canvas (7 cols on XL) */}
