@@ -144,6 +144,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   ) as AppleAppSiteAssociation;
   const aasaRes = validateAppleAssociation(aasa, 'com.fullstackacademy.app');
   assert.equal(aasaRes.valid, true, `AASA errors: ${aasaRes.errors.join(', ')}`);
+  assert.match(aasa.applinks?.details?.[0]?.appIDs?.[0] ?? '', /^[A-Z0-9]{10}\.com\.fullstackacademy\.app$/);
+  assert.deepEqual(aasa.webcredentials?.apps, aasa.applinks?.details?.[0]?.appIDs);
   const aasaComponents = aasa.applinks?.details?.[0]?.components || [];
   assert.ok(
     aasaComponents.some((c) => c['/'] === '/poradniki/*'),
@@ -157,7 +159,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
     fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8')
   ) as AppStoreListingMeta;
   assert.equal(appStoreMeta.version, '3.2.3');
-  assert.equal(appStoreMeta.buildNumber, '13');
+  assert.equal(appStoreMeta.buildNumber, '14');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 
@@ -171,7 +173,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   assert.equal(expoAppJson.expo.version, '3.2.3');
   assert.equal(expoAppJson.expo.newArchEnabled, true, 'Expo SDK 54 / RN 0.81.5 requires newArchEnabled: true on iOS');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
-  assert.equal(expoAppJson.expo.ios.buildNumber, '13');
+  assert.equal(expoAppJson.expo.ios.buildNumber, appStoreMeta.buildNumber);
+  assert.ok(expoAppJson.expo.plugins.includes('./plugins/withIosSceneLifecycle.js'));
   assert.equal(expoAppJson.expo.ios.infoPlist.UIRequiresFullScreen, false);
   assert.equal(expoAppJson.expo.ios.infoPlist['UISupportedInterfaceOrientations~ipad'].length, 4);
   assert.ok(expoAppJson.expo.ios.associatedDomains.includes('applinks:fsda.tech'));

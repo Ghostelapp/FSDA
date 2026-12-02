@@ -883,6 +883,11 @@ export async function downloadVerifiedIosZip(): Promise<void> {
 
   const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
   const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
+  const [appConfig, scenePlugin, sceneDelegate] = await Promise.all([
+    import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
+    import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
+  ]);
 
   const entries: ZipEntryInput[] = [
     { path: 'expo-mobile-app/.gitignore', data: gitignoreContent },
@@ -890,10 +895,12 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
-    { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
+    { path: 'expo-mobile-app/app.json', data: appConfig.default },
     { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
     { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
     { path: 'expo-mobile-app/plugins/withFmtConstevalFix.js', data: EXPO_FMT_PLUGIN_JS },
+    { path: 'expo-mobile-app/plugins/withIosSceneLifecycle.js', data: scenePlugin.default },
+    { path: 'expo-mobile-app/plugins/SceneDelegate.swift', data: sceneDelegate.default },
   ];
 
   const assetsToFetch: Array<{ url: string; zipPath: string }> = [

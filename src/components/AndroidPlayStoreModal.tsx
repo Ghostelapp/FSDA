@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import iosAssociationSource from '../../public/.well-known/apple-app-site-association?raw';
 import { CopyButton } from './CopyButton';
 import { 
   Smartphone, 
@@ -158,38 +159,18 @@ npm install
 npx eas-cli login
 
 # 3a. Opcjonalnie — build na Symulator iOS (bez płatnego Apple Developer):
-npm run build:ios-sim
+npx eas-cli build -p ios --profile simulator
 
-# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.3 build 13):
-npm run build:ios
+# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.3 build 14):
+npx eas-cli build -p ios --profile production
 
 # 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect (TestFlight):
-npm run submit:ios`;
+npx eas-cli submit -p ios --profile production`;
 
-const IOS_AASA_CONFIG: AppleAppSiteAssociation = {
-  applinks: {
-    apps: [],
-    details: [
-      {
-        appIDs: ['YOUR_APPLE_TEAM_ID.com.fullstackacademy.app'],
-        components: [
-          { '/': '/baza-wiedzy/*' },
-          { '/': '/poradniki' },
-          { '/': '/poradniki/*' },
-          { '/': '/app/*' },
-          { '/': '/o-nas' },
-          { '/': '/kontakt' },
-        ],
-      },
-    ],
-  },
-  webcredentials: {
-    apps: ['YOUR_APPLE_TEAM_ID.com.fullstackacademy.app'],
-  },
-};
+const IOS_AASA_CONFIG: AppleAppSiteAssociation = JSON.parse(iosAssociationSource);
 
-const IOS_RELEASE_NOTES_PL = `Wersja 3.2.3 (Build 13):
-• Naprawiono błąd uruchamiania na iPad Air (5. generacji) z systemem iPadOS 27.2.1 (włączono architekturę Expo SDK 54 / React Native 0.81.5 TurboModules, zabezpieczono konwersję std::string w RNCWebView.mm oraz dodano dedykowany punkt wejścia index.js).
+const IOS_RELEASE_NOTES_PL = `Wersja 3.2.3 (Build 14):
+• Start aplikacji na iOS i iPadOS korzysta z cyklu życia UIScene.
 • Pełne wsparcie orientacji i wielozadaniowości iPadOS.
 • Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio (36 lekcji) oraz 13 Poradników Eksperckich.
 • Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.`;
@@ -200,7 +181,7 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
   version: '3.2.3',
-  buildNumber: '13',
+  buildNumber: '14',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
@@ -279,8 +260,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
           : 'Projekt Expo SDK 54 + EAS Build (Android APK/AAB & iOS IPA)',
         passed: true,
         details: isEn
-          ? 'Configured expo-mobile-app v3.2.3 (build 13) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
-          : 'Skonfigurowano expo-mobile-app v3.2.3 (build 13) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
+          ? 'Configured expo-mobile-app v3.2.3 (build 14) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
+          : 'Skonfigurowano expo-mobile-app v3.2.3 (build 14) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
       },
       {
         id: 'twa-manifest',
@@ -310,7 +291,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
         passed: aasaRes.valid,
         details: aasaRes.valid
           ? isEn
-            ? 'Configured applinks & webcredentials for com.fullstackacademy.app (replace YOUR_APPLE_TEAM_ID before submission).'
+            ? 'Configured applinks and webcredentials for com.fullstackacademy.app.'
             : 'Skonfigurowano applinks i webcredentials dla com.fullstackacademy.app (przed publikacją wpisz Apple Team ID).'
           : aasaRes.errors.join(' '),
       },
@@ -680,8 +661,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
                       {isEn
-                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 13)'
-                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 13)'}
+                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 14)'
+                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 14)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -868,7 +849,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-emerald-400">
-                      {isEn ? "What's New in v3.2.3 (Build 13)" : 'Co nowego w wersji 3.2.3 (Build 13)'}
+                      {isEn ? "What's New in v3.2.3 (Build 14)" : 'Co nowego w wersji 3.2.3 (Build 14)'}
                     </span>
                     <button
                       type="button"
