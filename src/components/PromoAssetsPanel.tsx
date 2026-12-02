@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Archive, Eye, X, Copy, Check, Image as ImageIcon, Film, Volume2, VolumeX } from 'lucide-react';
+import { FacebookBrandKitSection } from './FacebookBrandKitSection';
 
 interface PromoItem {
   id: string;
@@ -192,6 +193,9 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
           )}
         </div>
       </div>
+
+      {/* Official Facebook Page & Ads Brand Kit (9 Standard Meta Dimensions) */}
+      <FacebookBrandKitSection />
 
       {/* Apple App Store Connect Screenshots (1179x2556, 1206x2622, 2048x2732) */}
       <div className="rounded-2xl border border-emerald-500/40 bg-slate-950/90 p-4 sm:p-5 space-y-3">

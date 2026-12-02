@@ -436,6 +436,18 @@ export const Sidebar: React.FC = () => {
             <ChevronRight className="h-3.5 w-3.5 opacity-60" />
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              window.dispatchEvent(new CustomEvent('akademia:open-facebook-kit'));
+            }}
+            className="mt-2 w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-indigo-300 hover:text-white bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-500/30 transition-all cursor-pointer"
+          >
+            <span>{isEn ? 'Facebook Page Graphics (9)' : 'Grafiki na Facebooka (9)'}</span>
+            <ChevronRight className="h-3.5 w-3.5 opacity-70" />
+          </button>
+
           <div className="mt-2.5">
             <PWAInstallButton variant="full" className="w-full justify-center py-2" />
           </div>

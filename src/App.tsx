@@ -43,6 +43,10 @@ const MainContent: React.FC = () => {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalInitialMode, setAuthModalInitialMode] = useState<AuthModalMode | undefined>(undefined);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isPromoOpen, setIsPromoOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    (/^\/promo\/?$/i.test(window.location.pathname) || new URLSearchParams(window.location.search).get('promo') === '1')
+  );
 
   const openAuthModal = React.useCallback((preferredMode?: AuthModalMode) => {
     setAuthModalInitialMode(preferredMode);
@@ -60,11 +64,17 @@ const MainContent: React.FC = () => {
       const detail = (ev as CustomEvent<{ mode?: AuthModalMode }>).detail;
       openAuthModal(detail?.mode);
     };
+    const handleOpenFacebookKit = () => {
+      setIsPromoOpen(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('akademia:open-auth-modal', handleOpenAuth);
+    window.addEventListener('akademia:open-facebook-kit', handleOpenFacebookKit);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('akademia:open-auth-modal', handleOpenAuth);
+      window.removeEventListener('akademia:open-facebook-kit', handleOpenFacebookKit);
     };
   }, [openAuthModal]);
 
@@ -114,16 +124,15 @@ const MainContent: React.FC = () => {
       )}
 
       {/* App Body */}
-      {typeof window !== 'undefined' &&
-      (/^\/promo\/?$/i.test(window.location.pathname) || new URLSearchParams(window.location.search).get('promo') === '1') ? (
+      {isPromoOpen ? (
         <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 py-8">
           <React.Suspense fallback={<div className="py-12 text-center text-sm text-slate-400">Ładowanie...</div>}>
             <PromoAssetsPanel
               onClose={() => {
-                if (!detectEmbeddedWebViewRuntime()) {
+                setIsPromoOpen(false);
+                if (!detectEmbeddedWebViewRuntime() && /^\/promo\/?$/i.test(window.location.pathname)) {
                   window.history.pushState(null, '', '/');
                 }
-                setActiveTab('landing');
               }}
             />
           </React.Suspense>
@@ -313,7 +322,20 @@ const MainContent: React.FC = () => {
             </a>
             <button
               type="button"
-              onClick={() => setActiveTab('dashboard')}
+              onClick={() => {
+                setIsPromoOpen(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="text-indigo-400 hover:text-indigo-300 transition-colors font-semibold"
+            >
+              {isEn ? 'Facebook Brand Kit (9 sizes)' : 'Grafiki na Facebooka (9 wymiarów)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPromoOpen(false);
+                setActiveTab('dashboard');
+              }}
               className="hover:text-slate-100 transition-colors"
             >
               {isEn ? 'Student Dashboard' : 'Pulpit Kursanta'}

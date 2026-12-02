@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { EXPO_FMT_PLUGIN_JS } from './playStoreDownload';
+import { EXPO_FMT_PLUGIN_JS, EXPO_PACKAGE_JSON } from './playStoreDownload';
 import {
   validateAppleAssociation,
   validateAppStoreListing,
@@ -156,8 +156,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   const appStoreMeta = JSON.parse(
     fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8')
   ) as AppStoreListingMeta;
-  assert.equal(appStoreMeta.version, '3.2.2');
-  assert.equal(appStoreMeta.buildNumber, '12');
+  assert.equal(appStoreMeta.version, '3.2.3');
+  assert.equal(appStoreMeta.buildNumber, '13');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 
@@ -168,10 +168,12 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   }
 
   const expoAppJson = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/app.json'), 'utf-8'));
-  assert.equal(expoAppJson.expo.version, '3.2.2');
+  assert.equal(expoAppJson.expo.version, '3.2.3');
+  assert.equal(expoAppJson.expo.newArchEnabled, true, 'Expo SDK 54 / RN 0.81.5 requires newArchEnabled: true on iOS');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
-  assert.equal(expoAppJson.expo.ios.buildNumber, '12');
+  assert.equal(expoAppJson.expo.ios.buildNumber, '13');
   assert.equal(expoAppJson.expo.ios.infoPlist.UIRequiresFullScreen, false);
+  assert.equal(expoAppJson.expo.ios.infoPlist['UISupportedInterfaceOrientations~ipad'].length, 4);
   assert.ok(expoAppJson.expo.ios.associatedDomains.includes('applinks:fsda.tech'));
   assert.deepEqual(expoAppJson.expo.ios.infoPlist.CFBundleLocalizations, ['pl', 'en']);
   assert.equal(
@@ -182,10 +184,14 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
     expoAppJson.expo.ios.privacyManifests.NSPrivacyAccessedAPITypes[0].NSPrivacyAccessedAPITypeReasons.includes('CA92.1')
   );
 
+  const expoIndexJs = fs.readFileSync(path.resolve('expo-mobile-app/index.js'), 'utf-8');
+  assert.match(expoIndexJs, /registerRootComponent\(App\)/);
+
   const expoAppTsx = fs.readFileSync(path.resolve('expo-mobile-app/App.tsx'), 'utf-8');
   assert.match(expoAppTsx, /SafeAreaProvider/);
   assert.match(expoAppTsx, /resolveAcademyDeepLink/);
   assert.match(expoAppTsx, /allowsBackForwardNavigationGestures/);
+  assert.match(expoAppTsx, /applicationNameForUserAgent/);
 
   const firestoreRules = fs.readFileSync(path.resolve('firestore.rules'), 'utf-8');
   assert.match(
@@ -373,5 +379,58 @@ end
   assert.equal((patchedHeader.match(/FMT_USE_CONSTEVAL 0/g) || []).length, 3);
 });
 
+test('expo-mobile-app/package.json pins matching metro 0.83.3 packages, overrides, metro.config.js, and postinstall TerminalReporter shim', () => {
+  const pkgRaw = fs.readFileSync(path.resolve('expo-mobile-app/package.json'), 'utf-8').trim();
+  assert.equal(
+    pkgRaw,
+    EXPO_PACKAGE_JSON.trim(),
+    'expo-mobile-app/package.json must match EXPO_PACKAGE_JSON in src/utils/playStoreDownload.ts'
+  );
 
+  const pkg = JSON.parse(pkgRaw);
+  assert.equal(pkg.version, '3.2.3');
+  assert.equal(pkg.main, 'index.js');
+  for (const metroPkg of ['metro', 'metro-config', 'metro-core', 'metro-resolver', 'metro-runtime']) {
+    assert.equal(pkg.dependencies[metroPkg], '^0.83.3', `dependencies.${metroPkg} must be ^0.83.3`);
+    assert.equal(pkg.overrides[metroPkg], '^0.83.3', `overrides.${metroPkg} must be ^0.83.3`);
+  }
+  assert.ok(
+    typeof pkg.scripts.postinstall === 'string' &&
+      pkg.scripts.postinstall.includes('TerminalReporter') &&
+      pkg.scripts.postinstall.includes('RNCWebView.mm'),
+    'package.json must include postinstall shim for metro/private/lib/TerminalReporter and RNCWebView.mm'
+  );
 
+  const metroConfigPath = path.resolve('expo-mobile-app/metro.config.js');
+  assert.equal(fs.existsSync(metroConfigPath), true, 'expo-mobile-app/metro.config.js must exist');
+  const metroConfigContent = fs.readFileSync(metroConfigPath, 'utf-8');
+  assert.ok(metroConfigContent.includes("require('expo/metro-config')"));
+});
+
+test('Facebook Page & Ads graphics match official Meta pixel dimensions and fullstack-academy-facebook-pack.zip is valid', () => {
+  const expectedFacebookSpecs: Array<{ file: string; width: number; height: number }> = [
+    { file: 'public/facebook/fb-profile-1080x1080.png', width: 1080, height: 1080 },
+    { file: 'public/facebook/fb-profile-360x360.png', width: 360, height: 360 },
+    { file: 'public/facebook/fb-cover-820x312.png', width: 820, height: 312 },
+    { file: 'public/facebook/fb-cover-retina-1640x624.png', width: 1640, height: 624 },
+    { file: 'public/facebook/fb-cover-mobile-640x360.png', width: 640, height: 360 },
+    { file: 'public/facebook/fb-post-landscape-1200x630.png', width: 1200, height: 630 },
+    { file: 'public/facebook/fb-post-square-kids-1080x1080.png', width: 1080, height: 1080 },
+    { file: 'public/facebook/fb-story-reels-1080x1920.png', width: 1080, height: 1920 },
+    { file: 'public/facebook/fb-event-group-cover-1920x1005.png', width: 1920, height: 1005 },
+  ];
+
+  for (const spec of expectedFacebookSpecs) {
+    const fullPath = path.resolve(spec.file);
+    assert.equal(fs.existsSync(fullPath), true, `${spec.file} must exist`);
+    const buf = fs.readFileSync(fullPath);
+    assert.equal(buf.readUInt32BE(16), spec.width, `${spec.file} width must be ${spec.width}`);
+    assert.equal(buf.readUInt32BE(20), spec.height, `${spec.file} height must be ${spec.height}`);
+  }
+
+  const fbZip = new Uint8Array(
+    fs.readFileSync(path.resolve('public/fullstack-academy-facebook-pack.zip'))
+  );
+  assert.equal(isValidZipBuffer(fbZip), true, 'public/fullstack-academy-facebook-pack.zip must be a valid PKZIP archive');
+  assert.ok(fbZip.length > 2_000_000, 'Facebook ZIP archive should include all 9 high-res PNG graphics');
+});

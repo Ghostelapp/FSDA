@@ -11,18 +11,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
 const ACADEMY_URL = 'https://fsda.tech/app';
 
-// Standard Chrome / Safari Mobile & iPadOS UA (no custom app token so Google OAuth never flags disallowed_useragent)
-const MOBILE_BROWSER_UA =
-  Platform.OS === 'android'
-    ? 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-    : Platform.OS === 'ios' && Platform.isPad
-      ? 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
-      : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// Standard Chrome Mobile UA for Android (on iOS/iPadOS we use native WKWebView Safari UA + applicationNameForUserAgent)
+const ANDROID_BROWSER_UA =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IOS_SAFARI_APP_NAME = 'Version/18.0 Mobile/15E148 Safari/604.1';
 
 const ALLOWED_IN_APP_HOSTS = [
   'fsda.tech',
@@ -101,8 +97,8 @@ function resolveAcademyDeepLink(incomingUrl: string | null | undefined): string 
 }
 
 /**
- * Pure React Native SafeAreaProvider wrapper that avoids the third-party
- * RNCSafeAreaProvider native view crash on iOS/iPadOS under Legacy Architecture.
+ * Pure React Native SafeAreaProvider wrapper that avoids any third-party
+ * RNCSafeAreaProvider native view conflicts on iOS and iPadOS.
  */
 function SafeAreaProvider({ children }: { children: React.ReactNode }) {
   return <View style={styles.container}>{children}</View>;
@@ -225,6 +221,7 @@ function AcademyShell() {
             ref={webViewRef}
             source={{ uri: currentUri }}
             style={styles.webview}
+            originWhitelist={['*']}
             javaScriptEnabled={true}
             domStorageEnabled={true}
             thirdPartyCookiesEnabled={true}
@@ -241,7 +238,8 @@ function AcademyShell() {
             decelerationRate="normal"
             contentInsetAdjustmentBehavior="automatic"
             pullToRefreshEnabled={true}
-            userAgent={MOBILE_BROWSER_UA}
+            applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
+            userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
             injectedJavaScriptBeforeContentLoaded="window.__FSDA_MOBILE_APP__ = true; true;"
             onMessage={() => {
               // Required on Android so react-native-webview injects window.ReactNativeWebView
@@ -383,5 +381,3 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
-
-registerRootComponent(App);

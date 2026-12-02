@@ -1,15 +1,15 @@
 # Full Stack Academy — Przewodnik Publikacji w Apple App Store (iOS / iPadOS)
 
-Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.2`**, `buildNumber: "12"`, domena produkcyjna `https://fsda.tech`).
+Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.3`**, `buildNumber: "13"`, domena produkcyjna `https://fsda.tech`).
 
 ---
 
-## 1. Co zostało przygotowane w repozytorium (v3.2.2 / Build 12)?
+## 1. Co zostało przygotowane w repozytorium (v3.2.3 / Build 13)?
 
 1. **Projekt Expo SDK 54 + React Native WebView (`expo-mobile-app/`)**:
    - `app.json` zawiera:
      - `bundleIdentifier`: `com.fullstackacademy.app`
-     - `version`: `"3.2.2"` oraz `buildNumber`: `"12"`
+     - `version`: `"3.2.3"` oraz `buildNumber`: `"13"`
      - `supportsTablet`: `true` (natywne wsparcie dla iPhone oraz iPad)
      - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, RGB bez kanału alpha — wymagane przez App Store Connect)
      - `associatedDomains`: `["applinks:fsda.tech", "webcredentials:fsda.tech"]`
@@ -24,7 +24,7 @@ Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.ful
    - Skonfigurowane trasy: `/baza-wiedzy/*`, `/poradniki`, `/poradniki/*`, `/app/*`, `/o-nas`, `/kontakt` + nagłówek `Content-Type: application/json` w `vercel.json`.
    - **Wymagany krok przed publikacją:** zamień `YOUR_APPLE_TEAM_ID` na swój 10-znakowy Team ID z [Apple Developer Portal](https://developer.apple.com/account).
 4. **Zasoby App Store Connect (`public/app-store/`)**:
-   - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.2` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
+   - `karta-app-store.json` — opisy, słowa kluczowe (≤100 znaków), podtytuł (≤30 znaków), informacje o wersji `3.2.3` (PL/EN) oraz notatka dla recenzentów Apple (`appReviewNotes`).
    - `app-store-icon-1024x1024.png` — nieprzezroczysta ikona 1024×1024 px RGB.
    - `app-store-header-universal-5244x2950.png` — uniwersalna grafika **Header + Search Results** (`5244×2950` px, 16:9, PNG24 RGB bez alpha).
    - `app-store-header-3840x1646.png` — dedykowana grafika **Header** (`3840×1646` px, 21:9, PNG24 RGB bez alpha).

@@ -4,12 +4,23 @@ const SHA256_FINGERPRINT =
   'A6:5D:54:DB:3F:7C:C1:DF:CF:E4:45:1D:26:21:41:15:B8:49:58:D4:D2:D8:93:9D:AF:81:34:4F:81:23:86:23';
 const PRODUCTION_HOST = 'fsda.tech';
 
-const EXPO_PACKAGE_JSON = JSON.stringify(
+const EXPO_METRO_CONFIG_JS = `const { getDefaultConfig } = require('expo/metro-config');
+
+module.exports = getDefaultConfig(__dirname);
+`;
+
+const EXPO_INDEX_JS = `import { registerRootComponent } from 'expo';
+import App from './App';
+
+registerRootComponent(App);
+`;
+
+export const EXPO_PACKAGE_JSON = JSON.stringify(
   {
     name: 'fullstack-academy-expo',
-    version: '3.2.2',
+    version: '3.2.3',
     private: true,
-    main: 'App.tsx',
+    main: 'index.js',
     scripts: {
       start: 'expo start',
       android: 'expo start --android',
@@ -21,12 +32,26 @@ const EXPO_PACKAGE_JSON = JSON.stringify(
       'build:ios-preview': 'eas build -p ios --profile preview',
       'build:ios': 'eas build -p ios --profile production',
       'submit:ios': 'eas submit -p ios --profile production',
+      postinstall:
+        'node -e "const fs=require(\'fs\'),p=\'node_modules/metro/private/lib\';try{if(fs.existsSync(\'node_modules/metro/src/lib/TerminalReporter.js\')&&!fs.existsSync(p+\'/TerminalReporter.js\')){fs.mkdirSync(p,{recursive:true});fs.writeFileSync(p+\'/TerminalReporter.js\',\'module.exports = require(\\"../../src/lib/TerminalReporter\\");\\n\');}}catch(e){}try{const w=\'node_modules/react-native-webview/apple/RNCWebView.mm\';if(fs.existsSync(w)){const s=fs.readFileSync(w,\'utf8\'),u=s.replace(/UTF8String\\]\\)/g,\'UTF8String] ?: \\"\\")\');if(u!==s)fs.writeFileSync(w,u);}}catch(e){}"',
     },
     dependencies: {
       expo: '~54.0.0',
+      metro: '^0.83.3',
+      'metro-config': '^0.83.3',
+      'metro-core': '^0.83.3',
+      'metro-resolver': '^0.83.3',
+      'metro-runtime': '^0.83.3',
       react: '19.1.0',
       'react-native': '0.81.5',
       'react-native-webview': '13.15.0',
+    },
+    overrides: {
+      metro: '^0.83.3',
+      'metro-config': '^0.83.3',
+      'metro-core': '^0.83.3',
+      'metro-resolver': '^0.83.3',
+      'metro-runtime': '^0.83.3',
     },
     devDependencies: {
       '@babel/core': '^7.25.2',
@@ -43,11 +68,11 @@ const EXPO_APP_JSON = JSON.stringify(
     expo: {
       name: 'Full Stack Academy',
       slug: 'fullstack-academy',
-      version: '3.2.2',
+      version: '3.2.3',
       orientation: 'default',
       icon: './assets/icon.png',
       userInterfaceStyle: 'dark',
-      newArchEnabled: false,
+      newArchEnabled: true,
       splash: {
         image: './assets/splash.png',
         resizeMode: 'contain',
@@ -56,7 +81,7 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '12',
+        buildNumber: '13',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
@@ -66,6 +91,18 @@ const EXPO_APP_JSON = JSON.stringify(
           ITSAppUsesNonExemptEncryption: false,
           UIRequiresFullScreen: false,
           CFBundleLocalizations: ['pl', 'en'],
+          UISupportedInterfaceOrientations: [
+            'UIInterfaceOrientationPortrait',
+            'UIInterfaceOrientationPortraitUpsideDown',
+            'UIInterfaceOrientationLandscapeLeft',
+            'UIInterfaceOrientationLandscapeRight',
+          ],
+          'UISupportedInterfaceOrientations~ipad': [
+            'UIInterfaceOrientationPortrait',
+            'UIInterfaceOrientationPortraitUpsideDown',
+            'UIInterfaceOrientationLandscapeLeft',
+            'UIInterfaceOrientationLandscapeRight',
+          ],
         },
         privacyManifests: {
           NSPrivacyTracking: false,
@@ -81,7 +118,7 @@ const EXPO_APP_JSON = JSON.stringify(
       },
       android: {
         package: 'com.fullstackacademy.app',
-        versionCode: 12,
+        versionCode: 13,
         adaptiveIcon: {
           foregroundImage: './assets/adaptive-icon.png',
           backgroundColor: '#020617',
@@ -176,6 +213,18 @@ const RUBY_POST_INSTALL_PATCH = \`
         Pod::UI.puts "[withFmtConstevalFix] Patched #{header_path} (FMT_USE_CONSTEVAL=0)"
       end
     end
+
+    # 4) Guard RNCWebView.mm against std::string(nullptr) when mainDocumentURL or title is nil on iOS/iPadOS
+    rnc_webview_mm = File.join(__dir__, '..', 'node_modules', 'react-native-webview', 'apple', 'RNCWebView.mm')
+    if File.exist?(rnc_webview_mm)
+      File.chmod(0644, rnc_webview_mm)
+      wv_src = File.read(rnc_webview_mm)
+      wv_patched = wv_src.gsub(/UTF8String\\\\]\\\\)/, 'UTF8String] ?: "")')
+      if wv_patched != wv_src
+        File.write(rnc_webview_mm, wv_patched)
+        Pod::UI.puts "[withFmtConstevalFix] Patched RNCWebView.mm for null-safe std::string conversion"
+      end
+    end
 \`;
 
 /**
@@ -221,13 +270,8 @@ function injectPostInstallPatch(podfile) {
 }
 
 /**
- * Fixes Xcode 26 / Apple Clang 17+ C++20 consteval compilation error in Pods/fmt:
- * "call to consteval function 'fmt::basic_format_string<...>' is not a constant expression"
- * by:
- * 1. Injecting AFTER react_native_post_install(...) in ios/Podfile
- * 2. Setting CLANG_CXX_LANGUAGE_STANDARD='c++17' on the fmt Pod target
- * 3. Propagating FMT_USE_CONSTEVAL=0 to all Pod targets and aggregate xcconfigs
- * 4. Patching \`#  define FMT_USE_CONSTEVAL 1\` (with spaces after \`#\`) to \`0\` in all fmt/base.h & core.h files
+ * Fixes Xcode 26 / Apple Clang 17+ C++20 consteval compilation error in Pods/fmt
+ * and guards RNCWebView.mm against null std::string crashes on iOS/iPadOS.
  */
 function withFmtConstevalFix(config) {
   if (!withDangerousMod) {
@@ -304,16 +348,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { registerRootComponent } from 'expo';
 import { WebView } from 'react-native-webview';
 
 const ACADEMY_URL = 'https://${PRODUCTION_HOST}/app';
-const MOBILE_BROWSER_UA =
-  Platform.OS === 'android'
-    ? 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-    : Platform.OS === 'ios' && Platform.isPad
-      ? 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
-      : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID_BROWSER_UA =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IOS_SAFARI_APP_NAME = 'Version/18.0 Mobile/15E148 Safari/604.1';
 
 const ALLOWED_IN_APP_HOSTS = [
   '${PRODUCTION_HOST}',
@@ -481,7 +521,9 @@ function AcademyShell() {
             bounces={true}
             decelerationRate="normal"
             contentInsetAdjustmentBehavior="automatic"
-            userAgent={MOBILE_BROWSER_UA}
+            originWhitelist={['*']}
+            applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
+            userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
             injectedJavaScriptBeforeContentLoaded="window.__FSDA_MOBILE_APP__ = true; true;"
             onMessage={() => {}}
             onShouldStartLoadWithRequest={(request) => {
@@ -564,8 +606,6 @@ const styles = StyleSheet.create({
   retryButton: { backgroundColor: '#4f46e5', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
   retryButtonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
 });
-
-registerRootComponent(App);
 `;
 
 const QUICK_START_TXT = `========================================================================
@@ -738,6 +778,8 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
     { path: 'expo-mobile-app/.easignore', data: easignoreContent },
     { path: 'expo-mobile-app/INSTRUKCJA_EXPO_APK.md', data: QUICK_START_TXT },
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
+    { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
+    { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
     { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
     { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
@@ -782,6 +824,8 @@ export async function downloadVerifiedPlayStoreZip(): Promise<void> {
     { path: 'expo-mobile-app/.gitignore', data: gitignoreContent },
     { path: 'expo-mobile-app/.easignore', data: easignoreContent },
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
+    { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
+    { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
     { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
     { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
@@ -844,6 +888,8 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     { path: 'expo-mobile-app/.gitignore', data: gitignoreContent },
     { path: 'expo-mobile-app/.easignore', data: easignoreContent },
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
+    { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
+    { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
     { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
     { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },

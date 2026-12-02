@@ -76,6 +76,18 @@ const RUBY_POST_INSTALL_PATCH = `
         Pod::UI.puts "[withFmtConstevalFix] Patched #{header_path} (FMT_USE_CONSTEVAL=0)"
       end
     end
+
+    # 4) Guard RNCWebView.mm against std::string(nullptr) when mainDocumentURL or title is nil on iOS/iPadOS
+    rnc_webview_mm = File.join(__dir__, '..', 'node_modules', 'react-native-webview', 'apple', 'RNCWebView.mm')
+    if File.exist?(rnc_webview_mm)
+      File.chmod(0644, rnc_webview_mm)
+      wv_src = File.read(rnc_webview_mm)
+      wv_patched = wv_src.gsub(/UTF8String\\]\\)/, 'UTF8String] ?: "")')
+      if wv_patched != wv_src
+        File.write(rnc_webview_mm, wv_patched)
+        Pod::UI.puts "[withFmtConstevalFix] Patched RNCWebView.mm for null-safe std::string conversion"
+      end
+    end
 `;
 
 /**
@@ -121,13 +133,8 @@ function injectPostInstallPatch(podfile) {
 }
 
 /**
- * Fixes Xcode 26 / Apple Clang 17+ C++20 consteval compilation error in Pods/fmt:
- * "call to consteval function 'fmt::basic_format_string<...>' is not a constant expression"
- * by:
- * 1. Injecting AFTER react_native_post_install(...) in ios/Podfile
- * 2. Setting CLANG_CXX_LANGUAGE_STANDARD='c++17' on the fmt Pod target
- * 3. Propagating FMT_USE_CONSTEVAL=0 to all Pod targets and aggregate xcconfigs
- * 4. Patching `#  define FMT_USE_CONSTEVAL 1` (with spaces after `#`) to `0` in all fmt/base.h & core.h files
+ * Fixes Xcode 26 / Apple Clang 17+ C++20 consteval compilation error in Pods/fmt
+ * and guards RNCWebView.mm against null std::string crashes on iOS/iPadOS.
  */
 function withFmtConstevalFix(config) {
   if (!withDangerousMod) {

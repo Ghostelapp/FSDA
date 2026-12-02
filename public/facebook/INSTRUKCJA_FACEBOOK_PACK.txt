@@ -1,0 +1,38 @@
+========================================================================
+  FULL STACK ACADEMY (FSDA.TECH) — PAKIET GRAFIK NA FACEBOOKA (2026)
+  Wszystkie pliki wygenerowane w oficjalnych wymiarach Meta / Facebook
+========================================================================
+
+ZAWARTOŚĆ PAKIETU (FOLDER facebook/):
+1. fb-profile-1080x1080.png       — 1080 × 1080 px (1:1)
+   Zdjęcie profilowe strony (awatar HD, wycentrowany pod okrągłą maskę)
+
+2. fb-profile-360x360.png         — 360 × 360 px (1:1)
+   Zdjęcie profilowe strony (standardowy lekki rozmiar 2x minimum Meta)
+
+3. fb-cover-820x312.png           — 820 × 312 px (2.63:1)
+   Zdjęcie w tle (okładka strony Facebook) — oficjalny wymiar Desktop
+
+4. fb-cover-retina-1640x624.png   — 1640 × 624 px (2.63:1 Retina 2x)
+   Zdjęcie w tle (okładka strony Facebook) — wersja HD bez kompresji
+
+5. fb-cover-mobile-640x360.png    — 640 × 360 px (16:9)
+   Zdjęcie w tle dopasowane do widoku w aplikacji mobilnej Facebook
+
+6. fb-post-landscape-1200x630.png — 1200 × 630 px (1.91:1)
+   Post poziomy na tablicę, podgląd linku (OpenGraph) i kampanie FB Ads
+
+7. fb-post-square-kids-1080x1080.png — 1080 × 1080 px (1:1)
+   Post kwadratowy / karuzela: Moduł 16 — Kurs dla Dzieci i Roblox Studio
+
+8. fb-story-reels-1080x1920.png   — 1080 × 1920 px (9:16)
+   Relacja pionowa Facebook Stories oraz okładka rolki (Facebook Reels)
+
+9. fb-event-group-cover-1920x1005.png — 1920 × 1005 px (1.91:1 HD)
+   Okładka Wydarzenia na Facebooku (Webinar / Live) oraz Grupy FB
+
+WSKAZÓWKA:
+W aplikacji Full Stack Academy (zakładka "Grafiki Facebook") możesz
+dodatkowo spersonalizować napisy na każdej grafice i pobrać wersję
+z polskimi nagłówkami lub czyste tło studyjne w dokładnym wymiarze px.
+========================================================================
