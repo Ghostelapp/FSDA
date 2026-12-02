@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import {
+  juniorMissionNumber,
   JUNIOR_TRACKS,
   JUNIOR_ROBLOX_MISSIONS,
   JuniorTrackId,
@@ -309,8 +310,8 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {isEn
-                    ? 'Connect your Roblox player nickname/ID, download any of the 36 lessons as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
-                    : 'Podepnij konto gracza Roblox (nick lub ID), pobierz dowolną z 36 lekcji jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
+                    ? 'Connect your Roblox player nickname/ID, download a lesson as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
+                    : 'Podepnij konto gracza Roblox (nick lub ID), pobierz wybraną lekcję jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
                 </p>
               </div>
 
@@ -446,13 +447,13 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums border ${
+                      className={`flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg font-mono text-[11px] font-extrabold tabular-nums border ${
                         isDone
                           ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
                           : 'bg-slate-950 border-slate-800 text-emerald-300'
                       }`}
                     >
-                      {isDone ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : `16.${mission.order}`}
+                      {isDone ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : mission.trackId === 'blocks_7_10' ? juniorMissionNumber(mission, isEn) : `16.${mission.order}`}
                     </div>
 
                     <div className="min-w-0 flex-1">

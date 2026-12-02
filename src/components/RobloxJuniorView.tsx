@@ -1,6 +1,9 @@
+import { BridgeMysteryPractice } from './BridgeMysteryPractice';
+import { CoinPractice, GuardPractice } from './JuniorPractice';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import {
+  juniorMissionNumber,
   JUNIOR_TRACKS,
   JUNIOR_ROBLOX_MISSIONS,
   JuniorTrackId,
@@ -51,7 +54,6 @@ import {
   parseRobloxStudioFileImport,
   verifyRobloxStudioReceiptOrOutput,
   lookupRobloxPlayerProfile,
-  computeRobloxStudioSignature,
 } from '../utils/robloxIntegration';
 
 const COMPLETED_JUNIOR_MISSIONS_KEY = 'fsda_junior_roblox_completed_v1';
@@ -149,6 +151,14 @@ export const RobloxJuniorView: React.FC = () => {
     'kid_explain' | 'video' | 'studio_guide' | 'quiz'
   >('kid_explain');
   const [selectedQuizAnswer, setSelectedQuizAnswer] = useState<number | null>(null);
+  const quizOrder = useMemo(() => {
+    const indices = activeMission.quiz.optionsPl.map((_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    return indices;
+  }, [activeMission]);
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
 
   // Real Roblox Player Profile & Roblox Studio Sync state
@@ -486,30 +496,9 @@ export const RobloxJuniorView: React.FC = () => {
     }
   }, [studioReceiptInput, activeMission, robloxProfile, markMissionCompleted, persistRobloxProfile, isEn]);
 
-  // Fill a live signed [FSDA-VERIFIED] receipt from the current simulator state so user can test or inspect the exact Studio receipt format
-  const handleGenerateCurrentStateReceipt = useCallback(() => {
-    soundManager.playClick();
-    const sig = computeRobloxStudioSignature(
-      robloxProfile.syncCode,
-      activeMission.id,
-      simConfig.jumpPower,
-      simConfig.walkSpeed,
-      simConfig.coinsGoal
-    );
-    const sampleReceipt = `[FSDA-VERIFIED]CODE=${robloxProfile.syncCode}|MISSION=${activeMission.id}|JUMP=${Math.round(
-      simConfig.jumpPower
-    )}|SPEED=${Math.round(simConfig.walkSpeed)}|GRAVITY=${Number(
-      (196.2 * simConfig.gravityScale).toFixed(2)
-    )}|COLOR=${simConfig.platformColor}|LAVA=${
-      simConfig.lavaDamageEnabled ? 'true' : 'false'
-    }|BRIDGE=${simConfig.vanishingBridgeEnabled ? 'true' : 'false'}|COINS=${Math.round(
-      simConfig.coinsGoal
-    )}|SIG=${sig}`;
-    setStudioReceiptInput(sampleReceipt);
-  }, [robloxProfile.syncCode, activeMission.id, simConfig]);
-
   // Keyboard bindings for Arrow keys / WASD / Spacebar (only when not typing inside textarea/input)
   useEffect(() => {
+    if (activeMission.practice) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -540,10 +529,11 @@ export const RobloxJuniorView: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [activeMission.practice]);
 
   // Main 60fps 2D Obby Physics Loop
   useEffect(() => {
+    if (activeMission.practice) return;
     let animId: number;
 
     const stepPhysics = () => {
@@ -734,7 +724,7 @@ workspace.GravityScale = ${merged.gravityScale}
     setQuizSubmitted(true);
     if (selectedQuizAnswer === activeMission.quiz.correctIndex) {
       soundManager.playSuccess();
-      markMissionCompleted(activeMission, 'Quiz');
+
     } else {
       soundManager.playClick();
     }
@@ -845,8 +835,8 @@ workspace.GravityScale = ${merged.gravityScale}
               <Download className="h-3.5 w-3.5" />
               <span>
                 {isEn
-                  ? `Download 3D Place (.rbxlx) — Mission #${activeMission.order}`
-                  : `Pobierz Świat 3D (.rbxlx) — Misja #${activeMission.order}`}
+                  ? `Download 3D Place (.rbxlx) — Mission #${juniorMissionNumber(activeMission, isEn)}`
+                  : `Pobierz Świat 3D (.rbxlx) — Misja #${juniorMissionNumber(activeMission, isEn)}`}
               </span>
             </button>
 
@@ -971,7 +961,7 @@ workspace.GravityScale = ${merged.gravityScale}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div
-                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${
+                                  className={`flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${
                                     isDone
                                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                                       : isSelected
@@ -982,7 +972,7 @@ workspace.GravityScale = ${merged.gravityScale}
                                   {isDone ? (
                                     <Check className="h-4 w-4" />
                                   ) : (
-                                    mission.order
+                                    juniorMissionNumber(mission, isEn)
                                   )}
                                 </div>
                                 <div className="min-w-0">
@@ -1101,7 +1091,7 @@ workspace.GravityScale = ${merged.gravityScale}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="rounded-lg bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-1 text-xs font-extrabold text-indigo-300">
-                  {isEn ? `Mission #${activeMission.order}` : `Misja #${activeMission.order}`}
+                  {isEn ? `Mission #${juniorMissionNumber(activeMission, isEn)}` : `Misja #${juniorMissionNumber(activeMission, isEn)}`}
                 </span>
                 <span className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 text-xs font-bold text-amber-300">
                   +{activeMission.xpReward} XP
@@ -1176,7 +1166,7 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
 
             {/* Mission Goal Checklist Box */}
-            <div
+            {!activeMission.practice && <div
               className={`flex items-start gap-3 rounded-xl border p-3 ${
                 isCodeGoalSatisfied
                   ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200'
@@ -1204,11 +1194,21 @@ workspace.GravityScale = ${merged.gravityScale}
                   {isEn ? activeMission.goalDescriptionEn : activeMission.goalDescriptionPl}
                 </p>
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* LIVE PLAYABLE ROBLOX OBBY SIMULATOR + DUAL CODING DECK */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          {activeMission.practice ? <div key={activeMission.id} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
+            <h3 className="font-bold">{isEn ? 'Browser experiment' : 'Eksperyment w przeglądarce'}</h3>
+            {activeMission.practice === 'bridge'
+              ? <BridgeMysteryPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Bridge deliveries')} />
+              : activeMission.practice === 'coins'
+              ? <CoinPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Coin experiment')} />
+              : <GuardPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Guard experiment')} />}
+            <label className="block font-bold" htmlFor="practice-script">{isEn ? 'Roblox Studio script' : 'Skrypt do Roblox Studio'}</label>
+            <p className="text-sm">{activeMission.practice === 'bridge' ? (isEn ? 'Try changing seconds in the Studio script.' : 'W skrypcie Studio spróbuj zmienić liczbę sekund (seconds).') : isEn ? 'Fill in TODO or load the solution above. Follow the Studio steps below to run this script.' : 'Uzupełnij TODO lub wczytaj rozwiązanie powyżej. Uruchom skrypt według instrukcji w zakładce Roblox Studio.'}</p>
+            <textarea id="practice-script" className="w-full rounded-lg bg-slate-950 p-3 font-mono text-sm" rows={12} value={luauCode} onChange={e => setLuauCode(e.target.value)} />
+          </div> : <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
             {/* Playable Obby Canvas (7 cols on XL) */}
             <div className="xl:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/95 p-4 space-y-3 shadow-xl">
               {/* Top HUD inside Game Simulator */}
@@ -1737,7 +1737,7 @@ workspace.GravityScale = ${merged.gravityScale}
                 </span>
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* BOTTOM EDUCATIONAL DECK: Kid Explanation & Glossary | Video Tutorial Player | Roblox Studio Step-by-Step Guide | XP Quiz */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/95 overflow-hidden shadow-xl">
@@ -1817,8 +1817,8 @@ workspace.GravityScale = ${merged.gravityScale}
                 <HelpCircle className="h-4 w-4 text-amber-400" />
                 <span>
                   {isEn
-                    ? `4. Mission Quiz (+${activeMission.xpReward} XP)`
-                    : `4. Quiz Misji (+${activeMission.xpReward} XP)`}
+                    ? '4. Knowledge check'
+                    : '4. Sprawdź wiedzę'}
                 </span>
               </button>
             </div>
@@ -2058,7 +2058,7 @@ workspace.GravityScale = ${merged.gravityScale}
                   )}
 
                   {/* Top 3-Column Integration Grid: 1) Export/Import .rbxlx 3D Place | 2) Connect Roblox Account & Deep-Link Launcher | 3) Studio Output Sync Verifier */}
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  {!activeMission.practice && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {/* CARD 1: 3D World (.rbxlx) Export & Bidirectional File Import */}
                     <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/90 p-4 space-y-3 flex flex-col justify-between">
                       <div className="space-y-2">
@@ -2262,18 +2262,7 @@ workspace.GravityScale = ${merged.gravityScale}
                             </span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={handleGenerateCurrentStateReceipt}
-                            className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-slate-300 transition-colors cursor-pointer"
-                            title={
-                              isEn
-                                ? 'Generate token from current simulator settings'
-                                : 'Wygeneruj token z bieżących ustawień symulatora'
-                            }
-                          >
-                            {isEn ? 'Fill Current' : 'Wstaw z gry'}
-                          </button>
+
                         </div>
 
                         <button
@@ -2304,7 +2293,7 @@ workspace.GravityScale = ${merged.gravityScale}
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </div>}
 
                   {/* Step-by-Step Roblox Studio Guide on PC/Mac */}
                   <div className="space-y-3 pt-2 border-t border-slate-800/80">
@@ -2340,11 +2329,13 @@ workspace.GravityScale = ${merged.gravityScale}
               {bottomPanelTab === 'quiz' && (
                 <div className="space-y-4">
                   <div className="text-sm font-extrabold text-white">
+                    <p className="mb-2 text-xs text-slate-400">{isEn ? "Earn mission XP in the practical task." : "Punkty XP zdobędziesz w zadaniu praktycznym."}</p>
                     {isEn ? activeMission.quiz.questionEn : activeMission.quiz.questionPl}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {(isEn ? activeMission.quiz.optionsEn : activeMission.quiz.optionsPl).map(
-                      (optionLabel, idx) => {
+                    {quizOrder.map(
+                      idx => {
+                        const optionLabel = (isEn ? activeMission.quiz.optionsEn : activeMission.quiz.optionsPl)[idx];
                         const isSelected = selectedQuizAnswer === idx;
                         const isCorrect = idx === activeMission.quiz.correctIndex;
                         let btnStyle =
@@ -2384,7 +2375,7 @@ workspace.GravityScale = ${merged.gravityScale}
                       onClick={handleQuizSubmit}
                       className="rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition-colors"
                     >
-                      {isEn ? 'Check Answer & Claim XP' : 'Sprawdź odpowiedź i odbierz XP'}
+                      {isEn ? 'Check answer' : 'Sprawdź odpowiedź'}
                     </button>
 
                     {quizSubmitted && (

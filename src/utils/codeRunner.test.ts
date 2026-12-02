@@ -533,7 +533,7 @@ test('FSDA Curriculum Audit Gates: zero all-zero quiz lessons, EN/PL theory dept
 
 test('JUNIOR_ROBLOX_MISSIONS and parseLuauCodeIntoSimConfig parse solution Luau scripts accurately', () => {
   assert.equal(JUNIOR_TRACKS.length, 6);
-  assert.equal(JUNIOR_ROBLOX_MISSIONS.length, 36);
+  assert.equal(JUNIOR_ROBLOX_MISSIONS.length, 37);
 
   for (const mission of JUNIOR_ROBLOX_MISSIONS) {
     assert.ok(mission.videoSlides.length >= 1, `Mission ${mission.id} should have video slides`);
