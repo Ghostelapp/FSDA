@@ -15,7 +15,6 @@ import { soundManager } from '../utils/audioFx';
 import {
   Gamepad2,
   Play,
-  Pause,
   RotateCcw,
   Sparkles,
   Trophy,
@@ -25,7 +24,6 @@ import {
   ChevronUp,
   Code2,
   Blocks,
-  Video,
   HelpCircle,
   Zap,
   ArrowUp,
@@ -33,11 +31,9 @@ import {
   ArrowRight,
   BookOpen,
   Wrench,
-  Volume2,
   ShieldCheck,
   Rocket,
   Check,
-  Youtube,
   Download,
   Upload,
   Link2,
@@ -140,15 +136,9 @@ export const RobloxJuniorView: React.FC = () => {
     [luauCode, activeMission.defaultSimConfig]
   );
 
-  // Video Tutorial player state
-  const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
-  const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
-  const [customYoutubeId, setCustomYoutubeId] = useState<string>('');
-  const [showCustomVideoInput, setShowCustomVideoInput] = useState<boolean>(false);
-
-  // Kid Explanation, Video, Studio Steps & Quiz tab
+  // Kid Explanation, Studio Steps & Quiz tab
   const [bottomPanelTab, setBottomPanelTab] = useState<
-    'kid_explain' | 'video' | 'studio_guide' | 'quiz'
+    'kid_explain' | 'studio_guide' | 'quiz'
   >('kid_explain');
   const [selectedQuizAnswer, setSelectedQuizAnswer] = useState<number | null>(null);
   const quizOrder = useMemo(() => {
@@ -243,29 +233,13 @@ export const RobloxJuniorView: React.FC = () => {
   // Reset mission state when switching mission
   useEffect(() => {
     setLuauCode(activeMission.starterLuauCode);
-    setActiveSlideIndex(0);
-    setIsVideoPlaying(false);
     setSelectedQuizAnswer(null);
     setQuizSubmitted(false);
     setEditorMode(activeMission.trackId === 'blocks_7_10' ? 'blocks' : 'luau');
     resetObbyGame();
   }, [activeMission, resetObbyGame]);
 
-  // Video tutorial auto-advance timer
-  useEffect(() => {
-    if (!isVideoPlaying) return;
-    const slidesCount = activeMission.videoSlides.length;
-    const timer = window.setInterval(() => {
-      setActiveSlideIndex((prev) => {
-        if (prev + 1 >= slidesCount) {
-          setIsVideoPlaying(false);
-          return 0;
-        }
-        return prev + 1;
-      });
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [isVideoPlaying, activeMission.videoSlides.length]);
+
 
   // Bridge blinking loop if simConfig.vanishingBridgeEnabled is true
   useEffect(() => {
@@ -716,9 +690,6 @@ workspace.GravityScale = ${merged.gravityScale}
     }));
   };
 
-  const currentSlide =
-    activeMission.videoSlides[activeSlideIndex] || activeMission.videoSlides[0];
-
   const handleQuizSubmit = () => {
     if (selectedQuizAnswer === null) return;
     setQuizSubmitted(true);
@@ -751,8 +722,8 @@ workspace.GravityScale = ${merged.gravityScale}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {isEn
-                ? 'Choose a mission from the interactive skill tree below, watch the animated step-by-step video tutorial, snap visual blocks or edit real Roblox Luau scripts, and test your character live on the obstacle course!'
-                : 'Wybierz misję z rozwijanego drzewka poniżej, obejrzyj animowany wideo-tutorial krok po kroku, układaj kolorowe klocki lub pisz prawdziwe skrypty Roblox Luau i od razu testuj swoją postać na torze przeszkód!'}
+                ? 'Choose a mission from the interactive skill tree below, snap visual blocks or edit real Roblox Luau scripts, and test your character live on the obstacle course!'
+                : 'Wybierz misję z rozwijanego drzewka poniżej, układaj kolorowe klocki lub pisz prawdziwe skrypty Roblox Luau i od razu testuj swoją postać na torze przeszkód!'}
             </p>
           </div>
 
@@ -873,7 +844,7 @@ workspace.GravityScale = ${merged.gravityScale}
         </div>
       </div>
 
-      {/* Main 12-Column Grid: Left 4 cols = Collapsible 3-Track Tree | Right 8 cols = Live Game Simulator + Blocks/Luau Editor + Video Tutorial */}
+      {/* Main 12-Column Grid: Left 4 cols = Collapsible 3-Track Tree | Right 8 cols = Live Game Simulator + Blocks/Luau Editor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Collapsible Junior & Roblox Skill Tree */}
         <div className="lg:col-span-4 space-y-3">
@@ -1739,7 +1710,7 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
           </div>}
 
-          {/* BOTTOM EDUCATIONAL DECK: Kid Explanation & Glossary | Video Tutorial Player | Roblox Studio Step-by-Step Guide | XP Quiz */}
+          {/* BOTTOM EDUCATIONAL DECK: Kid Explanation & Glossary | Roblox Studio Step-by-Step Guide | XP Quiz */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/95 overflow-hidden shadow-xl">
             <div className="flex flex-wrap items-center border-b border-slate-800 bg-slate-950/70 px-3 pt-2.5 gap-1.5">
               <button
@@ -1766,26 +1737,6 @@ workspace.GravityScale = ${merged.gravityScale}
                 type="button"
                 onClick={() => {
                   soundManager.playClick();
-                  setBottomPanelTab('video');
-                }}
-                className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
-                  bottomPanelTab === 'video'
-                    ? 'border-rose-500 bg-slate-900 text-white'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Video className="h-4 w-4 text-rose-400" />
-                <span>
-                  {isEn
-                    ? `2. Video Tutorial (${activeMission.durationMinutes} min)`
-                    : `2. Wideo-Tutorial (${activeMission.durationMinutes} min)`}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.playClick();
                   setBottomPanelTab('studio_guide');
                 }}
                 className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-3.5 py-2.5 text-xs font-extrabold transition-colors ${
@@ -1797,8 +1748,8 @@ workspace.GravityScale = ${merged.gravityScale}
                 <Wrench className="h-4 w-4 text-cyan-400" />
                 <span>
                   {isEn
-                    ? '3. Real Roblox Studio Steps'
-                    : '3. Kroki w Roblox Studio na PC'}
+                    ? '2. Real Roblox Studio Steps'
+                    : '2. Kroki w Roblox Studio na PC'}
                 </span>
               </button>
 
@@ -1817,8 +1768,8 @@ workspace.GravityScale = ${merged.gravityScale}
                 <HelpCircle className="h-4 w-4 text-amber-400" />
                 <span>
                   {isEn
-                    ? '4. Knowledge check'
-                    : '4. Sprawdź wiedzę'}
+                    ? '3. Knowledge check'
+                    : '3. Sprawdź wiedzę'}
                 </span>
               </button>
             </div>
@@ -1893,141 +1844,6 @@ workspace.GravityScale = ${merged.gravityScale}
                       <p className="text-xs text-slate-300 leading-relaxed">
                         {isEn ? activeMission.parentTipEn : activeMission.parentTipPl}
                       </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 2: Interactive Animated Video-Tutorial Player */}
-              {bottomPanelTab === 'video' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 text-xs font-bold text-rose-300">
-                        🎬 {isEn ? 'Animated Lesson Player' : 'Animowany Odtwarzacz Lekcji Wideo'}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {isEn
-                          ? `Scene ${activeSlideIndex + 1} of ${activeMission.videoSlides.length}`
-                          : `Scena ${activeSlideIndex + 1} z ${activeMission.videoSlides.length}`}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowCustomVideoInput((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-cyan-300"
-                    >
-                      <Youtube className="h-4 w-4 text-rose-400" />
-                      <span>
-                        {isEn
-                          ? 'Embed Custom YouTube Tutorial'
-                          : 'Włącz własny film YouTube (opcjonalnie)'}
-                      </span>
-                    </button>
-                  </div>
-
-                  {showCustomVideoInput && (
-                    <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-2">
-                      <label className="block text-xs font-bold text-slate-300">
-                        {isEn
-                          ? 'Paste a YouTube Video ID or URL:'
-                          : 'Wklej link lub ID filmu z YouTube (np. dodatkowy poradnik Roblox Studio):'}
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={customYoutubeId}
-                          onChange={(e) => setCustomYoutubeId(e.target.value)}
-                          placeholder="np. https://www.youtube.com/watch?v=..."
-                          className="flex-1 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-white"
-                        />
-                        {customYoutubeId && (
-                          <button
-                            type="button"
-                            onClick={() => setCustomYoutubeId('')}
-                            className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300"
-                          >
-                            {isEn ? 'Clear' : 'Wyczyść'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Built-in Interactive Animated Video Tutorial Screen */}
-                  <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-950 via-indigo-950/40 to-slate-950 p-5 sm:p-6 space-y-4">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="space-y-2 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 text-xs font-mono text-cyan-400">
-                          <Volume2 className="h-4 w-4 animate-pulse" />
-                          <span>{currentSlide.robloxStudioPath}</span>
-                        </div>
-                        <h3 className="text-base sm:text-lg font-extrabold text-white">
-                          {isEn ? currentSlide.titleEn : currentSlide.titlePl}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                          {isEn ? currentSlide.narrationEn : currentSlide.narrationPl}
-                        </p>
-                      </div>
-
-                      {/* Highlighted Luau Snippet Box inside Video Frame */}
-                      <div className="rounded-xl border border-indigo-500/40 bg-slate-900/95 px-4 py-3 font-mono text-xs text-emerald-300 shrink-0 shadow-lg">
-                        <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1">
-                          Roblox Studio Code:
-                        </div>
-                        <pre className="whitespace-pre-wrap">{currentSlide.highlightCode}</pre>
-                      </div>
-                    </div>
-
-                    {/* Video Player Controls Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/90 pt-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundManager.playClick();
-                            setIsVideoPlaying((prev) => !prev);
-                          }}
-                          className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 px-4 py-2 text-xs font-extrabold text-white shadow transition-colors"
-                        >
-                          {isVideoPlaying ? (
-                            <>
-                              <Pause className="h-3.5 w-3.5" />
-                              <span>{isEn ? 'Pause Tutorial' : 'Pauza'}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="h-3.5 w-3.5" />
-                              <span>
-                                {isEn ? 'Play Animated Tutorial' : 'Odtwórz Wideo-Lekcję'}
-                              </span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      {/* Scene Step Dots */}
-                      <div className="flex flex-wrap items-center gap-2">
-                        {activeMission.videoSlides.map((slide, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setIsVideoPlaying(false);
-                              setActiveSlideIndex(idx);
-                            }}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                              activeSlideIndex === idx
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
-                            }`}
-                          >
-                            {isEn ? `Step ${slide.stepNumber}` : `Krok ${slide.stepNumber}`} (
-                            {slide.durationSec}s)
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   </div>
                 </div>
