@@ -82,7 +82,7 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
       displayName: '',
       avatarUrl: '',
       profileUrl: '',
-      customPlaceId: '1818',
+      customPlaceId: '',
       syncCode: generateRobloxSyncCode(currentUser?.id || currentUser?.name || 'JUNIOR'),
       linkedAt: '',
       verifiedInStudioMissions: [],
@@ -101,7 +101,7 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
       const linked = await lookupRobloxPlayerProfile(
         q,
         robloxProfile.syncCode,
-        robloxProfile.customPlaceId || '1818'
+        robloxProfile.customPlaceId || ''
       );
       const merged: LinkedRobloxProfile = {
         ...linked,
@@ -115,8 +115,8 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
       }
       setConnectionStatusMsg(
         isEn
-          ? `Connected Roblox account @${merged.username} (ID: ${merged.userId})!`
-          : `Podpięto konto Roblox @${merged.username} (ID: ${merged.userId})!`
+          ? `Selected Roblox profile @${merged.username} (ID: ${merged.userId})!`
+          : `Wybrano profil Roblox @${merged.username} (ID: ${merged.userId})!`
       );
     } finally {
       setIsConnectingRoblox(false);
@@ -310,8 +310,8 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   {isEn
-                    ? 'Connect your Roblox player nickname/ID, download a lesson as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
-                    : 'Podepnij konto gracza Roblox (nick lub ID), pobierz wybraną lekcję jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
+                    ? 'Look up a Roblox player by nickname/ID, download a lesson as a real 3D Roblox Studio place (.rbxlx), or open the interactive 2D Obby Simulator!'
+                    : 'Wyszukaj profil gracza Roblox (nick lub ID), pobierz wybraną lekcję jako prawdziwy świat 3D (.rbxlx) do programu Roblox Studio lub uruchom grywalny symulator 2D Obby!'}
                 </p>
               </div>
 
@@ -366,8 +366,8 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                         ? 'Update Roblox Account'
                         : 'Zmień Konto Roblox'
                       : isEn
-                      ? 'Connect Roblox Account'
-                      : 'Podepnij Konto Roblox'}
+                      ? 'Find Roblox profile'
+                      : 'Wyszukaj profil Roblox'}
                   </span>
                 </button>
 
@@ -381,15 +381,15 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
                 )}
               </div>
 
-              <a
-                href={`roblox://placeId=${encodeURIComponent(robloxProfile.customPlaceId || '1818')}`}
+              {/^\d+$/.test(robloxProfile.customPlaceId || '') && robloxProfile.customPlaceId !== '1818' && <a
+                href={`roblox://placeId=${encodeURIComponent(robloxProfile.customPlaceId || '')}`}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>
                   {isEn ? 'Open Roblox Game Client (roblox://)' : 'Otwórz Grę w Aplikacji Roblox (roblox://)'}
                 </span>
-              </a>
+              </a>}
             </div>
 
             {connectionStatusMsg && (

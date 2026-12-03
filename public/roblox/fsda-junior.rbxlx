@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4"><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties><Item class="Model"><Properties><string name="Name">DeliveryIsland</string></Properties><Item class="Folder"><Properties><string name="Name">Deck</string></Properties><Item class="Part"><Properties><string name="Name">Start</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-22.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank1</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-19.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank2</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-16.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank3</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-13.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank4</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-10.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank5</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-7.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank6</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-4.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank7</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-1.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank8</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>1.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank9</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>4.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank10</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>7.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank11</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>10.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank12</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>13.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank13</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>16.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank14</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>19.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4290609998</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Plank15</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>22.5</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>1.4</Y><Z>8</Z></Vector3><Color3uint8 name="Color3uint8">4292322659</Color3uint8></Properties></Item></Item><Item class="Part"><Properties><string name="Name">Stone</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-42</X><Y>-4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>35</X><Y>7</Y><Z>33</Z></Vector3><Color3uint8 name="Color3uint8">4287849548</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Grass</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-42</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>36</X><Y>1.4</Y><Z>34</Z></Vector3><Color3uint8 name="Color3uint8">4284588918</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-52</X><Y>4</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-52</X><Y>7</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-52</X><Y>9</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-52</X><Y>11</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-34</X><Y>4</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-34</X><Y>7</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-34</X><Y>9</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-34</X><Y>11</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-29</X><Y>4</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-29</X><Y>7</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-29</X><Y>9</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-29</X><Y>11</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Stone</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>42</X><Y>-4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>35</X><Y>7</Y><Z>33</Z></Vector3><Color3uint8 name="Color3uint8">4287849548</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Grass</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>42</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>36</X><Y>1.4</Y><Z>34</Z></Vector3><Color3uint8 name="Color3uint8">4284588918</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>32</X><Y>4</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>32</X><Y>7</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>32</X><Y>9</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>32</X><Y>11</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>50</X><Y>4</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>50</X><Y>7</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>50</X><Y>9</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>50</X><Y>11</Y><Z>-12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">PineTrunk</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>55</X><Y>4</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1.6</X><Y>7</Y><Z>1.6</Z></Vector3><Color3uint8 name="Color3uint8">4286140986</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>55</X><Y>7</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>3</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>55</X><Y>9</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>5</X><Y>3</Y><Z>5</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Pine</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>55</X><Y>11</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4281430872</Color3uint8></Properties></Item><Item class="SpawnLocation"><Properties><string name="Name">Spawn</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-40</X><Y>1.1</Y><Z>3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>0.8</Y><Z>6</Z></Vector3><Color3uint8 name="Color3uint8">4294032484</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Depot</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-49</X><Y>3</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>7</X><Y>5</Y><Z>7</Z></Vector3><Color3uint8 name="Color3uint8">4290406462</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Roof</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-49</X><Y>6</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>9</X><Y>1.2</Y><Z>9</Z></Vector3><Color3uint8 name="Color3uint8">4281486435</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Clock</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-33</X><Y>2</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4293436999</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Shoes</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>-32</X><Y>2</Y><Z>4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>3</X><Y>3</Y><Z>3</Z></Vector3><Color3uint8 name="Color3uint8">4283342781</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Finish</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>27</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>6</X><Y>0.6</Y><Z>12</Z></Vector3><Color3uint8 name="Color3uint8">4294952276</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Flagpole</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>31</X><Y>5</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>1</X><Y>10</Y><Z>1</Z></Vector3><Color3uint8 name="Color3uint8">4281552227</Color3uint8></Properties></Item><Item class="Part"><Properties><string name="Name">Flag</string><bool name="Anchored">true</bool><CoordinateFrame name="CFrame"><X>33</X><Y>9</Y><Z>-4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Vector3 name="size"><X>4</X><Y>2.4</Y><Z>0.4</Z></Vector3><Color3uint8 name="Color3uint8">4293291078</Color3uint8></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script"><Properties><string name="Name">DeliveryMission</string><ProtectedString name="Source">local Players = game:GetService("Players")
+local template = workspace:WaitForChild("DeliveryIsland")
+template.Parent = game.ServerStorage
+local slots = {}
+
+local function setup(player)
+    if slots[player] then return end
+    local slot = 0
+    local used = {}
+    for _, index in slots do used[index] = true end
+    while used[slot] do slot += 1 end
+    slots[player] = slot
+    local island = template:Clone()
+    island:PivotTo(template:GetPivot() + Vector3.new(0, 0, slot * 180))
+    island.Parent = workspace
+    local spawn = island.Spawn
+    player.RespawnLocation = spawn
+    local stage, seconds, sprint, token = 1, 2, false, 0
+    local crossing = false
+    local function label(part, text)
+        local board = Instance.new("BillboardGui")
+        board.Size = UDim2.fromOffset(220, 48)
+        board.StudsOffset = Vector3.new(0, 4, 0)
+        board.MaxDistance = 60
+        board.Parent = part
+        local line = Instance.new("TextLabel")
+        line.Size = UDim2.fromScale(1, 1)
+        line.BackgroundColor3 = Color3.fromRGB(25, 45, 59)
+        line.BackgroundTransparency = 0.15
+        line.TextColor3 = Color3.new(1,1,1)
+        line.TextWrapped = true
+        line.TextSize = 15
+        line.Text = text
+        line.Parent = board
+        return line
+    end
+    local note = label(island.Depot, "Paczka 1/2 · Przejdź przez most do flagi")
+    label(island.Flagpole, "Meta · Dostawy FSDA")
+    local function deck(visible)
+        for _, plank in island.Deck:GetChildren() do
+            plank.CanCollide = visible
+            plank.Transparency = visible and 0 or 1
+        end
+    end
+    local function reset()
+        token += 1
+        crossing = false
+        deck(true)
+    end
+    local function speed(char)
+        local human = char and char:FindFirstChildOfClass("Humanoid")
+        if human then human.WalkSpeed = (sprint and 30 or 14) * (stage == 2 and 0.67 or 1) end
+    end
+    local function parcel(char)
+        local old = char:FindFirstChild("DeliveryParcel")
+        if old then old:Destroy() end
+        if stage &gt; 2 then return end
+        local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+        if not torso then return end
+        local box = Instance.new("Part")
+        box.Name = "DeliveryParcel"
+        box.Size = stage == 2 and Vector3.new(2.4,2,1.8) or Vector3.new(1.6,1.3,1)
+        box.Color = Color3.fromRGB(214,157,83)
+        box.Massless = true
+        box.CanCollide = false
+        box.CanTouch = false
+        box.CFrame = torso.CFrame * CFrame.new(0,0,(torso.Size.Z + box.Size.Z)/2)
+        box.Parent = char
+        local joint = Instance.new("WeldConstraint")
+        joint.Part0 = torso
+        joint.Part1 = box
+        joint.Parent = box
+    end
+    local function home(char)
+        char:PivotTo(spawn.CFrame + Vector3.new(0,4,0))
+        speed(char)
+        parcel(char)
+    end
+    local function control(part, title, action)
+        local prompt = Instance.new("ProximityPrompt")
+        prompt.ActionText = title
+        prompt.ObjectText = "FSDA Junior"
+        prompt.RequiresLineOfSight = false
+        prompt.Parent = part
+        prompt.Triggered:Connect(function(visitor)
+            if visitor == player and not crossing then action() end
+        end)
+    end
+    local timer = label(island.Clock, "Zegar: 2 s")
+    control(island.Clock, "Zmień czas", function()
+        seconds = seconds % 6 + 2
+        timer.Text = "Zegar: " .. seconds .. " s"
+    end)
+    local shoes = label(island.Shoes, "Buty: spacer")
+    control(island.Shoes, "Zmień buty", function()
+        sprint = not sprint
+        speed(player.Character)
+        shoes.Text = sprint and "Buty: bieg" or "Buty: spacer"
+    end)
+    island.Deck.Start.Touched:Connect(function(hit)
+        if crossing or stage &gt; 2 or not player.Character or not hit:IsDescendantOf(player.Character) then return end
+        crossing = true
+        local attempt = token
+        task.delay(seconds, function()
+            if token ~= attempt or not island.Parent then return end
+            deck(false)
+            note.Text = "Most zniknął. Zmień zegar lub buty!"
+            task.wait(1)
+            if token ~= attempt or not player.Character then return end
+            reset()
+            home(player.Character)
+        end)
+    end)
+    island.Finish.Touched:Connect(function(hit)
+        if not crossing or not island.Deck.Start.CanCollide or not player.Character or not hit:IsDescendantOf(player.Character) then return end
+        reset()
+        stage += 1
+        note.Text = stage == 2 and "Paczka 2/2 · Cięższa paczka spowalnia kuriera!" or "Obie paczki doręczone!"
+        home(player.Character)
+    end)
+    local function spawnCharacter(char)
+        char:WaitForChild("HumanoidRootPart")
+        if char ~= player.Character then return end
+        reset()
+        home(char)
+    end
+    player.CharacterAdded:Connect(spawnCharacter)
+    if player.Character then task.spawn(spawnCharacter, player.Character) end
+    player.AncestryChanged:Connect(function()
+        if player.Parent == Players then return end
+        token += 1
+        island:Destroy()
+        slots[player] = nil
+    end)
+end
+Players.PlayerAdded:Connect(setup)
+for _, player in Players:GetPlayers() do setup(player) end
+</ProtectedString></Properties></Item></Item></roblox>
