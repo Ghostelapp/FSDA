@@ -38,7 +38,8 @@ const CareerBackupView = React.lazy(() => import('./components/CareerBackupView'
 const RobloxJuniorView = React.lazy(() => import('./components/RobloxJuniorView').then(({ RobloxJuniorView }) => ({ default: RobloxJuniorView })));
 
 const MainContent: React.FC = () => {
-  const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, logout, language } = useApp();
+  const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, currentUser, logout, language } = useApp();
+  const isAdmin = isAuthenticated && currentUser.role === 'admin';
   const isEn = language === 'en';
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalInitialMode, setAuthModalInitialMode] = useState<AuthModalMode | undefined>(undefined);
@@ -126,16 +127,22 @@ const MainContent: React.FC = () => {
       {/* App Body */}
       {isPromoOpen ? (
         <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 py-8">
-          <React.Suspense fallback={<div className="py-12 text-center text-sm text-slate-400">Ładowanie...</div>}>
-            <PromoAssetsPanel
-              onClose={() => {
-                setIsPromoOpen(false);
-                if (!detectEmbeddedWebViewRuntime() && /^\/promo\/?$/i.test(window.location.pathname)) {
-                  window.history.pushState(null, '', '/');
-                }
-              }}
-            />
-          </React.Suspense>
+          <ProtectedRoute
+            requiredRole="admin"
+            allowGuests={false}
+            onOpenAuthModal={openAuthModal}
+          >
+            <React.Suspense fallback={<div className="py-12 text-center text-sm text-slate-400">Ładowanie...</div>}>
+              <PromoAssetsPanel
+                onClose={() => {
+                  setIsPromoOpen(false);
+                  if (!detectEmbeddedWebViewRuntime() && /^\/promo\/?$/i.test(window.location.pathname)) {
+                    window.history.pushState(null, '', '/');
+                  }
+                }}
+              />
+            </React.Suspense>
+          </ProtectedRoute>
         </main>
       ) : isPublicTab(activeTab) ? (
         <main className="flex-1 min-w-0 overflow-x-clip print:pb-0">
@@ -320,16 +327,18 @@ const MainContent: React.FC = () => {
             >
               {isEn ? 'Privacy Policy' : 'Polityka Prywatności'}
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                setIsPromoOpen(true);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="text-indigo-400 hover:text-indigo-300 transition-colors font-semibold"
-            >
-              {isEn ? 'Facebook Brand Kit (9 sizes)' : 'Grafiki na Facebooka (9 wymiarów)'}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPromoOpen(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="text-indigo-400 hover:text-indigo-300 transition-colors font-semibold"
+              >
+                {isEn ? 'Facebook Brand Kit (9 sizes)' : 'Grafiki na Facebooka (9 wymiarów)'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
