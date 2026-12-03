@@ -1,3 +1,4 @@
+import { SupportTicket } from './SupportTicket';
 import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Lesson } from '../types';
@@ -1324,6 +1325,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 }
               }}
             />
+
+            <SupportTicket lessonId={lesson.id} isEn={isEn} />
 
             {localLabSections[lesson.id] && (
               <a className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-indigo-500/45 px-3 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/15 focus-visible:outline focus-visible:outline-2"
