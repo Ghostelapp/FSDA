@@ -252,6 +252,55 @@ const SCENES_EN: SceneDef[] = [
   },
 ];
 
+/**
+ * Helper that appends a sub-canvas layer with exact pixel dimensions (w x h)
+ * and renders text perfectly centered (or left-aligned + vertically centered)
+ * inside that box before compositing onto the main 1080x1920 image at (x, y).
+ */
+function pushBoxedText(
+  args: string[],
+  opts: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    text: string;
+    font: string;
+    pointsize: number;
+    color: string;
+    align?: 'Center' | 'West';
+    padLeft?: number;
+  }
+) {
+  const align = opts.align ?? 'Center';
+  const offsetX = align === 'West' ? opts.padLeft ?? 0 : 0;
+  args.push(
+    '(',
+    '-size',
+    `${opts.w}x${opts.h}`,
+    'xc:none',
+    '-gravity',
+    align,
+    '-font',
+    opts.font,
+    '-pointsize',
+    String(opts.pointsize),
+    '-fill',
+    opts.color,
+    '-stroke',
+    'none',
+    '-annotate',
+    `+${offsetX}+0`,
+    opts.text,
+    ')',
+    '-gravity',
+    'NorthWest',
+    '-geometry',
+    `+${opts.x}+${opts.y}`,
+    '-composite'
+  );
+}
+
 function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
   const isEn = lang === 'en';
   const bgPath = path.join(rootDir, scene.bgImage);
@@ -267,77 +316,89 @@ function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
     '1080x1920',
     // Darken background photo for high-contrast TikTok readability
     '-fill',
-    'rgba(3,7,18,0.82)',
+    'rgba(3,7,18,0.84)',
     '-draw',
     'rectangle 0,0 1080,1920',
   ];
 
-  // Top HUD Left Pill (Brand) & Right Pill (Chapter)
+  // 1. Top HUD Left Pill (Brand: X=76..436, Y=120..188, W=360, H=68)
   args.push(
     '-gravity',
     'NorthWest',
     '-fill',
-    'rgba(15,23,42,0.92)',
+    'rgba(15,23,42,0.94)',
     '-stroke',
     '#475569',
     '-strokewidth',
     '2',
     '-draw',
     'roundrectangle 76,120 436,188 34,34',
+    // Icon square inside left pill (X=90..138, Y=130..178, W=48, H=48)
     '-fill',
     '#4f46e5',
     '-stroke',
     'none',
     '-draw',
-    'roundrectangle 90,132 136,176 12,12',
-    '-font',
-    'DejaVu-Sans-Mono-Bold',
-    '-pointsize',
-    '20',
+    'roundrectangle 90,130 138,178 14,14'
+  );
+  pushBoxedText(args, {
+    x: 90,
+    y: 130,
+    w: 48,
+    h: 48,
+    text: '</>',
+    font: 'DejaVu-Sans-Mono-Bold',
+    pointsize: 20,
+    color: '#ffffff',
+    align: 'Center',
+  });
+  pushBoxedText(args, {
+    x: 152,
+    y: 120,
+    w: 270,
+    h: 68,
+    text: 'FSDA.TECH',
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 26,
+    color: '#f8fafc',
+    align: 'West',
+  });
+
+  // 2. Top HUD Right Pill (Chapter: X=556..1004, Y=120..188, W=448, H=68)
+  args.push(
+    '-gravity',
+    'NorthWest',
     '-fill',
-    '#ffffff',
-    '-annotate',
-    '+98+161',
-    '</>',
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '26',
-    '-fill',
-    '#f8fafc',
-    '-annotate',
-    '+154+163',
-    'FSDA.TECH',
-    // Right HUD pill
-    '-fill',
-    'rgba(15,23,42,0.92)',
+    'rgba(15,23,42,0.94)',
     '-stroke',
     scene.accentColor,
     '-strokewidth',
     '2',
     '-draw',
-    'roundrectangle 580,120 1004,188 34,34',
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '19',
-    '-fill',
-    scene.accentColor,
-    '-stroke',
-    'none',
-    '-annotate',
-    '+612+161',
-    scene.chapter
+    'roundrectangle 556,120 1004,188 34,34'
   );
+  pushBoxedText(args, {
+    x: 556,
+    y: 120,
+    w: 448,
+    h: 68,
+    text: scene.chapter,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 19,
+    color: scene.accentColor,
+    align: 'Center',
+  });
 
-  // 6 Step progress indicator bars at Y=222
-  let stepX = 358;
+  // 3. 6 Step progress indicator bars (total width = 84 + 5*44 + 5*14 = 374, centered at X = (1080-374)/2 = 353, Y=222..234)
+  let stepX = 353;
   for (let s = 1; s <= 6; s++) {
     const active = s === scene.id;
     const done = s < scene.id;
     const w = active ? 84 : 44;
     const color = active ? scene.accentColor : done ? '#6366f1' : '#334155';
     args.push(
+      '-gravity',
+      'NorthWest',
       '-fill',
       color,
       '-stroke',
@@ -348,76 +409,80 @@ function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
     stepX += w + 14;
   }
 
-  // Eyebrow Badge (centered at Y=285..347)
+  // 4. Eyebrow Badge (centered: X=160..920, Y=272..340, W=760, H=68)
   args.push(
+    '-gravity',
+    'NorthWest',
     '-fill',
-    'rgba(15,23,42,0.92)',
+    'rgba(15,23,42,0.94)',
     '-stroke',
     scene.accentColor,
     '-strokewidth',
     '3',
     '-draw',
-    'roundrectangle 170,276 910,342 33,33',
-    '-gravity',
-    'North',
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '24',
-    '-fill',
-    '#ffffff',
-    '-stroke',
-    'none',
-    '-annotate',
-    '+0+297',
-    scene.badge
+    'roundrectangle 160,272 920,340 34,34'
   );
+  pushBoxedText(args, {
+    x: 160,
+    y: 272,
+    w: 760,
+    h: 68,
+    text: scene.badge,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 24,
+    color: '#ffffff',
+    align: 'Center',
+  });
 
-  // Main Headline (2 bold lines)
-  args.push(
-    '-gravity',
-    'North',
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '66',
-    '-fill',
-    '#ffffff',
-    '-annotate',
-    '+0+390',
-    scene.title1,
-    '-pointsize',
-    '68',
-    '-fill',
-    scene.accentColor,
-    '-annotate',
-    '+0+474',
-    scene.title2
-  );
+  // 5. Main Headline (2 centered lines)
+  pushBoxedText(args, {
+    x: 60,
+    y: 374,
+    w: 960,
+    h: 88,
+    text: scene.title1,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 64,
+    color: '#ffffff',
+    align: 'Center',
+  });
+  pushBoxedText(args, {
+    x: 60,
+    y: 462,
+    w: 960,
+    h: 92,
+    text: scene.title2,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 68,
+    color: scene.accentColor,
+    align: 'Center',
+  });
 
-  // Subtitle (2 lines)
-  args.push(
-    '-font',
-    'DejaVu-Sans',
-    '-pointsize',
-    '30',
-    '-fill',
-    '#e2e8f0',
-    '-annotate',
-    '+0+585',
-    scene.subtitle1,
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '30',
-    '-fill',
-    '#ffffff',
-    '-annotate',
-    '+0+632',
-    scene.subtitle2
-  );
+  // 6. Subtitle (2 centered lines)
+  pushBoxedText(args, {
+    x: 60,
+    y: 572,
+    w: 960,
+    h: 48,
+    text: scene.subtitle1,
+    font: 'DejaVu-Sans',
+    pointsize: 30,
+    color: '#e2e8f0',
+    align: 'Center',
+  });
+  pushBoxedText(args, {
+    x: 60,
+    y: 622,
+    w: 960,
+    h: 48,
+    text: scene.subtitle2,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 30,
+    color: '#ffffff',
+    align: 'Center',
+  });
 
-  // Accent divider bar
+  // 7. Accent divider bar (X=390..690, Y=702..708)
   args.push(
     '-gravity',
     'NorthWest',
@@ -426,19 +491,26 @@ function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
     '-stroke',
     'none',
     '-draw',
-    'roundrectangle 390,705 690,711 3,3'
+    'roundrectangle 390,702 690,708 3,3'
   );
 
-  // 3 Feature Cards (Y = 760, 995, 1230)
-  const cardYs = [760, 995, 1230];
+  // 8. 3 Feature Cards (Y = 752, 988, 1224; each height = 206)
+  const cardYs = [752, 988, 1224];
   scene.cards.forEach((card, idx) => {
     const y = cardYs[idx];
-    const y2 = y + 202;
+    const y2 = y + 206;
+    // Dynamic tag pill width so text fits comfortably with symmetric padding
+    const tagPillW = Math.max(250, Math.round(card.tag.length * 14.5 + 48));
+    const tagPillX1 = 124;
+    const tagPillY1 = y + 22;
+    const tagPillX2 = tagPillX1 + tagPillW;
+    const tagPillY2 = tagPillY1 + 42;
+
     args.push(
       '-gravity',
       'NorthWest',
       '-fill',
-      'rgba(9,13,26,0.92)',
+      'rgba(9,13,26,0.93)',
       '-stroke',
       card.color,
       '-strokewidth',
@@ -452,50 +524,58 @@ function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
       'none',
       '-draw',
       `roundrectangle 76,${y} 94,${y2} 8,8`,
-      // Tag pill
+      // Tag pill box
       '-fill',
-      'rgba(30,41,59,0.95)',
+      'rgba(30,41,59,0.96)',
       '-stroke',
       card.color,
       '-strokewidth',
-      '1.5',
+      '2',
       '-draw',
-      `roundrectangle 124,${y + 24} 480,${y + 62} 19,19`,
-      '-font',
-      'DejaVu-Sans-Bold',
-      '-pointsize',
-      '19',
-      '-fill',
-      card.color,
-      '-stroke',
-      'none',
-      '-annotate',
-      `+142+${y + 50}`,
-      card.tag,
-      // Card Title
-      '-font',
-      'DejaVu-Sans-Bold',
-      '-pointsize',
-      '33',
-      '-fill',
-      '#ffffff',
-      '-annotate',
-      `+124+${y + 114}`,
-      card.title,
-      // Card Description
-      '-font',
-      'DejaVu-Sans',
-      '-pointsize',
-      '24',
-      '-fill',
-      '#cbd5e1',
-      '-annotate',
-      `+124+${y + 162}`,
-      card.desc
+      `roundrectangle ${tagPillX1},${tagPillY1} ${tagPillX2},${tagPillY2} 21,21`
     );
+
+    // Centered tag text inside tag pill
+    pushBoxedText(args, {
+      x: tagPillX1,
+      y: tagPillY1,
+      w: tagPillW,
+      h: 42,
+      text: card.tag,
+      font: 'DejaVu-Sans-Bold',
+      pointsize: 18,
+      color: card.color,
+      align: 'Center',
+    });
+
+    // Card Title (left-aligned, vertically centered in row y+76..y+134)
+    pushBoxedText(args, {
+      x: 124,
+      y: y + 76,
+      w: 856,
+      h: 54,
+      text: card.title,
+      font: 'DejaVu-Sans-Bold',
+      pointsize: 33,
+      color: '#ffffff',
+      align: 'West',
+    });
+
+    // Card Description (left-aligned, vertically centered in row y+134..y+184)
+    pushBoxedText(args, {
+      x: 124,
+      y: y + 134,
+      w: 856,
+      h: 46,
+      text: card.desc,
+      font: 'DejaVu-Sans',
+      pointsize: 24,
+      color: '#cbd5e1',
+      align: 'West',
+    });
   });
 
-  // Bottom CTA Pill (Y = 1490..1588)
+  // 9. Bottom CTA Pill (X=76..1004, Y=1484..1582, W=928, H=98)
   args.push(
     '-gravity',
     'NorthWest',
@@ -506,33 +586,34 @@ function renderScenePng(scene: SceneDef, lang: 'pl' | 'en'): string {
     '-strokewidth',
     '3',
     '-draw',
-    'roundrectangle 76,1490 1004,1588 49,49',
-    '-gravity',
-    'North',
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '32',
-    '-fill',
-    '#ffffff',
-    '-stroke',
-    'none',
-    '-annotate',
-    '+0+1524',
-    scene.footerPill,
-    // Persistent bottom caption
-    '-font',
-    'DejaVu-Sans-Bold',
-    '-pointsize',
-    '21',
-    '-fill',
-    '#94a3b8',
-    '-annotate',
-    '+0+1645',
-    isEn
-      ? 'FULL STACK DEVELOPER ACADEMY  •  100% FREE IN BROWSER'
-      : 'FULL STACK DEVELOPER ACADEMY  •  100% ZA DARMO W PRZEGLĄDARCE'
+    'roundrectangle 76,1484 1004,1582 49,49'
   );
+  pushBoxedText(args, {
+    x: 76,
+    y: 1484,
+    w: 928,
+    h: 98,
+    text: scene.footerPill,
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 31,
+    color: '#ffffff',
+    align: 'Center',
+  });
+
+  // 10. Persistent bottom caption (Y=1615..1665)
+  pushBoxedText(args, {
+    x: 60,
+    y: 1615,
+    w: 960,
+    h: 48,
+    text: isEn
+      ? 'FULL STACK DEVELOPER ACADEMY  •  100% FREE IN BROWSER'
+      : 'FULL STACK DEVELOPER ACADEMY  •  100% ZA DARMO W PRZEGLĄDARCE',
+    font: 'DejaVu-Sans-Bold',
+    pointsize: 21,
+    color: '#94a3b8',
+    align: 'Center',
+  });
 
   args.push('PNG24:' + composedPng);
   execFileSync('convert', args);
