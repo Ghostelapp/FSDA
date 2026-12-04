@@ -1,3 +1,4 @@
+import { JuniorBridgeWarmup } from './JuniorBridgeWarmup';
 import { BridgeMysteryPractice } from './BridgeMysteryPractice';
 import { CoinPractice, GuardPractice } from './JuniorPractice';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -734,11 +735,13 @@ workspace.GravityScale = ${merged.gravityScale}
                 : 'Wybierz misję z rozwijanego drzewka poniżej, układaj kolorowe klocki lub pisz prawdziwe skrypty Roblox Luau i od razu testuj swoją postać na torze przeszkód!'}
             </p>
             <button type="button" className="rounded-xl bg-emerald-300 px-4 py-2 font-bold text-slate-950" onClick={() => {
-              const heading = document.getElementById('junior-mission-title');
+              const heading = document.getElementById(activeMission.id === 'jr-blocks-1' ? 'bridge-warmup' : 'junior-mission-title');
               heading?.focus();
               heading?.scrollIntoView({ block: 'center' });
             }}>
-              {isEn ? 'Open mission' : 'Otwórz misję'} · {isEn ? activeMission.titleEn : activeMission.titlePl}
+              {activeMission.id === 'jr-blocks-1'
+                ? (isEn ? 'Start with the bridge' : 'Zacznij od mostu')
+                : (isEn ? 'Open mission · ' + activeMission.titleEn : 'Otwórz misję · ' + activeMission.titlePl)}
             </button>
           </div>
 
@@ -770,6 +773,8 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
           </div>
         </div>
+
+        {activeMission.id === 'jr-blocks-1' && <JuniorBridgeWarmup isEn={isEn} />}
 
         {/* Direct Roblox & Roblox Studio Live Connection Bar inside Hero */}
         <div className="relative z-10 mt-5 pt-4 border-t border-indigo-500/25 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
