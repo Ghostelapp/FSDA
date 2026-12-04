@@ -1,3 +1,4 @@
+import { LessonScene } from './LessonScene';
 import { FormRequirement } from './FormRequirement';
 import { CourseFormDemo } from './CourseFormDemo';
 import { formLessonId, savedFormDraft, savedFormStep, storeFormProgress } from '../utils/formLessonResume';
@@ -602,6 +603,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       ===================================================================== */}
       {(stepFilter === 'all' || stepFilter === '1-teoria') && (
         <div className="space-y-4">
+          {!formPilot && stepFilter === '1-teoria' && (
+            <LessonScene key={lesson.id} lesson={lesson} isEn={isEn} language={defaultExampleLang} />
+          )}
           {/* Unified Lesson Overview Panel (Analogy + Collapsible Objectives & Mini-Glossary) */}
           <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 overflow-hidden shadow-lg">
             {/* Top Banner: Simple Analogy + Toggle Button for Objectives/Glossary */}
