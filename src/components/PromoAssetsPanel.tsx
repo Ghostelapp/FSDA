@@ -67,7 +67,7 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<{ title: string; filename: string; dataUrl: string } | null>(null);
   const [copiedPost, setCopiedPost] = useState(false);
-  const [videoSpot, setVideoSpot] = useState<'30s' | '15s'>('30s');
+  const [videoSpot, setVideoSpot] = useState<'tiktok-30s' | '30s' | '15s'>('tiktok-30s');
   const [videoLang, setVideoLang] = useState<'pl' | 'en'>('pl');
   const [isMuted, setIsMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -128,13 +128,17 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
   };
 
   const activeVideoFilename =
-    videoSpot === '30s'
+    videoSpot === 'tiktok-30s'
       ? videoLang === 'en'
-        ? 'fsda-promo-30s-en.mp4'
-        : 'fsda-promo-30s.mp4'
-      : videoLang === 'en'
-        ? 'fsda-promo-15s-en.mp4'
-        : 'fsda-promo-15s.mp4';
+        ? 'fsda-tiktok-30s-en.mp4'
+        : 'fsda-tiktok-30s.mp4'
+      : videoSpot === '30s'
+        ? videoLang === 'en'
+          ? 'fsda-promo-30s-en.mp4'
+          : 'fsda-promo-30s.mp4'
+        : videoLang === 'en'
+          ? 'fsda-promo-15s-en.mp4'
+          : 'fsda-promo-15s.mp4';
   const activeVideoUrl = `/promo/${activeVideoFilename}`;
 
   useEffect(() => {
@@ -165,13 +169,22 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <ImageIcon className="h-5 w-5 text-indigo-400" />
-            <span>Wideo Promo 30s &amp; 15s (HD + Muzyka) oraz Grafiki Social</span>
+            <span>Wideo Promo TikTok 30s (9:16), Spoty 30s &amp; 15s (HD + Muzyka) oraz Grafiki Social</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Odtwórz nowe 30-sekundowe wideo z muzyką i 6 scenami lub szybki spot 15s, albo pobierz gotowe pliki MP4 / JPG / ZIP.
+            Odtwórz pionowy film promocyjny 30s na TikToka / Reels / Shorts (1080×1920, 6 scen + muzyka 124 BPM) lub wersje poziome 16:9 i pobierz gotowe pliki MP4.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void downloadViaBlob('/promo/fsda-tiktok-30s.mp4', 'fsda-tiktok-30s.mp4', 'quick-tiktok-mp4')}
+            disabled={downloadingId === 'quick-tiktok-mp4'}
+            className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-xs font-bold text-white hover:bg-pink-500 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <Film className="h-4 w-4" />
+            <span>{downloadingId === 'quick-tiktok-mp4' ? 'Pobieranie MP4...' : 'Pobierz TikTok 30s (.MP4)'}</span>
+          </button>
           <button
             type="button"
             onClick={() => void downloadViaBlob('/promo/fsda-grafiki-wykop.zip', 'fsda-grafiki-wykop.zip', 'zip')}
@@ -248,26 +261,39 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
         </div>
       </div>
 
-      {/* Promo Videos Showcase (30s New + 15s Original) */}
+      {/* Promo Videos Showcase (TikTok 9:16 30s + 16:9 30s + 16:9 15s) */}
       <div className="rounded-2xl border border-indigo-500/30 bg-slate-950/90 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Film className="h-4 w-4 text-cyan-400 shrink-0" />
+              <Film className="h-4 w-4 text-pink-400 shrink-0" />
               <span>
-                {videoSpot === '30s'
-                  ? 'Wideo Promocyjne #2 — 30s (1280×720 HD · 30 fps · H.264 MP4 + Muzyka 124 BPM)'
-                  : 'Wideo Promocyjne #1 — 15s (1280×720 HD · 30 fps · H.264 MP4 + Muzyka AAC)'}
+                {videoSpot === 'tiktok-30s'
+                  ? 'TikTok / Reels / Shorts — 30s Pionowe 9:16 (1080×1920 Full HD · 30 fps · H.264 MP4 + Muzyka 124 BPM)'
+                  : videoSpot === '30s'
+                    ? 'Wideo Promocyjne Poziome — 30s (1280×720 HD · 30 fps · H.264 MP4 + Muzyka 124 BPM)'
+                    : 'Wideo Promocyjne Poziome — 15s (1280×720 HD · 30 fps · H.264 MP4 + Muzyka AAC)'}
               </span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {videoSpot === '30s'
-                ? '6 dynamicznych scen: Hook & Stack → Mapa kursu + Lektor Audio → IDE 80% Ready Code → 6 Symulatorów → 12 Projektów & Certyfikat → CTA 0 zł.'
-                : 'Szybki spot 15s z muzyką stereo — idealny na rolki, X, Wykop i krótkie posty.'}
+              {videoSpot === 'tiktok-30s'
+                ? '6 pionowych scen 9:16 ze strefami bezpiecznymi TikToka: Hook Full Stack → IDE 80% & Testy → 6 Symulatorów → Kurs dla Dzieci & Roblox Studio → 12 Projektów & Certyfikat → CTA Link w BIO.'
+                : videoSpot === '30s'
+                  ? '6 dynamicznych scen 16:9: Hook & Stack → Mapa kursu + Lektor Audio → IDE 80% Ready Code → 6 Symulatorów → 12 Projektów & Certyfikat → CTA 0 zł.'
+                  : 'Szybki spot 15s z muzyką stereo — idealny na X, Wykop i krótkie posty.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setVideoSpot('tiktok-30s')}
+                className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                  videoSpot === 'tiktok-30s' ? 'bg-pink-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                TikTok 30s (9:16)
+              </button>
               <button
                 type="button"
                 onClick={() => setVideoSpot('30s')}
@@ -275,7 +301,7 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
                   videoSpot === '30s' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Spot 30s (Nowy)
+                Spot 30s (16:9)
               </button>
               <button
                 type="button"
@@ -284,7 +310,7 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
                   videoSpot === '15s' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Spot 15s
+                Spot 15s (16:9)
               </button>
             </div>
             <button
@@ -332,7 +358,7 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
               <span>
                 {downloadingId === `video-${videoSpot}-${videoLang}`
                   ? 'Pobieranie...'
-                  : `Pobierz MP4 (${videoSpot} ${videoLang.toUpperCase()})`}
+                  : `Pobierz MP4 (${videoSpot === 'tiktok-30s' ? 'TikTok 30s' : videoSpot} ${videoLang.toUpperCase()})`}
               </span>
             </button>
           </div>
@@ -351,19 +377,33 @@ export const PromoAssetsPanel: React.FC<PromoAssetsPanelProps> = ({ onClose }) =
             const el = e.currentTarget;
             setIsMuted(el.muted || el.volume === 0);
           }}
-          className="w-full max-w-4xl mx-auto rounded-xl border border-slate-800 bg-black aspect-video"
+          className={
+            videoSpot === 'tiktok-30s'
+              ? 'w-full max-w-[340px] mx-auto rounded-2xl border border-pink-500/40 bg-black aspect-[9/16] shadow-2xl'
+              : 'w-full max-w-4xl mx-auto rounded-xl border border-slate-800 bg-black aspect-video'
+          }
         />
 
-        {videoSpot === '30s' && (
+        {(videoSpot === 'tiktok-30s' || videoSpot === '30s') && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1 max-w-4xl mx-auto">
-            {[
-              { time: '0–4s', label: 'Hook & Stack' },
-              { time: '4–9.5s', label: 'Mapa + Lektor' },
-              { time: '9.5–15.5s', label: 'IDE 80% + XP' },
-              { time: '15.5–21.5s', label: '6 Symulatorów' },
-              { time: '21.5–26s', label: '12 Projektów' },
-              { time: '26–30s', label: 'Metryki & CTA' },
-            ].map((ch) => (
+            {(videoSpot === 'tiktok-30s'
+              ? [
+                  { time: '0–4.5s', label: 'Hook Full Stack' },
+                  { time: '4.5–10s', label: 'IDE 80% + Testy' },
+                  { time: '10–15.5s', label: '6 Symulatorów' },
+                  { time: '15.5–21s', label: 'Roblox Junior' },
+                  { time: '21–25.5s', label: '12 Projektów' },
+                  { time: '25.5–30s', label: 'CTA Link w BIO' },
+                ]
+              : [
+                  { time: '0–4s', label: 'Hook & Stack' },
+                  { time: '4–9.5s', label: 'Mapa + Lektor' },
+                  { time: '9.5–15.5s', label: 'IDE 80% + XP' },
+                  { time: '15.5–21.5s', label: '6 Symulatorów' },
+                  { time: '21.5–26s', label: '12 Projektów' },
+                  { time: '26–30s', label: 'Metryki & CTA' },
+                ]
+            ).map((ch) => (
               <div
                 key={ch.time}
                 className="rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-center"
