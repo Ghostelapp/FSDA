@@ -772,7 +772,7 @@ export async function lookupRobloxPlayerProfile(
   }
 
   const syncCode = existingSyncCode || generateRobloxSyncCode(clean);
-  const customPlaceId = existingPlaceId || '1818'; // Classic Roblox Crossroads default Place ID
+  const customPlaceId = existingPlaceId || '';
   const isNumericId = /^\d{1,15}$/.test(clean);
 
   let userId = isNumericId ? Number(clean) : 0;

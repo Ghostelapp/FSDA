@@ -1,3 +1,4 @@
+import { BridgeRobloxPlace } from './BridgeRobloxPlace';
 import { BridgeMysteryPractice } from './BridgeMysteryPractice';
 import { CoinPractice, GuardPractice } from './JuniorPractice';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -168,7 +169,7 @@ export const RobloxJuniorView: React.FC = () => {
       displayName: '',
       avatarUrl: '',
       profileUrl: '',
-      customPlaceId: '1818',
+      customPlaceId: '',
       syncCode: generateRobloxSyncCode(currentUser?.id || currentUser?.name || 'JUNIOR'),
       linkedAt: '',
       verifiedInStudioMissions: [],
@@ -178,7 +179,7 @@ export const RobloxJuniorView: React.FC = () => {
     () => robloxProfile.username || ''
   );
   const [robloxPlaceIdInput, setRobloxPlaceIdInput] = useState<string>(
-    () => robloxProfile.customPlaceId || '1818'
+    () => robloxProfile.customPlaceId || ''
   );
   const [isLookingUpRoblox, setIsLookingUpRoblox] = useState<boolean>(false);
   const [studioReceiptInput, setStudioReceiptInput] = useState<string>('');
@@ -410,7 +411,7 @@ export const RobloxJuniorView: React.FC = () => {
         const profile = await lookupRobloxPlayerProfile(
           robloxUsernameInput,
           robloxProfile.syncCode,
-          robloxPlaceIdInput.trim() || '1818'
+          robloxPlaceIdInput.trim() || ''
         );
         const merged: LinkedRobloxProfile = {
           ...profile,
@@ -420,8 +421,8 @@ export const RobloxJuniorView: React.FC = () => {
         setStudioIntegrationNotice({
           type: 'success',
           text: isEn
-            ? `Connected Roblox profile: @${merged.username} (ID: ${merged.userId})! Your pairing code is ${merged.syncCode}.`
-            : `Połączono profil gracza Roblox: @${merged.username} (ID: ${merged.userId})! Twój kod parowania z Roblox Studio to ${merged.syncCode}.`,
+            ? `Selected Roblox profile: @${merged.username} (ID: ${merged.userId})! Your pairing code is ${merged.syncCode}.`
+            : `Wybrano profil gracza Roblox: @${merged.username} (ID: ${merged.userId})! Twój kod parowania z Roblox Studio to ${merged.syncCode}.`,
         });
       } catch (err) {
         setStudioIntegrationNotice({
@@ -763,8 +764,8 @@ workspace.GravityScale = ${merged.gravityScale}
               <Link2 className="h-3.5 w-3.5 text-cyan-400" />
               <span>
                 {isEn
-                  ? 'ROBLOX & ROBLOX STUDIO CONNECTED'
-                  : 'PODPIĘTY ROBLOX & ROBLOX STUDIO (3D .RBXLX)'}
+                  ? 'ROBLOX STUDIO'
+                  : 'ROBLOX STUDIO'}
               </span>
             </span>
 
@@ -791,7 +792,7 @@ workspace.GravityScale = ${merged.gravityScale}
                   className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-2.5 py-1 text-xs font-extrabold text-white transition-colors cursor-pointer"
                 >
                   <UserCheck className="h-3.5 w-3.5" />
-                  <span>{isLookingUpRoblox ? '...' : isEn ? 'Connect Roblox' : 'Podepnij Konto Roblox'}</span>
+                  <span>{isLookingUpRoblox ? '...' : isEn ? 'Find profile' : 'Wyszukaj profil Roblox'}</span>
                 </button>
               </div>
             )}
@@ -820,14 +821,14 @@ workspace.GravityScale = ${merged.gravityScale}
               <span>{isEn ? 'Launch Roblox Studio' : 'Uruchom Roblox Studio'}</span>
             </a>
 
-            <a
-              href={`roblox://placeId=${encodeURIComponent(robloxPlaceIdInput.trim() || '1818')}`}
+            {/^\d+$/.test(robloxPlaceIdInput.trim() || '') && robloxPlaceIdInput.trim() !== '1818' && <a
+              href={`roblox://placeId=${encodeURIComponent(robloxPlaceIdInput.trim() || '')}`}
               onClick={() => soundManager.playClick()}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition-colors"
             >
               <Gamepad2 className="h-3.5 w-3.5 text-amber-300" />
               <span>{isEn ? 'Play in Roblox App' : 'Graj w Aplikacji Roblox'}</span>
-            </a>
+            </a>}
 
             <button
               type="button"
@@ -1168,9 +1169,11 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>}
           </div>
 
+          {activeMission.practice === 'bridge' && <BridgeRobloxPlace isEn={isEn} />}
+
           {/* LIVE PLAYABLE ROBLOX OBBY SIMULATOR + DUAL CODING DECK */}
           {activeMission.practice ? <div key={activeMission.id} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
-            <h3 className="font-bold">{isEn ? 'Browser experiment' : 'Eksperyment w przeglądarce'}</h3>
+            <h3 className="font-bold">{activeMission.practice === 'bridge' ? (isEn ? 'Quick browser trial' : 'Szybka próba w przeglądarce') : (isEn ? 'Browser experiment' : 'Eksperyment w przeglądarce')}</h3>
             {activeMission.practice === 'bridge'
               ? <BridgeMysteryPractice isEn={isEn} onComplete={() => markMissionCompleted(activeMission, 'Bridge deliveries')} />
               : activeMission.practice === 'coins'
@@ -1873,7 +1876,7 @@ workspace.GravityScale = ${merged.gravityScale}
                     </div>
                   )}
 
-                  {/* Top 3-Column Integration Grid: 1) Export/Import .rbxlx 3D Place | 2) Connect Roblox Account & Deep-Link Launcher | 3) Studio Output Sync Verifier */}
+                  {/* Top 3-Column Integration Grid: 1) Export/Import .rbxlx 3D Place | 2) Find Roblox profile & Deep-Link Launcher | 3) Studio Output Sync Verifier */}
                   {!activeMission.practice && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {/* CARD 1: 3D World (.rbxlx) Export & Bidirectional File Import */}
                     <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/90 p-4 space-y-3 flex flex-col justify-between">
@@ -1998,10 +2001,10 @@ workspace.GravityScale = ${merged.gravityScale}
                                 setRobloxPlaceIdInput(val);
                                 persistRobloxProfile({
                                   ...robloxProfile,
-                                  customPlaceId: val || '1818',
+                                  customPlaceId: val || '',
                                 });
                               }}
-                              placeholder="1818"
+                              placeholder="Place ID"
                               className="w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-mono text-cyan-300 focus:border-cyan-500 focus:outline-none"
                             />
                           </div>
@@ -2020,9 +2023,9 @@ workspace.GravityScale = ${merged.gravityScale}
                           </span>
                         </a>
 
-                        <a
+                        {/^\d+$/.test(robloxProfile.customPlaceId || '') && robloxProfile.customPlaceId !== '1818' && <a
                           href={`roblox://placeId=${encodeURIComponent(
-                            robloxProfile.customPlaceId || '1818'
+                            robloxProfile.customPlaceId || ''
                           )}`}
                           onClick={() => soundManager.playClick()}
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-2 text-[11px] font-extrabold text-emerald-200 transition-colors"
@@ -2031,7 +2034,7 @@ workspace.GravityScale = ${merged.gravityScale}
                           <span>
                             {isEn ? 'Launch Roblox Map' : 'Odpal Mapę w Roblox'}
                           </span>
-                        </a>
+                        </a>}
                       </div>
                     </div>
 
