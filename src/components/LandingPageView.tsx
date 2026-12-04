@@ -601,19 +601,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             {/* Left Column: Staggered Editorial Pitch */}
             <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
               <div className="space-y-6">
-                <div
-                  className="animate-fsda-fade-up flex flex-wrap items-center gap-2 text-xs font-medium text-[#94A3B8]"
-                  style={{ animationDelay: '0ms' }}
-                >
-                  <span className="font-semibold text-indigo-400">
-                    {isEn ? 'Full Stack Coding Academy' : 'Polska Akademia Kodowania'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{isEn ? 'Zero to Hero for 0 PLN' : 'Start od zera za 0 zł'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{isEn ? 'No setup needed' : 'Bez instalacji'}</span>
-                </div>
-
                 <h1
                   style={{
                     textWrap: 'balance',
@@ -632,39 +619,11 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   style={{ animationDelay: '140ms' }}
                 >
                   {isEn
-                    ? 'Hands-on engineering workshops instead of endless passive video lectures. Every lesson opens with an everyday life analogy and an 80% pre-built scaffold ready to run straight in your browser.'
-                    : 'Praktyczny warsztat inżynierski zamiast wielogodzinnych wykładów wideo. Każdą lekcję zaczynasz od analogii z życia i gotowego w 80% kodu, który uruchamiasz od razu w przeglądarce.'}
+                    ? 'Build your first website, connect a database, and run your code in the browser.'
+                    : 'Zbuduj pierwszą stronę, podłącz bazę danych i uruchom swój kod w przeglądarce.'}
                 </p>
 
-                <div
-                  className="animate-fsda-fade-up pt-5 border-t border-white/[0.08] space-y-3 text-xs text-[#CBD5E1]"
-                  style={{ animationDelay: '200ms' }}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>
-                      {isEn
-                        ? 'Gentle onboarding — zero jargon upfront and a plain-language glossary inside every lesson'
-                        : 'Łagodny próg wejścia — zero żargonu na starcie, słowniczek w każdej lekcji'}
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>
-                      {isEn
-                        ? '6 interactive simulators (Bash & Git Terminal, SQL JOIN Studio, REST API, JS Event Loop)'
-                        : '6 symulatorów (Terminal Bash & Git, SQL JOIN, REST API, Event Loop JS)'}
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>
-                      {isEn
-                        ? '12 commercial applications with acceptance checklists ready for your GitHub portfolio'
-                        : '12 aplikacji biznesowych z kryteriami akceptacyjnymi gotowych do GitHuba'}
-                    </span>
-                  </div>
-                </div>
+
               </div>
 
               <div
@@ -685,7 +644,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                           : `Przejdź do nauki (${currentUser.name.split(' ')[0]})`
                         : isEn
                         ? 'Launch Learning App'
-                        : 'Uruchom Aplikację do nauki'}
+                        : 'Rozpocznij naukę'}
                     </span>
                     <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>

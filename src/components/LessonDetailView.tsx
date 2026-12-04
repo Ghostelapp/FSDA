@@ -485,54 +485,12 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
           >
             {/* Lesson Hero Header */}
             <header className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 sm:p-8 shadow-xl space-y-3.5 sm:space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex items-center rounded-md bg-indigo-500/15 px-2 sm:px-2.5 py-0.5 sm:py-1 font-bold text-indigo-300 border border-indigo-500/30">
-              {isEn ? `Module ${lesson.moduleId}` : `Moduł ${lesson.moduleId}`}: {parentModule?.title || lesson.moduleTitle}
-            </span>
-            {moduleLessons.length > 0 && (
-              <span className="inline-flex items-center rounded-md bg-slate-800/90 px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono text-slate-300 border border-slate-700/70 tabular-nums">
-                {isEn
-                  ? `Lesson ${lessonIndexInModule} of ${moduleLessons.length}`
-                  : `Lekcja ${lessonIndexInModule} z ${moduleLessons.length}`}
-              </span>
-            )}
-            <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 font-semibold border ${
-                beginnerAid.difficultyLabel === 'Start od Zera'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                  : beginnerAid.difficultyLabel === 'Podstawy'
-                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
-                  : beginnerAid.difficultyLabel === 'Średniozaawansowany'
-                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                  : 'bg-purple-500/10 text-purple-300 border-purple-500/30'
-              }`}
-            >
-              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? `Level: ${beginnerAid.displayDifficultyLabel}` : `Poziom: ${beginnerAid.displayDifficultyLabel}`}</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5 text-slate-400 font-medium tabular-nums">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-slate-400" />
-              <span>{isEn ? `~${estimatedMinutes} min` : `~${estimatedMinutes} min`}</span>
-            </span>
-            <span>•</span>
-            <span>
-              {isEn
-                ? `${theorySections.length} ${theorySections.length === 1 ? 'section' : 'sections'}`
-                : `${theorySections.length} ${theorySections.length === 1 ? 'część' : 'części'}`}
-            </span>
-            <span>•</span>
-            <span
-              className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-bold border ${difficultyMeta.badgeClass}`}
-            >
-              {difficultyMeta.label}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-400">
+          <span>{parentModule?.title || lesson.moduleTitle}</span>
+          <span>{isEn ? 'Lesson' : 'Lekcja'} {lessonIndexInModule}/{moduleLessons.length}</span>
+          <span>{estimatedMinutes} min</span>
+          <span>{difficultyMeta.label}</span>
         </div>
-
         <div className="space-y-2">
           <h1 className="text-lg sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-snug sm:leading-tight">
             <RichInlineText text={lesson.title} />

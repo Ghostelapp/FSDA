@@ -713,7 +713,7 @@ workspace.GravityScale = ${merged.gravityScale}
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-8 space-y-6">
       {/* Top Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-slate-900 via-indigo-950/60 to-slate-900 p-5 sm:p-7 shadow-2xl">
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-7 shadow-2xl">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2.5 max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-300">
@@ -731,8 +731,8 @@ workspace.GravityScale = ${merged.gravityScale}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {isEn
-                ? 'Choose a mission from the interactive skill tree below, snap visual blocks or edit real Roblox Luau scripts, and test your character live on the obstacle course!'
-                : 'Wybierz misję z rozwijanego drzewka poniżej, układaj kolorowe klocki lub pisz prawdziwe skrypty Roblox Luau i od razu testuj swoją postać na torze przeszkód!'}
+                ? 'Choose a mission and test your idea on the course.'
+                : 'Wybierz misję i przetestuj swój pomysł na torze.'}
             </p>
             <button type="button" className="rounded-xl bg-emerald-300 px-4 py-2 font-bold text-slate-950" onClick={() => {
               const heading = document.getElementById(activeMission.id === 'jr-blocks-1' ? 'bridge-warmup' : 'junior-mission-title');
@@ -777,6 +777,8 @@ workspace.GravityScale = ${merged.gravityScale}
         {activeMission.id === 'jr-blocks-1' && <JuniorBridgeWarmup isEn={isEn} />}
 
         {/* Direct Roblox & Roblox Studio Live Connection Bar inside Hero */}
+        <details className="mt-4 border-t border-slate-700 pt-3">
+          <summary className="cursor-pointer text-sm font-semibold">{isEn ? 'Roblox Studio tools' : 'Narzędzia Roblox Studio'}</summary>
         <div className="relative z-10 mt-5 pt-4 border-t border-indigo-500/25 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 px-2.5 py-1 text-[11px] font-extrabold text-cyan-300">
@@ -862,6 +864,7 @@ workspace.GravityScale = ${merged.gravityScale}
             </button>
           </div>
         </div>
+        </details>
       </div>
 
       {/* Main 12-Column Grid: Left 4 cols = Collapsible 3-Track Tree | Right 8 cols = Live Game Simulator + Blocks/Luau Editor */}
