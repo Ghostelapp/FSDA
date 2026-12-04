@@ -14,8 +14,6 @@ import { ExerciseDifficulty } from '../types';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { ModuleExamModal } from './ModuleExamModal';
 import { RichInlineText } from './RichInlineText';
-import { KidsRobloxModuleCard } from './KidsRobloxModuleCard';
-import { JUNIOR_ROBLOX_MISSIONS } from '../data/robloxJuniorData';
 import {
   Clock,
   Sparkles,
@@ -38,7 +36,6 @@ import {
   GraduationCap,
   GitBranch,
   ChevronsUpDown,
-  Gamepad2,
 } from 'lucide-react';
 
 const getLaneOffsetPx = (laneOffset: MapLessonNode['laneOffset']): number => {
@@ -79,11 +76,7 @@ export const ModulesView: React.FC = () => {
     'Bazy danych',
     'DevOps & Bezpieczeństwo',
     'Kariera',
-    'Dzieci & Roblox',
   ];
-
-  const showKidsModule =
-    selectedCategory === 'Wszystkie' || selectedCategory === 'Dzieci & Roblox';
 
   const mapSummary = useMemo(
     () =>
@@ -462,28 +455,6 @@ export const ModulesView: React.FC = () => {
                 );
               })}
 
-              {/* Separate Module 16 Branch Button: Kids & Roblox Studio (36 lessons) */}
-              <button
-                type="button"
-                onClick={() => selectAndExpandZone(16)}
-                title={
-                  isEn
-                    ? `16. Kids & Roblox Studio Course (${JUNIOR_ROBLOX_MISSIONS.length} lessons)`
-                    : `16. Osobny Moduł: Kurs dla Dzieci & Roblox Studio (${JUNIOR_ROBLOX_MISSIONS.length} lekcji)`
-                }
-                className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-extrabold transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
-                  isTreeBranchExpanded(16) || selectedCategory === 'Dzieci & Roblox'
-                    ? 'bg-emerald-600 border-emerald-400 text-white shadow-sm'
-                    : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
-                }`}
-              >
-                <Gamepad2 className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
-                <span className="font-mono text-[10px] opacity-90 tabular-nums">16</span>
-                <span>{isEn ? 'Kids & Roblox' : 'Dzieci & Roblox'}</span>
-                <span className="font-mono text-[10px] opacity-85 tabular-nums">
-                  ({JUNIOR_ROBLOX_MISSIONS.length})
-                </span>
-              </button>
             </div>
           </div>
         )}
@@ -492,36 +463,14 @@ export const ModulesView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
           <div className="flex flex-wrap gap-1">
             {categories.map((cat) => {
-              const isKidsCat = cat === 'Dzieci & Roblox';
               return (
                 <button
                   key={cat}
                   type="button"
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    if (isKidsCat) {
-                      setExpandedTreeModules((prev) => (prev.includes(16) ? prev : [...prev, 16]));
-                      setExpandedModuleId(16);
-                    }
-                  }}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    selectedCategory === cat
-                      ? isKidsCat
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-indigo-600 text-white'
-                      : isKidsCat
-                      ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/40 font-bold'
-                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                  }`}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${selectedCategory === cat ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white'}`}
                 >
-                  {isKidsCat && <Gamepad2 className="h-3 w-3 shrink-0" />}
-                  <span>
-                    {isKidsCat
-                      ? isEn
-                        ? `Mod 16: Kids & Roblox (${JUNIOR_ROBLOX_MISSIONS.length})`
-                        : `Moduł 16: Dzieci & Roblox (${JUNIOR_ROBLOX_MISSIONS.length})`
-                      : formatCategoryLabel(cat, language)}
-                  </span>
+                  {formatCategoryLabel(cat, language)}
                 </button>
               );
             })}
@@ -561,7 +510,7 @@ export const ModulesView: React.FC = () => {
           INTERACTIVE SKILL TREE VIEW (2-ZONE LAYOUT: COLLAPSIBLE TREE + INSPECTOR)
       ===================================================================== */}
       {viewMode === 'map' ? (
-        filteredZones.length === 0 && !showKidsModule ? (
+        filteredZones.length === 0 ? (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-10 text-center space-y-3">
             <p className="text-base font-bold text-white">
               {isEn ? 'No lessons in the tree match your filter' : 'Brak lekcji w drzewku pasujących do filtra'}
@@ -1095,14 +1044,6 @@ export const ModulesView: React.FC = () => {
                 );
               })}
 
-              {/* SEPARATE MODULE 16: Kids Game Coding & Roblox Studio (Ages 7–16, 36 Lessons) */}
-              {showKidsModule && (
-                <KidsRobloxModuleCard
-                  isExpanded={isTreeBranchExpanded(16) || selectedCategory === 'Dzieci & Roblox'}
-                  onToggleExpand={() => toggleTreeBranch(16)}
-                  searchQuery={searchQuery}
-                />
-              )}
             </div>
 
             {/* RIGHT 5 COLUMNS: Sticky Interactive Station Inspector Deck */}
@@ -1487,16 +1428,6 @@ export const ModulesView: React.FC = () => {
             );
           })}
 
-          {/* SEPARATE MODULE 16 IN FULL SYLLABUS MODE */}
-          {showKidsModule && (
-            <KidsRobloxModuleCard
-              isExpanded={expandedModuleId === 16 || selectedCategory === 'Dzieci & Roblox'}
-              onToggleExpand={() =>
-                setExpandedModuleId((prev) => (prev === 16 ? null : 16))
-              }
-              searchQuery={searchQuery}
-            />
-          )}
         </div>
       )}
 

@@ -108,6 +108,14 @@ export const RobloxJuniorView: React.FC = () => {
     return JUNIOR_ROBLOX_MISSIONS[0].id;
   });
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('fsda_active_junior_mission_id', selectedMissionId);
+    } catch {
+      // The course also works when browser storage is unavailable.
+    }
+  }, [selectedMissionId]);
+
   const activeMission: JuniorMission = useMemo(
     () => JUNIOR_ROBLOX_MISSIONS.find((m) => m.id === selectedMissionId) || JUNIOR_ROBLOX_MISSIONS[0],
     [selectedMissionId]
@@ -711,20 +719,27 @@ workspace.GravityScale = ${merged.gravityScale}
               <Gamepad2 className="h-4 w-4 text-emerald-400" />
               <span>
                 {isEn
-                  ? 'JUNIOR ACADEMY (AGES 7–16) • ROBLOX STUDIO & LUAU GAME DEV'
-                  : 'AKADEMIA JUNIOR (7–16 LAT) • TWORZENIE GIER W ROBLOX STUDIO & LUAU'}
+                  ? 'FSDA Junior · Ages 7–16'
+                  : 'FSDA Junior · 7–16 lat'}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               {isEn
-                ? 'Learn Coding by Building Your Own Roblox Obby Game!'
-                : 'Ucz się Programowania Tworząc Własną Grę Obby w Stylu Roblox!'}
+                ? 'Build your own obstacle course'
+                : 'Zbuduj własny tor przeszkód'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               {isEn
                 ? 'Choose a mission from the interactive skill tree below, snap visual blocks or edit real Roblox Luau scripts, and test your character live on the obstacle course!'
                 : 'Wybierz misję z rozwijanego drzewka poniżej, układaj kolorowe klocki lub pisz prawdziwe skrypty Roblox Luau i od razu testuj swoją postać na torze przeszkód!'}
             </p>
+            <button type="button" className="rounded-xl bg-emerald-300 px-4 py-2 font-bold text-slate-950" onClick={() => {
+              const heading = document.getElementById('junior-mission-title');
+              heading?.focus();
+              heading?.scrollIntoView({ block: 'center' });
+            }}>
+              {isEn ? 'Open mission' : 'Otwórz misję'} · {isEn ? activeMission.titleEn : activeMission.titlePl}
+            </button>
           </div>
 
           {/* Progress Counter Card */}
@@ -1117,7 +1132,7 @@ workspace.GravityScale = ${merged.gravityScale}
             </div>
 
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-white">
+              <h2 id="junior-mission-title" tabIndex={-1} className="text-lg sm:text-xl font-extrabold text-white">
                 {isEn ? activeMission.titleEn : activeMission.titlePl}
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-slate-300">

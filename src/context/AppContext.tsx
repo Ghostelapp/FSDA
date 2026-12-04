@@ -646,6 +646,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         'leaderboard',
         'flashcards',
         'career',
+        'roblox_junior',
         'admin',
       ];
       const params = new URLSearchParams(window.location.search);
@@ -657,6 +658,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const host = (window.location.hostname || '').toLowerCase();
       const path = window.location.pathname || '/';
       const normalizedPath = normalizePathname(path);
+      if (normalizedPath === '/junior') return 'roblox_junior';
       const isAppSubdomainOrPath =
         host.startsWith('app.') ||
         host.startsWith('app-') ||
@@ -1756,6 +1758,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           'leaderboard',
           'flashcards',
           'career',
+          'roblox_junior',
           'admin',
         ];
         const params = new URLSearchParams(window.location.search);
@@ -1767,6 +1770,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const host = (window.location.hostname || '').toLowerCase();
         const path = window.location.pathname || '/';
         const normalizedPath = normalizePathname(path);
+        if (normalizedPath === '/junior') {
+          setActiveTabState('roblox_junior');
+          return;
+        }
         const isAppSubdomainOrPath =
           host.startsWith('app.') ||
           host.startsWith('app-') ||
@@ -1908,7 +1915,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : lessonOrGuideId || selectedLessonId;
         const publicPath = buildPublicPath(tab, resolvedPublicId);
         let nextUrl = '/';
-        if (isAppSubdomain) {
+        if (tab === 'roblox_junior') {
+          nextUrl = '/junior';
+        } else if (isAppSubdomain) {
           nextUrl = tab === 'dashboard' ? '/' : `/?tab=${tab}`;
         } else if (publicPath) {
           nextUrl = publicPath;
