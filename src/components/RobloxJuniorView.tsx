@@ -1,3 +1,4 @@
+import { ForestJuniorCourse } from './ForestJuniorCourse';
 import { JuniorMissionScene } from './JuniorMissionScene';
 import { JuniorBridgeWarmup } from './JuniorBridgeWarmup';
 import { BridgeMysteryPractice } from './BridgeMysteryPractice';
@@ -76,6 +77,20 @@ function getPlatformHex(color: RobloxSimulatorConfig['platformColor']): string {
 }
 
 export const RobloxJuniorView: React.FC = () => {
+  const { currentUser, language } = useApp();
+  const en = language === 'en';
+  const [forest, setForest] = useState(false);
+  return <>
+    <nav aria-label={en ? 'Junior courses' : 'Kursy Junior'} className="mx-auto flex w-full max-w-7xl flex-wrap gap-2 px-4 pt-4">
+      {[(en ? 'Roblox missions' : 'Misje Roblox'), (en ? '99 Nights in the Forest' : '99 nocy w lesie')].map((label, i) =>
+        <button key={i} type="button" aria-pressed={forest === Boolean(i)} onClick={() => setForest(Boolean(i))}
+          className={'rounded-lg border px-3 py-2 text-sm font-semibold ' + (forest === Boolean(i) ? 'border-indigo-400 bg-slate-800' : 'border-slate-700')}>{label}</button>)}
+    </nav>
+    {forest ? <ForestJuniorCourse key={currentUser.id} en={en} userId={currentUser.id} /> : <RobloxMissionCourse />}
+  </>;
+};
+
+const RobloxMissionCourse: React.FC = () => {
   const { currentUser, awardCustomXp, language } = useApp();
   const isEn = language === 'en';
 
