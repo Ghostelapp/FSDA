@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 
 interface CodeEditorProps {
+  mobileWorkshop?: boolean;
   exercise: InteractiveExercise;
   onSuccess?: (code: { html: string; css: string; js: string }) => void;
   onValidationChange?: (result: ValidationSummary) => void;
@@ -62,6 +63,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onCodeChange,
   savedCode,
   onSave,
+  mobileWorkshop = false,
   allowRuntimeSwitch = false,
   defaultDifficulty,
 }) => {
@@ -92,6 +94,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const [activeFileTab, setActiveFileTab] = useState<'html' | 'css' | 'js'>(() =>
     isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode })
   );
+  const [showMobileCode, setShowMobileCode] = useState(true);
   const [activeOutputTab, setActiveOutputTab] = useState<'preview' | 'tests' | 'console'>(isSql ? 'tests' : 'preview');
   const [syntaxHighlightingEnabled, setSyntaxHighlightingEnabled] = useState(true);
 
@@ -267,6 +270,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         onValidationChange(result);
       }
       setActiveOutputTab('tests');
+      setShowMobileCode(false);
 
       if (onSave) {
         onSave(code);
@@ -767,10 +771,20 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       )}
 
+      {mobileWorkshop && <div className="flex border-b border-slate-700 xl:hidden">
+        {(['code', 'preview', 'tests'] as const).map(pane => {
+          const selected = pane === 'code' ? showMobileCode : !showMobileCode && activeOutputTab === pane;
+          return <button type="button" key={pane} aria-pressed={selected}
+            className={`min-h-11 flex-1 text-sm font-semibold ${selected ? 'border-b-2 border-teal-400 text-teal-200' : 'text-slate-300'}`}
+            onClick={() => { setShowMobileCode(pane === 'code'); if (pane !== 'code') setActiveOutputTab(pane); }}>
+            {pane === 'code' ? (isEn ? 'Code' : 'Kod') : pane === 'preview' ? (isEn ? 'Preview' : 'Podgląd') : (isEn ? 'Test results' : 'Wynik testu')}
+          </button>;
+        })}
+      </div>}
       {/* Editor & Output Split Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-800 min-h-[420px]">
         {/* LEFT COLUMN: Code Tabs & Interactive Syntax-Colored Editor */}
-        <div className="fsda-keep-dark flex flex-col bg-slate-950">
+        <div className={`fsda-keep-dark flex-col bg-slate-950 ${mobileWorkshop && !showMobileCode ? "hidden xl:flex" : "flex"}`}>
           {/* File Tabs & Highlight Toggle */}
           <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/70 px-3 min-w-0">
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 flex-1">
@@ -950,7 +964,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
 
         {/* RIGHT COLUMN: Output (Preview / Tests / Colorized Console) */}
-        <div className="flex flex-col bg-slate-950/60">
+        <div className={`flex-col bg-slate-950/60 ${mobileWorkshop && showMobileCode ? "hidden xl:flex" : "flex"}`}>
           <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3">
             <div className="flex items-center gap-1">
               <button

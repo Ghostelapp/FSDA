@@ -1,3 +1,4 @@
+import { formLessonId, readFormProgress } from '../utils/formLessonResume';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { calculateLevel } from '../utils/gamification';
@@ -57,7 +58,8 @@ export const DashboardView: React.FC = () => {
   const completedCount = safeCompletedLessons.length;
 
   // Next recommended lesson in strict pedagogical order
-  const nextLesson = allLessons.find((l) => !safeCompletedLessons.includes(l.id)) || allLessons[0];
+  const resumeForm = readFormProgress(currentUser.id, 'lastLesson') === formLessonId && !safeCompletedLessons.includes(formLessonId);
+  const nextLesson = (resumeForm ? allLessons.find(lesson => lesson.id === formLessonId) : undefined) || allLessons.find((l) => !safeCompletedLessons.includes(l.id)) || allLessons[0];
   const recommendedModuleId = nextLesson?.moduleId || 1;
 
   // Start with all modules collapsed (null) so the tree fits on one screen without scrolling!

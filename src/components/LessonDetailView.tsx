@@ -1,3 +1,6 @@
+import { FormRequirement } from './FormRequirement';
+import { CourseFormDemo } from './CourseFormDemo';
+import { formLessonId, savedFormDraft, savedFormStep, storeFormProgress } from '../utils/formLessonResume';
 import { SupportTicket } from './SupportTicket';
 import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -95,6 +98,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
   } = useApp();
   const isEn = language === 'en';
 
+  const formPilot = lesson.id === formLessonId;
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -112,7 +116,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
 
   // Verification gates state
   const [editorCodeDraft, setEditorCodeDraft] = useState<{ html: string; css: string; js: string }>(() => {
-    const saved = currentUser.savedCode?.[lesson.interactiveExercise.id];
+    const saved = (formPilot ? savedFormDraft(currentUser.id) : undefined) ?? currentUser.savedCode?.[lesson.interactiveExercise.id];
     return {
       html: saved?.html ?? lesson.interactiveExercise.starterCode.html,
       css: saved?.css ?? lesson.interactiveExercise.starterCode.css,
@@ -133,7 +137,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     setQuizScore(null);
     setIndependentHintVisible(false);
     setVerificationBanner(null);
-    setStepFilter('1-teoria');
+    setStepFilter(formPilot ? savedFormStep(currentUser.id) : '1-teoria');
+    storeFormProgress(currentUser.id, 'lastLesson', lesson.id);
     setShowWalkthroughSteps(false);
     setShowOptionalTasks(false);
     setShowOverviewDetails(false);
@@ -141,7 +146,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     setActiveStage2SubTab('examples');
     setActiveCodeExampleIndex(0);
 
-    const saved = currentUser.savedCode?.[lesson.interactiveExercise.id];
+    const saved = (formPilot ? savedFormDraft(currentUser.id) : undefined) ?? currentUser.savedCode?.[lesson.interactiveExercise.id];
     const initialCode = {
       html: saved?.html ?? lesson.interactiveExercise.starterCode.html,
       css: saved?.css ?? lesson.interactiveExercise.starterCode.css,
@@ -174,7 +179,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     return () => {
       cancelled = true;
     };
-  }, [lesson.id]);
+  }, [lesson.id, currentUser.id]);
 
   const theoryBlocks = useMemo(
     () => parseTheoryBlocks(lesson.theoryMarkdown),
@@ -228,6 +233,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
   const handleStepChange = (nextStep: LessonStepId, scrollToTop = false) => {
     setStepDirection(computeStepSlideDirection(stepFilter, nextStep));
     setStepFilter(nextStep);
+    if (formPilot) storeFormProgress(currentUser.id, 'step', nextStep);
     if (scrollToTop) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -573,6 +579,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
         </div>
       </header>
 
+      {formPilot && stepFilter === '1-teoria' && <CourseFormDemo isEn={isEn} onStart={() => handleStepChange('3-cwiczenie', true)} />}
       {/* Built-in Web Speech API Lesson Audio Narrator (persists across Theory/Examples/Editor tabs) */}
       <LessonAudioNarrator
         lesson={lesson}
@@ -1299,8 +1306,13 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               exercise={lesson.interactiveExercise}
               defaultDifficulty={lessonDifficulty}
               savedCode={editorCodeDraft}
-              onCodeChange={(nextCode) => setEditorCodeDraft(nextCode)}
+              mobileWorkshop={formPilot}
+              onCodeChange={nextCode => {
+                setEditorCodeDraft(nextCode);
+                if (formPilot) storeFormProgress(currentUser.id, 'draft', JSON.stringify(nextCode));
+              }}
               onSave={(code) => {
+                if (formPilot) storeFormProgress(currentUser.id, 'draft', JSON.stringify(code));
                 setEditorCodeDraft(code);
                 saveCodeSnippet(lesson.interactiveExercise.id, code);
               }}
@@ -1326,6 +1338,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               }}
             />
 
+            {formPilot && <FormRequirement exercise={lesson.interactiveExercise} code={editorCodeDraft} isEn={isEn} />}
             <SupportTicket lessonId={lesson.id} isEn={isEn} />
 
             {localLabSections[lesson.id] && (
