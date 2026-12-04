@@ -50,28 +50,28 @@ export const Sidebar: React.FC = () => {
 
   const primaryItems: SidebarNavItem[] = isEn
     ? [
-        { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
-        { id: 'modules', label: `Course Path (${allModules.length})`, icon: Layers },
+        { id: 'dashboard', label: 'My learning', icon: LayoutDashboard },
+        { id: 'modules', label: 'Syllabus', icon: Layers },
         {
           id: 'roblox_junior',
           label: 'FSDA Junior · Roblox',
           icon: Gamepad2,
         },
-        { id: 'projects', label: `Hands-on Projects (${allProjects.length})`, icon: FolderGit2 },
-        { id: 'leaderboard', label: 'XP Leagues & Daily Challenge', icon: Trophy },
-        { id: 'certificate', label: 'Completion Certificate', icon: Award },
+        { id: 'projects', label: 'Projects', icon: FolderGit2 },
+        { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
+        { id: 'certificate', label: 'Certificate', icon: Award },
       ]
     : [
-        { id: 'dashboard', label: 'Pulpit Kursanta', icon: LayoutDashboard },
-        { id: 'modules', label: `Ścieżka Kursu (${allModules.length})`, icon: Layers },
+        { id: 'dashboard', label: 'Moja nauka', icon: LayoutDashboard },
+        { id: 'modules', label: 'Program kursu', icon: Layers },
         {
           id: 'roblox_junior',
           label: 'FSDA Junior · Roblox',
           icon: Gamepad2,
         },
-        { id: 'projects', label: `Projekty Praktyczne (${allProjects.length})`, icon: FolderGit2 },
-        { id: 'leaderboard', label: 'Ligi XP & Wyzwanie Dnia', icon: Trophy },
-        { id: 'certificate', label: 'Certyfikat Ukończenia', icon: Award },
+        { id: 'projects', label: 'Projekty', icon: FolderGit2 },
+        { id: 'leaderboard', label: 'Ranking', icon: Trophy },
+        { id: 'certificate', label: 'Certyfikat', icon: Award },
       ];
 
   const toolsItems: SidebarNavItem[] = isEn
@@ -178,14 +178,14 @@ export const Sidebar: React.FC = () => {
                 }}
                 className={`w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-medium transition-all group ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                    ? 'bg-indigo-500/15 text-indigo-300'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-cyan-400'
+                      isActive ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-200'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -225,7 +225,7 @@ export const Sidebar: React.FC = () => {
             }}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all group cursor-pointer ${
               activeTab === 'landing'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                ? 'bg-indigo-500/15 text-indigo-300'
                 : 'bg-slate-900/80 hover:bg-slate-900 text-slate-200 hover:text-white border border-slate-800/90 hover:border-indigo-500/40'
             }`}
           >
@@ -236,7 +236,7 @@ export const Sidebar: React.FC = () => {
                 }`}
               />
               <span className="truncate">
-                {isEn ? 'Home Page (Landing)' : 'Strona Główna (Landing)'}
+                {isEn ? 'Home' : 'Strona główna'}
               </span>
             </div>
             <ChevronRight className="h-3.5 w-3.5 text-slate-500 group-hover:text-indigo-300 shrink-0" />

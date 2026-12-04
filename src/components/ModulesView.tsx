@@ -58,7 +58,7 @@ export const ModulesView: React.FC = () => {
   const { currentUser, setActiveTab, selectedLessonId, allModules, language } = useApp();
   const isEn = language === 'en';
 
-  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [viewMode, setViewMode] = useState<'map' | 'list'>('list');
   const [treeBranchStyle, setTreeBranchStyle] = useState<'compact' | 'winding'>('compact');
   const [singleBranchMode, setSingleBranchMode] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
@@ -239,34 +239,8 @@ export const ModulesView: React.FC = () => {
       {/* Header & Interactive View Mode Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-6">
         <div className="space-y-1.5 sm:space-y-2">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-slate-400">
-            <span className="font-semibold text-indigo-400 inline-flex items-center gap-1">
-              <GitBranch className="h-3.5 w-3.5" />
-              <span>{isEn ? 'Interactive Learning Tree' : 'Interaktywne Drzewko Nauki'}</span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-slate-300">
-              {mapSummary.completedLessonsCount} / {mapSummary.totalLessonsCount}{' '}
-              {isEn ? 'lessons' : 'lekcji'} ({mapSummary.overallPercent}%)
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline">·</span>
-            <span className="font-mono tabular-nums text-emerald-400">
-              {mapSummary.completedModulesCount} / {mapSummary.totalModulesCount}{' '}
-              {isEn ? 'branches completed' : 'gałęzi ukończonych'}
-            </span>
-          </div>
-
-          <h1 className="text-xl sm:text-4xl font-extrabold text-white tracking-tight leading-snug">
-            {isEn
-              ? `Interactive Skill Tree (${allModules.length} Technologies)`
-              : `Drzewko Ścieżki Nauki (${allModules.length} Technologii)`}
-          </h1>
-
-          <p className="text-xs sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-            {isEn
-              ? 'Click any technology branch (HTML5, CSS3, JavaScript, React, Node.js...) to expand its lessons without endless scrolling. Inspect any lesson in the side panel or jump straight into the code editor.'
-              : 'Kliknij dowolną gałąź technologii (np. HTML5, CSS3, JavaScript, React, Node.js...), aby rozwinąć jej lekcje bez zbędnego przewijania całej strony.'}
-          </p>
+          <h1 className="text-3xl font-semibold tracking-tight">{isEn ? 'Course syllabus' : 'Program kursu'}</h1>
+          <p className="text-sm text-slate-400">{mapSummary.completedLessonsCount} / {mapSummary.totalLessonsCount} {isEn ? 'lessons completed' : 'ukończonych lekcji'}</p>
         </div>
 
         {/* View Mode Switcher & Jump to Current Station */}
@@ -286,7 +260,7 @@ export const ModulesView: React.FC = () => {
               }`}
             >
               <GitBranch className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? 'Interactive Tree' : 'Drzewko + Inspektor'}</span>
+              <span>{isEn ? 'Map' : 'Mapa'}</span>
             </button>
             <button
               type="button"
@@ -298,7 +272,7 @@ export const ModulesView: React.FC = () => {
               }`}
             >
               <List className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? 'Full Syllabus' : 'Pełny Sylabus'}</span>
+              <span>{isEn ? 'List' : 'Lista'}</span>
             </button>
           </div>
 

@@ -411,8 +411,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
-              <BookOpen className="h-4 w-4 text-indigo-400" />
-              <span>{isEn ? 'Student Dashboard' : 'Pulpit Kursanta'}</span>
+              <BookOpen className="h-4 w-4 text-slate-400" />
+              <span>{isEn ? 'My learning' : 'Moja nauka'}</span>
             </button>
             <button
               type="button"
@@ -422,8 +422,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
-              <BookOpen className="h-4 w-4 text-cyan-400" />
-              <span>{isEn ? `Course Modules (${allModules.length})` : `Moduły Kursu (${allModules.length})`}</span>
+              <BookOpen className="h-4 w-4 text-slate-400" />
+              <span>{isEn ? 'Syllabus' : 'Program kursu'}</span>
             </button>
             <button
               type="button"
@@ -431,15 +431,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
                 setActiveTab('roblox_junior');
                 setMobileMenuOpen(false);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/20 font-bold"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
               <div className="flex items-center gap-2.5">
-                <Gamepad2 className="h-4 w-4 text-emerald-400" />
-                <span>{isEn ? 'Junior & Roblox Game Dev (7-16)' : 'Strefa Junior & Roblox (Gry 7-16 lat)'}</span>
+                <Gamepad2 className="h-4 w-4 text-slate-400" />
+                <span>FSDA Junior · Roblox</span>
               </div>
-              <span className="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded font-extrabold">
-                NOWOŚĆ
-              </span>
             </button>
             <button
               type="button"
@@ -449,8 +446,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
-              <Trophy className="h-4 w-4 text-emerald-400" />
-              <span>{isEn ? `Hands-on Projects (${allProjects.length})` : `Projekty Praktyczne (${allProjects.length})`}</span>
+              <Trophy className="h-4 w-4 text-slate-400" />
+              <span>{isEn ? 'Projects' : 'Projekty'}</span>
             </button>
             <button
               type="button"
@@ -460,8 +457,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
-              <Award className="h-4 w-4 text-yellow-400" />
-              <span>{isEn ? 'Completion Certificate' : 'Certyfikat Ukończenia'}</span>
+              <Award className="h-4 w-4 text-slate-400" />
+              <span>{isEn ? 'Certificate' : 'Certyfikat'}</span>
             </button>
             <button
               type="button"
@@ -471,7 +468,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
             >
-              <Briefcase className="h-4 w-4 text-indigo-400" />
+              <Briefcase className="h-4 w-4 text-slate-400" />
               <span>{isEn ? 'CV Generator & Account Backup' : 'Generator CV i Kopia Zapasowa'}</span>
             </button>
           </div>
