@@ -11,6 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
         includeAssets: [
           'favicon.ico',
           'apple-touch-icon.png',
@@ -105,6 +106,22 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
+      {
+        name: 'pwa-dev-hmr-guard',
+        apply: 'serve',
+        transform(code, id) {
+          if (!id.includes('pwa-entry-point-loaded')) {
+            return null;
+          }
+          if (process.env.DISABLE_HMR === 'true') {
+            return 'export default function registerDevSW() {}';
+          }
+          return code.replace(
+            /import\.meta\.hot\.send\(([^)]+)\);/,
+            `if (import.meta.hot) { import.meta.hot.on('vite:ws:connect', () => { import.meta.hot?.send($1); }); }`
+          );
+        },
+      },
     ],
     build: {
       chunkSizeWarningLimit: 1500,
