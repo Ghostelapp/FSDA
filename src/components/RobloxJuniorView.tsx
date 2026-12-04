@@ -1,3 +1,4 @@
+import { JuniorMissionScene } from './JuniorMissionScene';
 import { JuniorBridgeWarmup } from './JuniorBridgeWarmup';
 import { BridgeMysteryPractice } from './BridgeMysteryPractice';
 import { CoinPractice, GuardPractice } from './JuniorPractice';
@@ -1148,16 +1149,7 @@ workspace.GravityScale = ${merged.gravityScale}
               </p>
             </div>
 
-            {/* Kid-Friendly Everyday Analogy Banner */}
-            <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/30 p-3 flex items-start gap-2.5">
-              <Sparkles className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-200 leading-relaxed">
-                <span className="font-extrabold text-indigo-300">
-                  {isEn ? '💡 Imagine it like this: ' : '💡 Wyobraź to sobie tak: '}
-                </span>
-                {isEn ? activeMission.kidAnalogyEn : activeMission.kidAnalogyPl}
-              </div>
-            </div>
+            <JuniorMissionScene key={activeMission.id} mission={activeMission} isEn={isEn} />
 
             {/* Mission Goal Checklist Box */}
             {!activeMission.practice && <div
