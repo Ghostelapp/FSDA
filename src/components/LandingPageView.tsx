@@ -46,7 +46,6 @@ import {
   JUNIOR_ROBLOX_MISSIONS,
   type JuniorTrackId,
 } from '../data/robloxJuniorData';
-import { KidsRobloxModuleCard } from './KidsRobloxModuleCard';
 
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
@@ -728,8 +727,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                       <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
                         <span>
                           {isEn
-                            ? `Separate Module 16 · Ages 7–16 · Roblox Connected`
-                            : `Osobny Moduł 16 · Wiek 7–16 lat · Podpięty Roblox`}
+                            ? `FSDA Junior · Ages 7–16 · Roblox Connected`
+                            : `FSDA Junior · Wiek 7–16 lat · Podpięty Roblox`}
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-white leading-snug">
@@ -1201,8 +1200,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </h2>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? `Designed specifically for young learners aged 7–16 as a dedicated Module 16. Every one of the ${JUNIOR_ROBLOX_MISSIONS.length} lessons uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, live Roblox account connection, and 1-click 3D .rbxlx export directly to Roblox Studio.`
-                    : `Stworzony specjalnie z myślą o młodszych uczniach (7–16 lat) jako dedykowany Osobny Moduł 16. Każda z ${JUNIOR_ROBLOX_MISSIONS.length} lekcji tłumaczy programowanie na przykładzie klocków LEGO i Minecrafta, zawiera prosty słowniczek bez żargonu, grywalny symulator 2D Obby, podpięcie konta gracza Roblox oraz eksport gotowego świata 3D (.rbxlx) bezpośrednio do Roblox Studio.`}
+                    ? `A standalone game-making course for ages 7–16. Every one of the ${JUNIOR_ROBLOX_MISSIONS.length} lessons uses vivid LEGO, Minecraft, and Mario Kart analogies, a simplified 3-term glossary, a playable 2D Obby simulator, live Roblox account connection, and 1-click 3D .rbxlx export directly to Roblox Studio.`
+                    : `Osobny kurs tworzenia gier dla dzieci w wieku 7–16 lat. Każda z ${JUNIOR_ROBLOX_MISSIONS.length} lekcji tłumaczy programowanie na przykładzie klocków LEGO i Minecrafta, zawiera prosty słowniczek bez żargonu, grywalny symulator 2D Obby, podpięcie konta gracza Roblox oraz eksport gotowego świata 3D (.rbxlx) bezpośrednio do Roblox Studio.`}
                 </p>
               </div>
 
@@ -2021,16 +2020,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </button>
               </div>
             </div>
-          </div>
-
-          {/* Separate Module 16 Card inside the Curriculum Syllabus Section */}
-          <div className="pt-4">
-            <KidsRobloxModuleCard
-              isExpanded={expandedModuleId === 16}
-              onToggleExpand={() =>
-                setExpandedModuleId((prev) => (prev === 16 ? 1 : 16))
-              }
-            />
           </div>
 
           {/* Public Open Knowledge Base Featured Articles (Un-gated SEO & Reader Access) */}

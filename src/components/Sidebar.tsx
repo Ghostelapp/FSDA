@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
 import { getModuleTreeBranchMeta } from '../utils/curriculumMap';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
-import { JUNIOR_ROBLOX_MISSIONS } from '../data/robloxJuniorData';
 import { 
   LayoutDashboard, 
   Layers, 
@@ -52,12 +51,11 @@ export const Sidebar: React.FC = () => {
   const primaryItems: SidebarNavItem[] = isEn
     ? [
         { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
-        { id: 'modules', label: `Course Path (${allModules.length} + Kids)`, icon: Layers },
+        { id: 'modules', label: `Course Path (${allModules.length})`, icon: Layers },
         {
           id: 'roblox_junior',
-          label: `Mod 16: Kids & Roblox (${JUNIOR_ROBLOX_MISSIONS.length})`,
+          label: 'FSDA Junior · Roblox',
           icon: Gamepad2,
-          badge: 'MOD 16',
         },
         { id: 'projects', label: `Hands-on Projects (${allProjects.length})`, icon: FolderGit2 },
         { id: 'leaderboard', label: 'XP Leagues & Daily Challenge', icon: Trophy },
@@ -65,12 +63,11 @@ export const Sidebar: React.FC = () => {
       ]
     : [
         { id: 'dashboard', label: 'Pulpit Kursanta', icon: LayoutDashboard },
-        { id: 'modules', label: `Ścieżka Kursu (${allModules.length} + Dzieci)`, icon: Layers },
+        { id: 'modules', label: `Ścieżka Kursu (${allModules.length})`, icon: Layers },
         {
           id: 'roblox_junior',
-          label: `Moduł 16: Dzieci & Roblox (${JUNIOR_ROBLOX_MISSIONS.length})`,
+          label: 'FSDA Junior · Roblox',
           icon: Gamepad2,
-          badge: 'MOD 16',
         },
         { id: 'projects', label: `Projekty Praktyczne (${allProjects.length})`, icon: FolderGit2 },
         { id: 'leaderboard', label: 'Ligi XP & Wyzwanie Dnia', icon: Trophy },
@@ -360,68 +357,7 @@ export const Sidebar: React.FC = () => {
                 );
               })}
 
-              {/* Separate Module 16 inside Sidebar Lesson Tree */}
-              <div className="rounded-lg overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSidebarModuleId((prev) => (prev === 16 ? null : 16))
-                  }
-                  className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-left text-[11px] font-bold transition-colors cursor-pointer ${
-                    expandedSidebarModuleId === 16
-                      ? 'bg-emerald-600/20 text-white border border-emerald-500/40'
-                      : 'text-emerald-300 hover:bg-slate-900 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-mono text-[10px] px-1 py-0.2 rounded tabular-nums shrink-0 bg-emerald-500/20 text-emerald-300">
-                      16
-                    </span>
-                    <span className="truncate text-emerald-300">
-                      {isEn ? 'Kids & Roblox (7-16)' : 'Dzieci & Roblox (7-16)'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="font-mono text-[10px] text-emerald-300 tabular-nums">
-                      {JUNIOR_ROBLOX_MISSIONS.length}
-                    </span>
-                    {expandedSidebarModuleId === 16 ? (
-                      <ChevronUp className="h-3 w-3 text-emerald-300" />
-                    ) : (
-                      <ChevronDown className="h-3 w-3 text-slate-500" />
-                    )}
-                  </div>
-                </button>
 
-                {expandedSidebarModuleId === 16 && (
-                  <div className="relative ml-2.5 pl-2.5 py-1 border-l border-emerald-500/30 space-y-0.5">
-                    {JUNIOR_ROBLOX_MISSIONS.map((mission) => (
-                      <button
-                        key={mission.id}
-                        type="button"
-                        onClick={() => {
-                          soundManager.playClick();
-                          try {
-                            localStorage.setItem('fsda_active_junior_mission_id', mission.id);
-                          } catch {
-                            // ignore storage errors
-                          }
-                          setActiveTab('roblox_junior');
-                        }}
-                        title={isEn ? mission.titleEn : mission.titlePl}
-                        className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[11px] text-slate-300 hover:bg-slate-900 hover:text-emerald-300 transition-colors cursor-pointer"
-                      >
-                        <span className="font-mono text-[10px] opacity-80 shrink-0 tabular-nums text-emerald-400">
-                          16.{mission.order}
-                        </span>
-                        <span className="truncate">
-                          {isEn ? mission.titleEn : mission.titlePl}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </div>

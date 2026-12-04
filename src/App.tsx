@@ -39,6 +39,7 @@ const RobloxJuniorView = React.lazy(() => import('./components/RobloxJuniorView'
 
 const MainContent: React.FC = () => {
   const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, currentUser, logout, language } = useApp();
+  const isJunior = activeTab === 'roblox_junior';
   const isAdmin = isAuthenticated && currentUser.role === 'admin';
   const isEn = language === 'en';
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -56,7 +57,7 @@ const MainContent: React.FC = () => {
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (!isJunior && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       }
@@ -77,7 +78,7 @@ const MainContent: React.FC = () => {
       window.removeEventListener('akademia:open-auth-modal', handleOpenAuth);
       window.removeEventListener('akademia:open-facebook-kit', handleOpenFacebookKit);
     };
-  }, [openAuthModal]);
+  }, [openAuthModal, isJunior]);
 
   // Retrieve current active lesson (defaults to Module 1, Lesson 1)
   const currentLesson = allLessons.find((l) => l.id === selectedLessonId) || allLessons[0];
@@ -86,7 +87,7 @@ const MainContent: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-indigo-500 selection:text-white print:bg-white print:text-slate-900">
       
       {/* Top Navbar (hidden on public portal pages, which render their own header) */}
-      {!isPublicTab(activeTab) && (
+      {!isJunior && !isPublicTab(activeTab) && (
         <div className="print:hidden">
           <Navbar
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
@@ -179,7 +180,7 @@ const MainContent: React.FC = () => {
         </main>
       ) : (
         <div className="flex flex-1 items-stretch min-w-0">
-          <Sidebar />
+          {!isJunior && <Sidebar />}
 
           <main className="flex-1 min-w-0 overflow-x-clip pb-16 print:pb-0">
             <React.Suspense
@@ -227,7 +228,11 @@ const MainContent: React.FC = () => {
       )}
 
       {/* Global Footer */}
-      <footer
+      {isJunior ? (
+        <footer className="p-5 text-center text-sm text-slate-300">
+          <button onClick={() => setActiveTab('landing')}>{isEn ? 'Leave FSDA Junior' : 'Wyjdź z FSDA Junior'}</button>
+        </footer>
+      ) : <footer
         className={`border-t px-3 sm:px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:py-10 text-xs print:hidden ${
           isPublicTab(activeTab)
             ? 'border-slate-800/80 bg-[#05070D] text-slate-400'
@@ -367,7 +372,7 @@ const MainContent: React.FC = () => {
             )}
           </div>
         </div>
-      </footer>
+      </footer>}
 
       {/* Cookie / GDPR Consent Banner */}
       <CookieConsentBanner />
