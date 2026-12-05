@@ -34,7 +34,6 @@ import {
   Gamepad2,
   Sparkles,
   Briefcase,
-  Map,
 } from 'lucide-react';
 import heroDarkStudioImage from '../assets/images/dark_studio_coding_1794680584416.jpg';
 import portfolioDeskImage from '../assets/images/dark_portfolio_desk_1794680585081.jpg';
@@ -320,7 +319,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     | 'kalkulator-sciezki'
     | 'plany-dostepu'
     | 'faq'
-    | 'mapa-strony'
   >('program-kursu');
   const [selectedCareerMissionId, setSelectedCareerMissionId] = useState<string>(
     CAREER_MISSIONS[0]?.id || 'mission-001'
@@ -448,7 +446,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
       'kalkulator-sciezki',
       'plany-dostepu',
       'faq',
-      'mapa-strony',
     ] as const;
     if ((validTabIds as readonly string[]).includes(id)) {
       setActiveLandingSection(id as typeof validTabIds[number]);
@@ -544,11 +541,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('mapa-strony')}
-              className="hidden xl:inline-flex items-center gap-1 hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
+              onClick={() => scrollToSection('plany-dostepu')}
+              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
             >
-              <Map className="h-3.5 w-3.5 text-indigo-400" />
-              <span>{isEn ? 'Sitemap' : 'Mapa strony'}</span>
+              {isEn ? 'Free Access' : 'Darmowy dostęp'}
             </button>
             <a
               href="/poradniki"
@@ -1168,10 +1164,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 {
                   id: 'faq',
                   label: isEn ? '8. FAQ' : '8. Pytania FAQ',
-                },
-                {
-                  id: 'mapa-strony',
-                  label: isEn ? '9. 🗺️ Sitemap (117 URLs)' : '9. 🗺️ Mapa Strony (117 stron)',
                 },
               ] as const
             ).map((tab) => {
@@ -3226,377 +3218,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
-      )}
-
-      {/* =====================================================================
-          8. INTERACTIVE HTML SITEMAP & FULL PLATFORM DIRECTORY (117 URLS)
-      ===================================================================== */}
-      {activeLandingSection === 'mapa-strony' && (
-        <section
-          id="mapa-strony"
-          className="bg-[#06080E] py-12 lg:py-16 border-b border-white/[0.08]"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-10">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-3xl space-y-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-1 text-xs font-extrabold text-indigo-300">
-                  <Map className="h-3.5 w-3.5 text-indigo-400" />
-                  <span>
-                    {isEn
-                      ? `COMPLETE PLATFORM SITEMAP · 117 PUBLIC URLS · ${allModules.length} MODULES · ${allLessons.length} LESSONS · ${GUIDES_DATA.length} GUIDES · 7 SIMULATORS`
-                      : `KOMPLETNA MAPA STRONY · 117 ADRESÓW URL · ${allModules.length} MODUŁÓW · ${allLessons.length} LEKCJI · ${GUIDES_DATA.length} PORADNIKÓW · 7 SYMULATORÓW`}
-                  </span>
-                </div>
-                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-                  {isEn
-                    ? 'Full Platform Sitemap & Quick Navigation'
-                    : 'Mapa Strony Full Stack Developer Academy (fsda.tech)'}
-                </h2>
-                <p className="text-sm text-[#94A3B8] leading-relaxed">
-                  {isEn
-                    ? 'Direct access to every public route, simulator workspace, Junior & Roblox track, editorial guide, and all 96 open lessons across 15 curriculum modules.'
-                    : 'Bezpośredni indeks wszystkich podstron publicznych, symulatorów praktycznych (w tym Developer Career Simulator 1.0), modułów Strefy Junior & Roblox, poradników eksperckich oraz 96 otwartych lekcji w 15 modułach.'}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <a
-                  href="/sitemap.xml"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/40 bg-indigo-950/40 hover:bg-indigo-900/50 px-4 py-2.5 text-xs font-bold text-indigo-200 transition-colors"
-                >
-                  <Code2 className="h-4 w-4 text-indigo-400" />
-                  <span>{isEn ? 'Open XML Sitemap (/sitemap.xml)' : 'Otwórz Sitemap XML (/sitemap.xml)'}</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Top Grid: Public Pages + Simulators & Career + Junior & Roblox Tracks */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Column 1: Core Public Pages */}
-              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
-                  {isEn ? '1. Public Routes & Info Pages' : '1. Główne Podstrony Publiczne'}
-                </h3>
-                <ul className="space-y-2 text-xs sm:text-sm text-[#CBD5E1]">
-                  <li>
-                    <a
-                      href="/"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        smoothScrollToTop();
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>{isEn ? 'Home / Landing Page' : 'Strona Główna Akademii'}</span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/poradniki"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('guides');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>
-                        {isEn
-                          ? `Engineering Guides (${GUIDES_DATA.length})`
-                          : `Poradniki Eksperckie (${GUIDES_DATA.length})`}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/poradniki</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/baza-wiedzy"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('knowledge_base');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>
-                        {isEn
-                          ? `Open Knowledge Base (${allLessons.length} lessons)`
-                          : `Otwarta Baza Wiedzy (${allLessons.length} lekcji)`}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/baza-wiedzy</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/o-nas"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('about');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>{isEn ? 'About Academy & Method' : 'O Akademii i Metodyce'}</span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/o-nas</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/kontakt"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('contact');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>{isEn ? 'Contact & Support' : 'Kontakt i Wsparcie'}</span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/kontakt</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/regulamin"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('terms');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>{isEn ? 'Terms of Service' : 'Regulamin Serwisu'}</span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/regulamin</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/polityka-prywatnosci"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        setActiveTab('privacy');
-                      }}
-                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
-                    >
-                      <span>{isEn ? 'Privacy & Cookies Policy' : 'Polityka Prywatności i RODO'}</span>
-                      <span className="font-mono text-[11px] text-[#64748B]">/polityka-prywatnosci</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Column 2: Interactive Simulators & Career */}
-              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-cyan-400">
-                  {isEn ? '2. Simulators & Career Workspace' : '2. Symulatory i Środowiska Praktyczne'}
-                </h3>
-                <ul className="space-y-2 text-xs sm:text-sm text-[#CBD5E1]">
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSimulator('developer_career')}
-                      className="w-full text-left hover:text-cyan-300 flex items-center justify-between gap-2 font-bold text-cyan-200 cursor-pointer"
-                    >
-                      <span>Developer Career Simulator 1.0</span>
-                      <span className="font-mono text-[10px] text-cyan-400">3 Missions · IDE</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSimulator('terminal')}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'Bash & Git Terminal Simulator' : 'Symulator Terminala Bash & Git'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">CLI</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSimulator('sql_studio')}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'SQL Database Studio (JOIN)' : 'Studio Bazy Danych SQL (JOIN)'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">SQL</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSimulator('api_studio')}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'REST API & JSON Client Studio' : 'Studio Klienta REST API & JSON'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">HTTP</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSimulator('event_loop')}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'JS Event Loop Visualizer' : 'Wizualizator JS Event Loop'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">Async</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('projects');
-                        if (!isAuthenticated) onOpenAuthModal();
-                      }}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'Project Studio (12 Portfolio Apps)' : 'Studio Projektów (12 Aplikacji)'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">GitHub</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('interview');
-                        if (!isAuthenticated) onOpenAuthModal();
-                      }}
-                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span>{isEn ? 'Technical Interview & Live Coding' : 'Rekrutacja IT & Live Coding'}</span>
-                      <span className="font-mono text-[10px] text-[#64748B]">Exam</span>
-                    </button>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Column 3: Kids & Roblox Studio (7 Modules / 43 Missions) */}
-              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-emerald-400">
-                  {isEn
-                    ? `3. Kids & Roblox (${JUNIOR_TRACKS.length} Modules · ${JUNIOR_ROBLOX_MISSIONS.length} Missions)`
-                    : `3. Strefa Junior & Roblox (${JUNIOR_TRACKS.length} Modułów · ${JUNIOR_ROBLOX_MISSIONS.length} Misji)`}
-                </h3>
-                <ul className="space-y-2 text-xs text-[#CBD5E1]">
-                  {JUNIOR_TRACKS.map((track) => {
-                    const count = JUNIOR_ROBLOX_MISSIONS.filter((m) => m.trackId === track.id).length;
-                    return (
-                      <li key={track.id}>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('roblox_junior')}
-                          className="w-full text-left hover:text-emerald-300 flex items-center justify-between gap-2 cursor-pointer"
-                        >
-                          <span className="truncate">{isEn ? track.titleEn : track.titlePl}</span>
-                          <span className="font-mono text-[10px] text-emerald-400 shrink-0">
-                            {count} {isEn ? 'missions' : 'misji'}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
-
-            {/* 13 Engineering Guides Directory */}
-            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
-                  {isEn
-                    ? `4. All ${GUIDES_DATA.length} Engineering Guides (/poradniki/:slug)`
-                    : `4. Wszystkie ${GUIDES_DATA.length} Poradników Eksperckich (/poradniki/:slug)`}
-                </h3>
-                <span className="text-xs text-[#94A3B8]">
-                  {isEn ? 'Publicly indexed SEO articles' : 'Artykuły publiczne bez logowania'}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                {GUIDES_DATA.map((guide) => (
-                  <a
-                    key={guide.slug}
-                    href={`/poradniki/${encodeURIComponent(guide.slug)}`}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      setActiveTab('guide_detail', guide.slug);
-                    }}
-                    className="rounded-xl border border-white/[0.06] bg-[#070A12] hover:border-indigo-500/50 p-3 text-[#CBD5E1] hover:text-white transition-colors flex flex-col justify-between gap-1"
-                  >
-                    <span className="font-bold leading-snug">
-                      {isEn ? guide.titleEn : guide.title}
-                    </span>
-                    <span className="font-mono text-[10px] text-indigo-400 truncate">
-                      /poradniki/{guide.slug}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* All 15 Modules & 96 Lessons Directory */}
-            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
-                  {isEn
-                    ? `5. All ${allModules.length} Modules & ${allLessons.length} Lessons (/baza-wiedzy/:id)`
-                    : `5. Wszystkie ${allModules.length} Modułów i ${allLessons.length} Lekcji (/baza-wiedzy/:id)`}
-                </h3>
-                <span className="text-xs text-[#94A3B8]">
-                  {isEn ? 'Direct links to every lesson' : 'Bezpośrednie linki do każdej lekcji w sylabusie'}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {allModules.map((mod) => (
-                  <div
-                    key={mod.id}
-                    className="rounded-xl border border-white/[0.07] bg-[#070A12] p-4 space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2">
-                      <span className="text-xs font-extrabold text-white">
-                        {isEn ? 'Module' : 'Moduł'} {String(mod.id).padStart(2, '0')}: {mod.title}
-                      </span>
-                      <span className="font-mono text-[10px] text-indigo-400 shrink-0">
-                        {mod.lessons.length} {isEn ? 'lessons' : 'lekcji'}
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-xs">
-                      {mod.lessons.map((lesson) => (
-                        <li key={lesson.id}>
-                          <a
-                            href={`/baza-wiedzy/${encodeURIComponent(lesson.id)}`}
-                            onClick={(e) => {
-                              if (
-                                e.metaKey ||
-                                e.ctrlKey ||
-                                e.shiftKey ||
-                                e.altKey ||
-                                e.button !== 0
-                              )
-                                return;
-                              e.preventDefault();
-                              setActiveTab('public_lesson', lesson.id);
-                            }}
-                            className="text-[#94A3B8] hover:text-indigo-300 transition-colors flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate">{lesson.title}</span>
-                            <span className="font-mono text-[10px] text-[#64748B] shrink-0">
-                              {lesson.id}
-                            </span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
       )}
 
       {/* Smooth Back-to-Top Floating Button */}

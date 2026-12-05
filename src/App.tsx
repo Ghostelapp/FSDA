@@ -334,14 +334,6 @@ const MainContent: React.FC = () => {
             >
               {isEn ? 'Privacy Policy' : 'Polityka Prywatności'}
             </a>
-            <a
-              href="/sitemap.xml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-100 transition-colors"
-            >
-              {isEn ? 'XML Sitemap' : 'Mapa Strony XML'}
-            </a>
             {isAdmin && (
               <button
                 type="button"
