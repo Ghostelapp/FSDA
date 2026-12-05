@@ -52,6 +52,7 @@ export const Sidebar: React.FC = () => {
     ? [
         { id: 'dashboard', label: 'My learning', icon: LayoutDashboard },
         { id: 'modules', label: 'Syllabus', icon: Layers },
+        { id: 'developer_career', label: 'Developer Career', icon: Briefcase },
         {
           id: 'roblox_junior',
           label: 'FSDA Junior · Roblox',
@@ -64,6 +65,7 @@ export const Sidebar: React.FC = () => {
     : [
         { id: 'dashboard', label: 'Moja nauka', icon: LayoutDashboard },
         { id: 'modules', label: 'Program kursu', icon: Layers },
+        { id: 'developer_career', label: 'Developer Career', icon: Briefcase },
         {
           id: 'roblox_junior',
           label: 'FSDA Junior · Roblox',

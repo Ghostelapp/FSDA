@@ -1148,8 +1148,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
                   <span>
                     {isEn
-                      ? `SEPARATE MODULE 16 · AGES 7–16 · 6 AGE LEVELS · ${JUNIOR_ROBLOX_MISSIONS.length} INTERACTIVE LESSONS · ROBLOX STUDIO CONNECTED`
-                      : `OSOBNY MODUŁ 16 · WIEK 7–16 LAT · 6 POZIOMÓW WIEKOWYCH · ${JUNIOR_ROBLOX_MISSIONS.length} INTERAKTYWNYCH LEKCJI · PODPIĘTY ROBLOX`}
+                      ? `SEPARATE MODULE 16 · AGES 7–16 · ${JUNIOR_TRACKS.length} MODULES (INCL. SURVIVE 99 DAYS IN THE FOREST) · ${JUNIOR_ROBLOX_MISSIONS.length} INTERACTIVE LESSONS · ROBLOX STUDIO CONNECTED`
+                      : `OSOBNY MODUŁ 16 · WIEK 7–16 LAT · ${JUNIOR_TRACKS.length} MODUŁÓW (W TYM: PRZETRWAĆ 99 DNI W LESIE) · ${JUNIOR_ROBLOX_MISSIONS.length} INTERAKTYWNYCH LEKCJI · PODPIĘTY ROBLOX`}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">

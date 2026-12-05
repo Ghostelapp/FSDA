@@ -43,6 +43,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({ isOpen
 
     const tools: PaletteItem[] = [
       {
+        id: 'tool-developer-career',
+        title: 'Developer Career Simulator 1.0',
+        subtitle: isEn
+          ? 'Don’t just learn to code. Experience being a developer — client missions & portfolio'
+          : 'Realistyczne zlecenia od klientów w wirtualnym software house i automatyczne portfolio',
+        categoryLabel: toolLabel,
+        tab: 'developer_career',
+      },
+      {
         id: 'tool-api',
         title: isEn ? 'REST API Studio (HTTP Client / Postman)' : 'Studio REST API (Klient HTTP / Postman)',
         subtitle: isEn

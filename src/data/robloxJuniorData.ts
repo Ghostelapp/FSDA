@@ -1,4 +1,5 @@
 import { bridgeMystery } from './bridgeMystery';
+import { FOREST_99_DAYS_MISSIONS } from './forest99DaysMissions';
 
 export type JuniorTrackId =
   | 'blocks_7_10'
@@ -6,7 +7,8 @@ export type JuniorTrackId =
   | 'arcade_12_16'
   | 'tycoon_13_16'
   | 'multiplayer_13_16'
-  | 'ai_boss_14_16';
+  | 'ai_boss_14_16'
+  | 'forest_99_days';
 
 export interface RobloxSimulatorConfig {
   platformColor: 'indigo' | 'emerald' | 'amber' | 'cyan' | 'rose';
@@ -169,6 +171,19 @@ export const JUNIOR_TRACKS: {
     descEn:
       'Program pathfinding NPC guards (PathfindingService), custom ScreenGui HUD buttons, player Tools, and a final Boss Arena!',
     accentClass: 'text-purple-300 border-purple-500/40 bg-purple-500/15',
+  },
+  {
+    id: 'forest_99_days',
+    badgeCode: '99 DNI W LESIE',
+    ageRangePl: 'Wiek 9–16 lat · Nowy Moduł: Przetrwać 99 Dni w Lesie',
+    ageRangeEn: 'Ages 9–16 · New Module: Survive 99 Days in the Forest',
+    titlePl: 'Przetrwać 99 Dni w Lesie (Survival, Ognisko, Nocny Potwór AI i Ratunek)',
+    titleEn: 'Survive 99 Days in the Forest (Campfire, Night Monster AI & Rescue)',
+    descPl:
+      'Zbuduj własny hit survivalowy w stylu „99 Nights in the Forest”: rozpalaj ognisko z kręgiem ochronnego światła PointLight, ścinaj drzewa siekierą (ProximityPrompt), programuj cykl 99 dni i nocy, leśnego potwora bojącego się światła, ratowanie obozowiczów i ewakuację helikopterem!',
+    descEn:
+      'Build your own survival hit inspired by "99 Nights in the Forest": maintain a campfire with a protective PointLight radius, chop trees (ProximityPrompt), script the 99-day/night cycle, a light-fearing forest monster AI, camper rescues, and Day 99 helicopter extraction!',
+    accentClass: 'text-amber-300 border-amber-500/50 bg-amber-500/20',
   },
 ];
 
@@ -5114,6 +5129,7 @@ workspace.GameRules.CoinsGoal = 5`,
     },
   },
   bridgeMystery,
+  ...FOREST_99_DAYS_MISSIONS,
 ];
 
 /**

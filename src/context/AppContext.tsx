@@ -195,6 +195,7 @@ export type AppTab =
   | 'leaderboard'
   | 'flashcards'
   | 'career'
+  | 'developer_career'
   | 'roblox_junior';
 
 interface AppContextType {

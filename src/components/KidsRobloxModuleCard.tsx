@@ -239,7 +239,7 @@ export const KidsRobloxModuleCard: React.FC<KidsRobloxModuleCardProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-cyan-300 font-semibold">
-                {isEn ? '6 Age Levels' : '6 Poziomów Wiekowych'}
+                {isEn ? `${JUNIOR_TRACKS.length} Modules & Levels` : `${JUNIOR_TRACKS.length} Modułów i Poziomów`}
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums text-white font-bold">

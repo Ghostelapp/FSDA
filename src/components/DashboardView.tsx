@@ -67,7 +67,8 @@ export const DashboardView: React.FC = () => {
             className="flex w-full items-center justify-between gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
             {nextLesson ? (isEn ? 'Continue learning' : 'Przejdź do lekcji') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}<ArrowRight className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => setActiveTab('modules')} className="text-sm text-slate-300 underline underline-offset-4">{isEn ? 'Course syllabus' : 'Program kursu'}</button>
+          <button type="button" onClick={() => setActiveTab('modules')} className="block text-sm text-slate-300 underline underline-offset-4">{isEn ? 'Course syllabus' : 'Program kursu'}</button>
+          <button type="button" onClick={() => setActiveTab('developer_career')} className="block text-sm text-sky-300 underline underline-offset-4">Developer Career Simulator</button>
         </aside>
       </div>}
       {activeWorkspaceTab === 'activity' && (

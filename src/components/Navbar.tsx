@@ -428,6 +428,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             <button
               type="button"
               onClick={() => {
+                setActiveTab('developer_career');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
+            >
+              <Briefcase className="h-4 w-4 text-sky-400" />
+              <span>Developer Career</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab('roblox_junior');
                 setMobileMenuOpen(false);
               }}

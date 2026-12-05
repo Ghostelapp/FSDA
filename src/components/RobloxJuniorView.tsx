@@ -133,6 +133,7 @@ export const RobloxJuniorView: React.FC = () => {
       tycoon_13_16: activeTrack === 'tycoon_13_16',
       multiplayer_13_16: activeTrack === 'multiplayer_13_16',
       ai_boss_14_16: activeTrack === 'ai_boss_14_16',
+      forest_99_days: activeTrack === 'forest_99_days',
     };
   });
 
@@ -735,15 +736,51 @@ workspace.GravityScale = ${merged.gravityScale}
                 ? 'Choose a mission and test your idea on the course.'
                 : 'Wybierz misję i przetestuj swój pomysł na torze.'}
             </p>
-            <button type="button" className="rounded-xl bg-emerald-300 px-4 py-2 font-bold text-slate-950" onClick={() => {
-              const heading = document.getElementById(activeMission.id === 'jr-blocks-1' ? 'bridge-warmup' : 'junior-mission-title');
-              heading?.focus();
-              heading?.scrollIntoView({ block: 'center' });
-            }}>
-              {activeMission.id === 'jr-blocks-1'
-                ? (isEn ? 'Start with the bridge' : 'Zacznij od mostu')
-                : (isEn ? 'Open mission · ' + activeMission.titleEn : 'Otwórz misję · ' + activeMission.titlePl)}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                className="rounded-xl bg-emerald-300 hover:bg-emerald-200 px-4 py-2 text-xs sm:text-sm font-bold text-slate-950 transition-colors cursor-pointer"
+                onClick={() => {
+                  const heading = document.getElementById(
+                    activeMission.id === 'jr-blocks-1' ? 'bridge-warmup' : 'junior-mission-title'
+                  );
+                  heading?.focus();
+                  heading?.scrollIntoView({ block: 'center' });
+                }}
+              >
+                {activeMission.id === 'jr-blocks-1'
+                  ? isEn
+                    ? 'Start with the bridge'
+                    : 'Zacznij od mostu'
+                  : isEn
+                    ? 'Open mission · ' + activeMission.titleEn
+                    : 'Otwórz misję · ' + activeMission.titlePl}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.playClick();
+                  setSelectedMissionId('jr-forest-1');
+                  setExpandedTracks((prev) => ({
+                    ...prev,
+                    forest_99_days: true,
+                  }));
+                }}
+                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                  activeMission.trackId === 'forest_99_days'
+                    ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/25'
+                    : 'border-amber-500/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200'
+                }`}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>
+                  {isEn
+                    ? '🌲 New Module: Survive 99 Days in the Forest (6 Missions)'
+                    : '🌲 Nowy Moduł: Przetrwać 99 Dni w Lesie (6 Misji)'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Progress Counter Card */}
