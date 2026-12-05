@@ -33,6 +33,8 @@ import {
   ArrowUp,
   Gamepad2,
   Sparkles,
+  Briefcase,
+  Map,
 } from 'lucide-react';
 import heroDarkStudioImage from '../assets/images/dark_studio_coding_1794680584416.jpg';
 import portfolioDeskImage from '../assets/images/dark_portfolio_desk_1794680585081.jpg';
@@ -46,6 +48,10 @@ import {
   JUNIOR_ROBLOX_MISSIONS,
   type JuniorTrackId,
 } from '../data/robloxJuniorData';
+import {
+  CAREER_MISSIONS,
+  CAREER_RANKS,
+} from '../data/careerMissionsData';
 
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
@@ -307,13 +313,24 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
   const [activeLandingSection, setActiveLandingSection] = useState<
     | 'program-kursu'
+    | 'symulator-kariery'
     | 'strefa-junior-roblox'
     | 'metoda-nauki'
     | 'projekty-portfolio'
     | 'kalkulator-sciezki'
     | 'plany-dostepu'
     | 'faq'
+    | 'mapa-strony'
   >('program-kursu');
+  const [selectedCareerMissionId, setSelectedCareerMissionId] = useState<string>(
+    CAREER_MISSIONS[0]?.id || 'mission-001'
+  );
+  const activeCareerPreviewMission = useMemo(
+    () =>
+      CAREER_MISSIONS.find((m) => m.id === selectedCareerMissionId) ||
+      CAREER_MISSIONS[0],
+    [selectedCareerMissionId]
+  );
 
   // Interactive Kids & Roblox Showcase state
   const [selectedJuniorTrackId, setSelectedJuniorTrackId] = useState<JuniorTrackId>('blocks_7_10');
@@ -386,7 +403,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     }
   };
 
-  const handleOpenSimulator = (tab: 'terminal' | 'sql_studio' | 'api_studio' | 'event_loop') => {
+  const handleOpenSimulator = (
+    tab: 'terminal' | 'sql_studio' | 'api_studio' | 'event_loop' | 'developer_career'
+  ) => {
     setActiveTab(tab);
     if (!isAuthenticated) {
       onOpenAuthModal();
@@ -422,12 +441,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   const scrollToSection = (id: string) => {
     const validTabIds = [
       'program-kursu',
+      'symulator-kariery',
       'strefa-junior-roblox',
       'metoda-nauki',
       'projekty-portfolio',
       'kalkulator-sciezki',
       'plany-dostepu',
       'faq',
+      'mapa-strony',
     ] as const;
     if ((validTabIds as readonly string[]).includes(id)) {
       setActiveLandingSection(id as typeof validTabIds[number]);
@@ -500,6 +521,14 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </button>
             <button
               type="button"
+              onClick={() => scrollToSection('symulator-kariery')}
+              className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white hover:underline underline-offset-8 decoration-cyan-400 transition-colors whitespace-nowrap shrink-0 font-bold"
+            >
+              <Briefcase className="h-3.5 w-3.5 text-cyan-400" />
+              <span>{isEn ? 'Developer Career 1.0' : 'Developer Career 1.0'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => scrollToSection('strefa-junior-roblox')}
               className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white hover:underline underline-offset-8 decoration-emerald-400 transition-colors whitespace-nowrap shrink-0 font-bold"
             >
@@ -515,10 +544,11 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('plany-dostepu')}
-              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
+              onClick={() => scrollToSection('mapa-strony')}
+              className="hidden xl:inline-flex items-center gap-1 hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
             >
-              {isEn ? 'Free Access' : 'Darmowy dostęp'}
+              <Map className="h-3.5 w-3.5 text-indigo-400" />
+              <span>{isEn ? 'Sitemap' : 'Mapa strony'}</span>
             </button>
             <a
               href="/poradniki"
@@ -674,6 +704,28 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   </a>
                   <span aria-hidden="true">·</span>
                   <span>{isEn ? 'No credit card required' : 'Bez karty płatniczej'}</span>
+                </div>
+
+                {/* Developer Career Simulator 1.0 Hero Callout */}
+                <div className="rounded-2xl border border-sky-500/35 bg-[#0B111E] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-sky-300">
+                    <span className="font-bold">FSDA — Developer Career Simulator 1.0</span>
+                    <span className="font-mono text-[11px] text-slate-400">3 Client Missions</span>
+                  </div>
+                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                    {isEn
+                      ? 'Don’t just learn to code. Experience being a developer. Solve real client tickets (Fix the Bug, Build a Feature, Mobile Emergency) with automated tests and portfolio sync.'
+                      : 'Don’t just learn to code. Experience being a developer. Rozwiązuj realistyczne zlecenia od klientów (Fix the Bug, Build a Feature, Mobile Emergency) z testami automatycznymi i portfolio.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('developer_career')}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {isEn ? 'Open Developer Career Simulator →' : 'Otwórz Developer Career Simulator →'}
+                    </span>
+                  </button>
                 </div>
 
                 {/* Kids & Teens (7-16) Roblox & Game Dev Hero Callout */}
@@ -1040,12 +1092,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </div>
             <div className="lg:pl-8">
               <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tabular-nums">
-                6 {isEn ? 'simulators' : 'symulatorów'}
+                7 {isEn ? 'simulators' : 'symulatorów'}
               </p>
               <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                 {isEn
-                  ? 'Bash/Git Terminal, SQL Studio, REST API Client, JS Event Loop, and Live Coding prep.'
-                  : 'Terminal Bash/Git, Studio SQL, Klient REST API, Event Loop JS i egzamin Live Coding.'}
+                  ? 'Developer Career Simulator 1.0, Bash/Git Terminal, SQL Studio, REST API Client, JS Event Loop, and Live Coding prep.'
+                  : 'Developer Career Simulator 1.0, Terminal Bash/Git, Studio SQL, Klient REST API, Event Loop JS i egzamin Live Coding.'}
               </p>
             </div>
           </div>
@@ -1086,30 +1138,40 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   label: isEn ? '1. Syllabus (15 Modules)' : '1. Program i Drzewko (15 Modułów)',
                 },
                 {
+                  id: 'symulator-kariery',
+                  label: isEn
+                    ? '2. 💼 Developer Career 1.0'
+                    : '2. 💼 Developer Career Simulator 1.0',
+                },
+                {
                   id: 'strefa-junior-roblox',
                   label: isEn
-                    ? '2. 🎮 Kids & Roblox Course (Ages 7–16)'
-                    : '2. 🎮 Kurs dla Dzieci & Roblox (7–16 lat)',
+                    ? '3. 🎮 Kids & Roblox (7–16)'
+                    : '3. 🎮 Kurs dla Dzieci & Roblox (7–16 lat)',
                 },
                 {
                   id: 'metoda-nauki',
-                  label: isEn ? '3. 80% Method & Simulators' : '3. Metoda 80% i Symulatory',
+                  label: isEn ? '4. 80% Method & Simulators' : '4. Metoda 80% i Symulatory',
                 },
                 {
                   id: 'projekty-portfolio',
-                  label: isEn ? '4. Portfolio (12 Projects)' : '4. Portfolio (12 Projektów)',
+                  label: isEn ? '5. Portfolio (12 Projects)' : '5. Portfolio (12 Projektów)',
                 },
                 {
                   id: 'kalkulator-sciezki',
-                  label: isEn ? '5. Pace & Salary Calculator' : '5. Kalkulator Tempa i Zarobków',
+                  label: isEn ? '6. Pace & Salary Calculator' : '6. Kalkulator Tempa i Zarobków',
                 },
                 {
                   id: 'plany-dostepu',
-                  label: isEn ? '6. Free Access (0 PLN)' : '6. Darmowy Dostęp (0 zł)',
+                  label: isEn ? '7. Free Access (0 PLN)' : '7. Darmowy Dostęp (0 zł)',
                 },
                 {
                   id: 'faq',
-                  label: isEn ? '7. FAQ' : '7. Pytania FAQ',
+                  label: isEn ? '8. FAQ' : '8. Pytania FAQ',
+                },
+                {
+                  id: 'mapa-strony',
+                  label: isEn ? '9. 🗺️ Sitemap (117 URLs)' : '9. 🗺️ Mapa Strony (117 stron)',
                 },
               ] as const
             ).map((tab) => {
@@ -1132,6 +1194,242 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </div>
         </div>
       </div>
+
+      {/* =====================================================================
+          DEVELOPER CAREER SIMULATOR 1.0 — VIRTUAL SOFTWARE HOUSE SHOWCASE
+      ===================================================================== */}
+      {activeLandingSection === 'symulator-kariery' && (
+        <section
+          id="symulator-kariery"
+          className="bg-[#070B14] py-12 lg:py-16 border-b border-white/[0.08]"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1 text-xs font-extrabold text-cyan-300">
+                  <Briefcase className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>
+                    {isEn
+                      ? 'DEVELOPER CAREER SIMULATOR 1.0 · VIRTUAL SOFTWARE HOUSE · 3 CLIENT MISSIONS · AUTOMATED SANDBOX TESTS'
+                      : 'DEVELOPER CAREER SIMULATOR 1.0 · WIRTUALNY SOFTWARE HOUSE · 3 ZLECENIA KLIENTÓW · AUTOMATYCZNE TESTY'}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                  Don’t just learn to code. Experience being a developer.
+                </h2>
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
+                  {isEn
+                    ? 'Step into the role of a developer hired at a virtual software house. Receive realistic client briefs, diagnose broken login forms, build shopping cart features, fix mobile CSS responsiveness, pass automated sandbox tests, and automatically build your developer portfolio.'
+                    : 'Wciel się w programistę zatrudnionego w wirtualnym software house. Zamiast tradycyjnych lekcji odbierasz realistyczne zlecenia od klientów, naprawiasz błędy w formularzach logowania, wdrażasz koszyk zakupowy, ratujesz responsywność mobilną, przechodzisz automatyczne testy i budujesz portfolio z code review.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleOpenSimulator('developer_career')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-5 py-3 text-sm font-extrabold text-white shadow-lg transition-all cursor-pointer"
+                >
+                  <Briefcase className="h-4 w-4" />
+                  <span>
+                    {isEn
+                      ? 'Launch Developer Career Simulator →'
+                      : 'Uruchom Developer Career Simulator →'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Career Levels Progression Strip */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {CAREER_RANKS.map((lvl, idx) => (
+                <div
+                  key={lvl.id}
+                  className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono font-bold text-cyan-400">
+                      {isEn ? `CAREER LEVEL 0${idx + 1}` : `POZIOM KARIERY 0${idx + 1}`}
+                    </span>
+                    <span className="rounded-md bg-white/[0.05] border border-white/10 px-2 py-0.5 text-[10px] font-mono text-[#CBD5E1]">
+                      {lvl.requiredMissionIds.length === 0
+                        ? isEn
+                          ? 'Starting rank'
+                          : 'Ranga startowa'
+                        : isEn
+                        ? `Requires ${lvl.requiredMissionIds.length} passed ticket(s)`
+                        : `Wymaga zaliczenia ${lvl.requiredMissionIds.length} zleceń`}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-extrabold text-white">
+                    {isEn ? lvl.titleEn : lvl.titlePl}
+                  </h3>
+                  <p className="text-xs text-[#94A3B8] leading-relaxed">
+                    {isEn ? lvl.descriptionEn : lvl.descriptionPl}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Interactive Client Mission Tickets Inspector */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0B101B] p-4 space-y-2.5">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+                    {isEn ? 'Client Tickets in Queue:' : 'Zlecenia od Wirtualnych Klientów:'}
+                  </span>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isEn ? 'Click to preview brief' : 'Kliknij, aby podejrzeć brief'}
+                  </span>
+                </div>
+
+                {CAREER_MISSIONS.map((mission) => {
+                  const isSelected = mission.id === activeCareerPreviewMission.id;
+                  return (
+                    <button
+                      key={mission.id}
+                      type="button"
+                      onClick={() => setSelectedCareerMissionId(mission.id)}
+                      className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'border-cyan-500 bg-cyan-500/15 text-white'
+                          : 'border-white/[0.07] bg-[#070A12] text-[#CBD5E1] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-cyan-300">
+                            {mission.code}
+                          </span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                              mission.accessTier === 'free'
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                            }`}
+                          >
+                            {mission.accessTier === 'free'
+                              ? isEn
+                                ? 'Free Ticket'
+                                : 'Darmowe Zlecenie'
+                              : 'Premium / Lifetime'}
+                          </span>
+                        </div>
+                        <div className="text-xs sm:text-sm font-extrabold truncate">
+                          {isEn ? mission.titleEn : mission.titlePl}
+                        </div>
+                        <div className="text-[11px] text-[#94A3B8] truncate">
+                          {mission.clientMessage.companyName} · +{mission.xpReward} XP · ~{mission.estimatedMinutes} min
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 ${
+                          isSelected ? 'text-cyan-400' : 'text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#0B101B] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 text-[11px] font-mono font-extrabold text-cyan-300">
+                        {activeCareerPreviewMission.code}
+                      </span>
+                      <span className="text-xs text-[#94A3B8]">
+                        {activeCareerPreviewMission.clientMessage.clientName} ({activeCareerPreviewMission.clientMessage.companyName})
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 text-lg font-extrabold text-white">
+                      {isEn
+                        ? activeCareerPreviewMission.titleEn
+                        : activeCareerPreviewMission.titlePl}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSimulator('developer_career')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-3.5 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>
+                      {isEn ? 'Open Ticket in IDE →' : 'Otwórz Zlecenie w IDE →'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="rounded-xl border border-white/[0.08] bg-[#070A12] p-3.5 space-y-1.5">
+                  <div className="text-[11px] font-bold text-cyan-300">
+                    {isEn ? '📩 Virtual Client Message:' : '📩 Wiadomość od wirtualnego klienta:'}
+                  </div>
+                  <p className="text-xs text-[#E2E8F0] leading-relaxed italic">
+                    “{isEn
+                      ? activeCareerPreviewMission.clientMessage.messageEn
+                      : activeCareerPreviewMission.clientMessage.messagePl}”
+                  </p>
+                </div>
+
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                  {isEn
+                    ? activeCareerPreviewMission.problemDescriptionEn
+                    : activeCareerPreviewMission.problemDescriptionPl}
+                </p>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-white">
+                    {isEn
+                      ? 'Automated Verification Tests in Isolated Sandbox:'
+                      : 'Rzeczywiste testy automatyczne w izolowanym środowisku:'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {(isEn
+                      ? activeCareerPreviewMission.acceptanceCriteriaEn
+                      : activeCareerPreviewMission.acceptanceCriteriaPl
+                    ).map((criterion, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-white/[0.08] bg-[#070A12] p-3 space-y-1"
+                      >
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-300">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                          <span>{isEn ? 'Real Test' : 'Test Sandbox'}</span>
+                        </div>
+                        <p className="text-[11px] text-[#CBD5E1] leading-snug">
+                          {criterion}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-white">
+                      {isEn ? 'Portfolio skills:' : 'Umiejętności do portfolio:'}
+                    </span>
+                    {activeCareerPreviewMission.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-md bg-white/[0.05] border border-white/10 px-2 py-0.5 text-[11px] font-mono text-cyan-200"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="font-mono font-bold text-emerald-400">
+                    +{activeCareerPreviewMission.xpReward} XP
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* =====================================================================
           STREFA JUNIOR & ROBLOX (7–16 LAT) — INTERACTIVE KIDS COURSE SHOWCASE
@@ -1585,17 +1883,27 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   {isEn ? '02. Hands-On Environments' : '02. Środowiska Praktyczne'}
                 </p>
                 <h3 className="font-display text-xl font-extrabold text-[#F8FAFC]">
-                  {isEn ? '4 simulators with zero setup' : '4 symulatory bez żadnej instalacji'}
+                  {isEn ? '5 simulators with zero setup' : '5 symulatorów bez żadnej instalacji'}
                 </h3>
                 <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? 'Practice real database queries, Git commands, HTTP requests, and JS async flows directly inside your browser tab.'
-                    : 'Ćwiczysz prawdziwe zapytania bazodanowe, komendy Git, żądania HTTP oraz asynchroniczność JS bezpośrednio w karcie przeglądarki.'}
+                    ? 'Solve virtual software house tickets, run SQL queries, Git commands, HTTP requests, and JS async flows directly inside your browser tab.'
+                    : 'Realizujesz zlecenia w wirtualnym software house, ćwiczysz zapytania SQL, komendy Git, żądania HTTP oraz asynchroniczność JS bezpośrednio w przeglądarce.'}
                 </p>
               </div>
 
               <div className="relative space-y-2.5 my-5">
                 {[
+                  {
+                    tab: 'developer_career' as const,
+                    icon: Briefcase,
+                    title: isEn
+                      ? 'Developer Career Simulator 1.0'
+                      : 'Developer Career Simulator 1.0',
+                    sub: isEn
+                      ? 'Virtual software house tickets, sandbox tests & portfolio'
+                      : 'Zlecenia klientów, testy automatyczne i portfolio',
+                  },
                   {
                     tab: 'sql_studio' as const,
                     icon: Database,
@@ -2743,8 +3051,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
 
                 <p className="text-sm text-[#CBD5E1] leading-relaxed">
                   {isEn
-                    ? 'The complete hands-on Full Stack workspace with zero paywalls: live code verification, 6 simulators, 12 portfolio projects, GitHub sync, and verified certificates.'
-                    : 'Kompletny warsztat programistyczny bez paywalla: automatyczne sprawdzanie kodu, 6 symulatorów, 12 projektów do portfolio, synchronizacja GitHub oraz certyfikat.'}
+                    ? 'The complete hands-on Full Stack workspace with zero paywalls: live code verification, 7 simulators (including Developer Career Simulator 1.0), 12 portfolio projects, GitHub sync, and verified certificates.'
+                    : 'Kompletny warsztat programistyczny bez paywalla: automatyczne sprawdzanie kodu, 7 symulatorów (w tym Developer Career Simulator 1.0), 12 projektów do portfolio, synchronizacja GitHub oraz certyfikat.'}
                 </p>
 
                 <ul className="space-y-2.5 pt-3 border-t border-white/[0.08] text-xs sm:text-sm text-[#CBD5E1]">
@@ -2760,8 +3068,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                     <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                     <span>
                       {isEn
-                        ? '6 interactive simulators (Bash/Git Terminal, SQL JOIN, REST API, Event Loop)'
-                        : '6 symulatorów (Terminal Bash/Git, SQL JOIN, REST API, Event Loop)'}
+                        ? '7 interactive simulators (Developer Career 1.0, Bash/Git Terminal, SQL JOIN, REST API, Event Loop)'
+                        : '7 symulatorów (Developer Career 1.0, Terminal Bash/Git, SQL JOIN, REST API, Event Loop)'}
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -2918,6 +3226,377 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
           </RevealBlock>
         </div>
       </section>
+      )}
+
+      {/* =====================================================================
+          8. INTERACTIVE HTML SITEMAP & FULL PLATFORM DIRECTORY (117 URLS)
+      ===================================================================== */}
+      {activeLandingSection === 'mapa-strony' && (
+        <section
+          id="mapa-strony"
+          className="bg-[#06080E] py-12 lg:py-16 border-b border-white/[0.08]"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-8 space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-3 py-1 text-xs font-extrabold text-indigo-300">
+                  <Map className="h-3.5 w-3.5 text-indigo-400" />
+                  <span>
+                    {isEn
+                      ? `COMPLETE PLATFORM SITEMAP · 117 PUBLIC URLS · ${allModules.length} MODULES · ${allLessons.length} LESSONS · ${GUIDES_DATA.length} GUIDES · 7 SIMULATORS`
+                      : `KOMPLETNA MAPA STRONY · 117 ADRESÓW URL · ${allModules.length} MODUŁÓW · ${allLessons.length} LEKCJI · ${GUIDES_DATA.length} PORADNIKÓW · 7 SYMULATORÓW`}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                  {isEn
+                    ? 'Full Platform Sitemap & Quick Navigation'
+                    : 'Mapa Strony Full Stack Developer Academy (fsda.tech)'}
+                </h2>
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
+                  {isEn
+                    ? 'Direct access to every public route, simulator workspace, Junior & Roblox track, editorial guide, and all 96 open lessons across 15 curriculum modules.'
+                    : 'Bezpośredni indeks wszystkich podstron publicznych, symulatorów praktycznych (w tym Developer Career Simulator 1.0), modułów Strefy Junior & Roblox, poradników eksperckich oraz 96 otwartych lekcji w 15 modułach.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <a
+                  href="/sitemap.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/40 bg-indigo-950/40 hover:bg-indigo-900/50 px-4 py-2.5 text-xs font-bold text-indigo-200 transition-colors"
+                >
+                  <Code2 className="h-4 w-4 text-indigo-400" />
+                  <span>{isEn ? 'Open XML Sitemap (/sitemap.xml)' : 'Otwórz Sitemap XML (/sitemap.xml)'}</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Top Grid: Public Pages + Simulators & Career + Junior & Roblox Tracks */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Column 1: Core Public Pages */}
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
+                  {isEn ? '1. Public Routes & Info Pages' : '1. Główne Podstrony Publiczne'}
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm text-[#CBD5E1]">
+                  <li>
+                    <a
+                      href="/"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        smoothScrollToTop();
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>{isEn ? 'Home / Landing Page' : 'Strona Główna Akademii'}</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/poradniki"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('guides');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>
+                        {isEn
+                          ? `Engineering Guides (${GUIDES_DATA.length})`
+                          : `Poradniki Eksperckie (${GUIDES_DATA.length})`}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/poradniki</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/baza-wiedzy"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('knowledge_base');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>
+                        {isEn
+                          ? `Open Knowledge Base (${allLessons.length} lessons)`
+                          : `Otwarta Baza Wiedzy (${allLessons.length} lekcji)`}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/baza-wiedzy</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/o-nas"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('about');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>{isEn ? 'About Academy & Method' : 'O Akademii i Metodyce'}</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/o-nas</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/kontakt"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('contact');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>{isEn ? 'Contact & Support' : 'Kontakt i Wsparcie'}</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/kontakt</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/regulamin"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('terms');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>{isEn ? 'Terms of Service' : 'Regulamin Serwisu'}</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/regulamin</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/polityka-prywatnosci"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        setActiveTab('privacy');
+                      }}
+                      className="hover:text-indigo-300 flex items-center justify-between gap-2"
+                    >
+                      <span>{isEn ? 'Privacy & Cookies Policy' : 'Polityka Prywatności i RODO'}</span>
+                      <span className="font-mono text-[11px] text-[#64748B]">/polityka-prywatnosci</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Column 2: Interactive Simulators & Career */}
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-cyan-400">
+                  {isEn ? '2. Simulators & Career Workspace' : '2. Symulatory i Środowiska Praktyczne'}
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm text-[#CBD5E1]">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimulator('developer_career')}
+                      className="w-full text-left hover:text-cyan-300 flex items-center justify-between gap-2 font-bold text-cyan-200 cursor-pointer"
+                    >
+                      <span>Developer Career Simulator 1.0</span>
+                      <span className="font-mono text-[10px] text-cyan-400">3 Missions · IDE</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimulator('terminal')}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'Bash & Git Terminal Simulator' : 'Symulator Terminala Bash & Git'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">CLI</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimulator('sql_studio')}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'SQL Database Studio (JOIN)' : 'Studio Bazy Danych SQL (JOIN)'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">SQL</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimulator('api_studio')}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'REST API & JSON Client Studio' : 'Studio Klienta REST API & JSON'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">HTTP</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimulator('event_loop')}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'JS Event Loop Visualizer' : 'Wizualizator JS Event Loop'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">Async</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('projects');
+                        if (!isAuthenticated) onOpenAuthModal();
+                      }}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'Project Studio (12 Portfolio Apps)' : 'Studio Projektów (12 Aplikacji)'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">GitHub</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('interview');
+                        if (!isAuthenticated) onOpenAuthModal();
+                      }}
+                      className="w-full text-left hover:text-indigo-300 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span>{isEn ? 'Technical Interview & Live Coding' : 'Rekrutacja IT & Live Coding'}</span>
+                      <span className="font-mono text-[10px] text-[#64748B]">Exam</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Column 3: Kids & Roblox Studio (7 Modules / 43 Missions) */}
+              <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-5 space-y-3.5">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-emerald-400">
+                  {isEn
+                    ? `3. Kids & Roblox (${JUNIOR_TRACKS.length} Modules · ${JUNIOR_ROBLOX_MISSIONS.length} Missions)`
+                    : `3. Strefa Junior & Roblox (${JUNIOR_TRACKS.length} Modułów · ${JUNIOR_ROBLOX_MISSIONS.length} Misji)`}
+                </h3>
+                <ul className="space-y-2 text-xs text-[#CBD5E1]">
+                  {JUNIOR_TRACKS.map((track) => {
+                    const count = JUNIOR_ROBLOX_MISSIONS.filter((m) => m.trackId === track.id).length;
+                    return (
+                      <li key={track.id}>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('roblox_junior')}
+                          className="w-full text-left hover:text-emerald-300 flex items-center justify-between gap-2 cursor-pointer"
+                        >
+                          <span className="truncate">{isEn ? track.titleEn : track.titlePl}</span>
+                          <span className="font-mono text-[10px] text-emerald-400 shrink-0">
+                            {count} {isEn ? 'missions' : 'misji'}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+
+            {/* 13 Engineering Guides Directory */}
+            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
+                  {isEn
+                    ? `4. All ${GUIDES_DATA.length} Engineering Guides (/poradniki/:slug)`
+                    : `4. Wszystkie ${GUIDES_DATA.length} Poradników Eksperckich (/poradniki/:slug)`}
+                </h3>
+                <span className="text-xs text-[#94A3B8]">
+                  {isEn ? 'Publicly indexed SEO articles' : 'Artykuły publiczne bez logowania'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                {GUIDES_DATA.map((guide) => (
+                  <a
+                    key={guide.slug}
+                    href={`/poradniki/${encodeURIComponent(guide.slug)}`}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      setActiveTab('guide_detail', guide.slug);
+                    }}
+                    className="rounded-xl border border-white/[0.06] bg-[#070A12] hover:border-indigo-500/50 p-3 text-[#CBD5E1] hover:text-white transition-colors flex flex-col justify-between gap-1"
+                  >
+                    <span className="font-bold leading-snug">
+                      {isEn ? guide.titleEn : guide.title}
+                    </span>
+                    <span className="font-mono text-[10px] text-indigo-400 truncate">
+                      /poradniki/{guide.slug}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* All 15 Modules & 96 Lessons Directory */}
+            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-indigo-400">
+                  {isEn
+                    ? `5. All ${allModules.length} Modules & ${allLessons.length} Lessons (/baza-wiedzy/:id)`
+                    : `5. Wszystkie ${allModules.length} Modułów i ${allLessons.length} Lekcji (/baza-wiedzy/:id)`}
+                </h3>
+                <span className="text-xs text-[#94A3B8]">
+                  {isEn ? 'Direct links to every lesson' : 'Bezpośrednie linki do każdej lekcji w sylabusie'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {allModules.map((mod) => (
+                  <div
+                    key={mod.id}
+                    className="rounded-xl border border-white/[0.07] bg-[#070A12] p-4 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2">
+                      <span className="text-xs font-extrabold text-white">
+                        {isEn ? 'Module' : 'Moduł'} {String(mod.id).padStart(2, '0')}: {mod.title}
+                      </span>
+                      <span className="font-mono text-[10px] text-indigo-400 shrink-0">
+                        {mod.lessons.length} {isEn ? 'lessons' : 'lekcji'}
+                      </span>
+                    </div>
+                    <ul className="space-y-1.5 text-xs">
+                      {mod.lessons.map((lesson) => (
+                        <li key={lesson.id}>
+                          <a
+                            href={`/baza-wiedzy/${encodeURIComponent(lesson.id)}`}
+                            onClick={(e) => {
+                              if (
+                                e.metaKey ||
+                                e.ctrlKey ||
+                                e.shiftKey ||
+                                e.altKey ||
+                                e.button !== 0
+                              )
+                                return;
+                              e.preventDefault();
+                              setActiveTab('public_lesson', lesson.id);
+                            }}
+                            className="text-[#94A3B8] hover:text-indigo-300 transition-colors flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate">{lesson.title}</span>
+                            <span className="font-mono text-[10px] text-[#64748B] shrink-0">
+                              {lesson.id}
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Smooth Back-to-Top Floating Button */}

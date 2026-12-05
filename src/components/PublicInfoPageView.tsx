@@ -372,8 +372,8 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
                 </h2>
                 <p>
                   {isEn
-                    ? 'The Open Knowledge Base and Engineering Guides are free and require no login. Creating a free student account enables cloud progress sync, the live code editor, 6 simulators, 12 hands-on projects, GitHub sync, and verified completion certificates — all 100% free and supported by Google AdSense.'
-                    : 'Otwarta Baza Wiedzy oraz Poradniki Eksperckie są dostępne bez logowania i bezpłatnie. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, 6 symulatorów, 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu ukończenia — wszystkie te funkcje są w 100% bezpłatne dzięki wsparciu reklam Google AdSense.'}
+                    ? 'The Open Knowledge Base and Engineering Guides are free and require no login. Creating a free student account enables cloud progress sync, the live code editor, 7 simulators (including Developer Career Simulator 1.0), 12 hands-on projects, GitHub sync, and verified completion certificates — free access is supported by Google AdSense.'
+                    : 'Otwarta Baza Wiedzy oraz Poradniki Eksperckie są dostępne bez logowania i bezpłatnie. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, 7 symulatorów (w tym Developer Career Simulator 1.0), 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu ukończenia — dostęp wspierany jest przez reklamy Google AdSense.'}
                 </p>
               </section>
 

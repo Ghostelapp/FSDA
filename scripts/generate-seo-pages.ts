@@ -395,7 +395,8 @@ function main() {
         <h2>Zakres materiału i praktyczne narzędzia</h2>
         <ul>
           <li><strong>${MODULES_DATA.length} modułów tematycznych i ${allLessons.length} otwartych lekcji:</strong> HTML5, CSS3, Flexbox, Grid, JavaScript ES2025, TypeScript, React 19, Node.js, PostgreSQL, bezpieczeństwo OWASP, testy automatyczne, Docker, CI/CD oraz przygotowanie do rekrutacji IT.</li>
-          <li><strong>6 interaktywnych symulatorów:</strong> piaskownica HTML/CSS/JS na żywo, terminal Bash &amp; Git, studio zapytań SQL JOIN, studio REST API, wizualizator Event Loop oraz egzamin Live Coding.</li>
+          <li><strong>7 interaktywnych symulatorów:</strong> Developer Career Simulator 1.0 (wirtualny software house ze zleceniami od klientów i automatycznymi testami), piaskownica HTML/CSS/JS na żywo, terminal Bash &amp; Git, studio zapytań SQL JOIN, studio REST API, wizualizator Event Loop oraz egzamin Live Coding.</li>
+          <li><strong>Strefa Junior &amp; Roblox Studio (7–16 lat):</strong> 7 modułów i 43 interaktywne misje (w tym moduł survivalowy Przetrwać 99 Dni w Lesie) z symulatorem 2D Obby i eksportem 3D (.rbxlx) do Roblox Studio.</li>
           <li><strong>12 projektów do portfolio:</strong> rozbudowane specyfikacje biznesowe wraz z checklistą architektury i możliwością podpięcia repozytorium GitHub.</li>
         </ul>
       </section>
@@ -436,7 +437,7 @@ function main() {
       </section>
       <section>
         <h2>2. Dostęp bezpłatny i konta użytkowników</h2>
-        <p>Otwarta Baza Wiedzy na fsda.tech zawierająca ${allLessons.length} lekcji i przykładów kodu jest dostępna nieodpłatnie i bez rejestracji. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, symulatorów, 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu — wszystkie te funkcje są obecnie w 100% bezpłatne dzięki wsparciu reklam Google AdSense.</p>
+        <p>Otwarta Baza Wiedzy na fsda.tech zawierająca ${allLessons.length} lekcji i przykładów kodu jest dostępna nieodpłatnie i bez rejestracji. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, 7 symulatorów (w tym Developer Career Simulator 1.0), 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu — podstawowy dostęp do nauki jest bezpłatny dzięki wsparciu reklam Google AdSense.</p>
       </section>
       <section>
         <h2>3. Prawa autorskie i dopuszczalny użytek</h2>
@@ -472,7 +473,7 @@ function main() {
       </section>
       <section>
         <h2>4. Prawa użytkownika wynikające z RODO</h2>
-        <p>Masz prawo dostępu do swoich danych, ich sprostowania, przenoszenia oraz żądania usunięcia konta w dowolnym momencie poprzez kontakt na adres <a href="mailto:zordonzordon1@gmail.com">zordonzordon1@gmail.com</a>.</p>
+        <p>Masz prawo dostępu do swoich danych, ich sprostowania, przenieszenia oraz żądania usunięcia konta w dowolnym momencie poprzez kontakt na adres <a href="mailto:zordonzordon1@gmail.com">zordonzordon1@gmail.com</a>.</p>
       </section>`,
     },
   ];
@@ -513,10 +514,13 @@ function main() {
   // 5. Write sitemap.xml to both public/ and dist/
   const today = new Date().toISOString().split('T')[0];
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
-    .map(
-      (url, idx) =>
-        `  <url>\n    <loc>${escapeHtml(url)}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${idx === 0 ? '1.0' : idx < 8 || url.includes('/poradniki/') ? '0.9' : '0.8'}</priority>\n  </url>`
-    )
+    .map((url, idx) => {
+      const isHome = idx === 0;
+      const isHubOrGuide = idx < 4 || url.includes('/poradniki/');
+      const changefreq = isHome ? 'daily' : isHubOrGuide ? 'weekly' : 'monthly';
+      const priority = isHome ? '1.0' : idx < 8 || url.includes('/poradniki/') ? '0.9' : '0.8';
+      return `  <url>\n    <loc>${escapeHtml(url)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+    })
     .join('\n')}\n</urlset>\n`;
 
   fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf8');

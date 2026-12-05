@@ -334,6 +334,14 @@ const MainContent: React.FC = () => {
             >
               {isEn ? 'Privacy Policy' : 'Polityka Prywatności'}
             </a>
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-100 transition-colors"
+            >
+              {isEn ? 'XML Sitemap' : 'Mapa Strony XML'}
+            </a>
             {isAdmin && (
               <button
                 type="button"
@@ -346,6 +354,16 @@ const MainContent: React.FC = () => {
                 {isEn ? 'Facebook Brand Kit (9 sizes)' : 'Grafiki na Facebooka (9 wymiarów)'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsPromoOpen(false);
+                setActiveTab('developer_career');
+              }}
+              className="text-cyan-400 hover:text-cyan-300 transition-colors font-semibold"
+            >
+              Developer Career 1.0
+            </button>
             <button
               type="button"
               onClick={() => {
