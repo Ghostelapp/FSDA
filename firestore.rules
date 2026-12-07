@@ -245,6 +245,49 @@ service cloud.firestore {
         data.lastSeen == request.time;
     }
 
+    match /supportTickets/{ticketId} {
+      function canRead(ticket) {
+        return isOwner(ticket.owner) || isAdmin();
+      }
+      function textWithin(value, maximum) {
+        return value is string && value.size() > 0 && value.size() <= maximum;
+      }
+      function validReplyUpdate() {
+        let next = request.resource.data;
+        let msgPath = /databases/$(database)/documents/supportTickets/$(ticketId)/messages/$(next.lastReply);
+        return resource.data.status != 'closed' &&
+          isValidTokenId(next.lastReply) && !exists(msgPath) &&
+          getAfter(msgPath).data.author == request.auth.uid &&
+          next.status == (getAfter(msgPath).data.staff ? 'answered' : 'open') &&
+          next.diff(resource.data).affectedKeys().hasOnly(['lastReply', 'updatedAt', 'status']);
+      }
+      allow read: if canRead(resource.data);
+      allow create: if isOwner(request.resource.data.owner) &&
+        request.resource.data.keys().hasOnly(['owner','category','subject','body','status','createdAt','updatedAt']) &&
+        request.resource.data.category in ['account','lesson','technical','other'] &&
+        textWithin(request.resource.data.subject,120) && textWithin(request.resource.data.body,4000) &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time &&
+        request.resource.data.status == 'open';
+      allow update: if canRead(resource.data) && request.resource.data.updatedAt == request.time &&
+        ((isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','status']) &&
+          ((resource.data.status == 'closed' && request.resource.data.status == 'open') ||
+           (resource.data.status != 'closed' && request.resource.data.status == 'closed'))) ||
+         validReplyUpdate());
+      match /messages/{messageId} {
+        function parentPath() {
+          return /databases/$(database)/documents/supportTickets/$(ticketId);
+        }
+        allow read: if canRead(get(parentPath()).data);
+        allow create: if isAuthenticated() && get(parentPath()).data.status != 'closed' &&
+          request.resource.data.keys().hasOnly(['author','staff','body','createdAt']) &&
+          request.resource.data.author == request.auth.uid && request.resource.data.createdAt == request.time &&
+          textWithin(request.resource.data.body,4000) &&
+          ((request.resource.data.staff == true && isAdmin()) ||
+           (request.resource.data.staff == false && isOwner(get(parentPath()).data.owner))) &&
+          getAfter(parentPath()).data.lastReply == messageId;
+      }
+    }
+
     match /announcements/{announcementId} {
       allow read: if isAuthenticated();
       allow create, update: if isAdmin() && isValidAnnouncement(request.resource.data);

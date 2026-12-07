@@ -1,3 +1,4 @@
+import { SupportDesk } from './SupportDesk';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -89,7 +90,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
   } = useApp();
   const isEn = language === 'en';
 
-  const [adminTab, setAdminTab] = useState<'students' | 'traffic' | 'announcements' | 'analytics' | 'curriculum' | 'adsense' | 'promo' | 'security'>('students');
+  const [adminTab, setAdminTab] = useState<'students' | 'traffic' | 'announcements' | 'analytics' | 'curriculum' | 'adsense' | 'promo' | 'security' | 'support'>('students');
   const [securityFilter, setSecurityFilter] = useState<'all' | 'critical' | 'warning' | 'info'>('all');
   const [isPlayStoreModalOpen, setIsPlayStoreModalOpen] = useState(false);
   const [copiedAdSnippet, setCopiedAdSnippet] = useState<'none' | 'adstxt' | 'head'>('none');
@@ -591,7 +592,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
           <ShieldAlert className="h-4 w-4" />
           <span>{isEn ? `Security Audit Log (${securityLogs.length})` : `Dziennik Bezpieczeństwa (${securityLogs.length})`}</span>
         </button>
+        <button type="button" onClick={() => setAdminTab('support')} aria-pressed={adminTab === 'support'}
+          className="whitespace-nowrap pb-3 font-semibold">{isEn ? 'Support inbox' : 'Skrzynka supportu'}</button>
       </div>
+
+      {adminTab === 'support' && <SupportDesk en={isEn} staff />}
 
       {/* TAB 1: Advanced Account Management & Filtering */}
       {adminTab === 'students' && (
