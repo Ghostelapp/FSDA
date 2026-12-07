@@ -67,8 +67,15 @@
 
     <!-- Google AdSense Verification & SDK -->
     <meta name="google-adsense-account" content="ca-pub-4030062340198648" />
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4030062340198648"
-     crossorigin="anonymous"></script>
+    <script>
+      if (!window.__FSDA_NATIVE_ADS__) {
+        const ads = document.createElement('script');
+        ads.async = true;
+        ads.crossOrigin = 'anonymous';
+        ads.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4030062340198648';
+        document.head.appendChild(ads);
+      }
+    </script>
 
     <!-- Critical pre-paint theme background & crawler-safe preloader styles -->
     <style>

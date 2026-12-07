@@ -25,7 +25,7 @@ export const GoogleAdSenseBanner: React.FC<GoogleAdSenseBannerProps> = ({
   const pushedSlotRef = useRef<string>('');
   const [dismissedInView, setDismissedInView] = useState(false);
 
-  const shouldRender = shouldShowAdsForUser(currentUser, isAuthenticated, adSenseConfig, placement);
+  const shouldRender = !window.__FSDA_NATIVE_ADS__ && shouldShowAdsForUser(currentUser, isAuthenticated, adSenseConfig, placement);
   const slotId = adSenseConfig.slots[placement] || '';
   const clientId = adSenseConfig.clientId || 'ca-pub-4030062340198648';
   const hasRealSlotUnit = isValidAdSenseClientId(clientId) && isConfiguredAdUnitSlotId(slotId);

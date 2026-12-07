@@ -3,6 +3,7 @@ import { AppLanguage } from './i18n';
 
 declare global {
   interface Window {
+    __FSDA_NATIVE_ADS__?: boolean;
     adsbygoogle?: Record<string, unknown>[];
   }
 }
@@ -200,7 +201,7 @@ export function generateAdSenseHeadSnippet(clientId: string): string {
  * when a free-tier user is active. Reuses the static script from index.html if present.
  */
 export function ensureAdSenseScriptLoaded(clientId: string): boolean {
-  if (typeof document === 'undefined') return false;
+  if (typeof document === 'undefined' || window.__FSDA_NATIVE_ADS__) return false;
   const cleanClient = clientId.trim();
   if (!isValidAdSenseClientId(cleanClient)) return false;
 

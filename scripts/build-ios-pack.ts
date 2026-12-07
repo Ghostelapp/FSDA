@@ -38,7 +38,7 @@ Otwórz wygenerowany ios/*.xcworkspace w Xcode i użyj Product > Archive.
 Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
 `;
   const paths = [
-    ...['App.tsx', 'index.js', 'metro.config.js', 'app.json', 'eas.json', 'package.json',
+    ...['App.tsx', 'TestBanner.tsx', 'index.js', 'metro.config.js', 'app.json', 'eas.json', 'package.json',
       'tsconfig.json', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
     ...filesIn(project + 'assets', ['.png']),
     ...filesIn(project + 'plugins', ['.js', '.swift']),

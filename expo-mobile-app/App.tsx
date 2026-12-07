@@ -136,9 +136,13 @@ class AppErrorBoundary extends Component<
   }
 }
 
+const testBannerEnabled = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_FSDA_TEST_BANNER === '1';
+const TestBanner = React.lazy(() => import('./TestBanner'));
+
 function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
   const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
+  const [bannerEligible, setBannerEligible] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
   const [hasLoadedInitialPage, setHasLoadedInitialPage] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -240,9 +244,13 @@ function AcademyShell() {
             pullToRefreshEnabled={true}
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
-            injectedJavaScriptBeforeContentLoaded="window.__FSDA_MOBILE_APP__ = true; true;"
-            onMessage={() => {
-              // Required on Android so react-native-webview injects window.ReactNativeWebView
+            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_NATIVE_ADS__ = ${Platform.OS === 'ios'}; true;`}
+            onLoadStart={() => setBannerEligible(false)}
+            onMessage={({ nativeEvent }) => {
+              if (testBannerEnabled) {
+                setBannerEligible(/^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url) &&
+                  nativeEvent.data === 'fsda:dashboard-banner:show');
+              }
             }}
             onShouldStartLoadWithRequest={(request) => {
               try {
@@ -283,15 +291,20 @@ function AcademyShell() {
               webViewRef.current?.reload();
             }}
             onContentProcessDidTerminate={() => {
+              setBannerEligible(false);
               setHasLoadedInitialPage(true);
               webViewRef.current?.reload();
             }}
             onError={() => {
+              setBannerEligible(false);
               setHasLoadedInitialPage(true);
               setHasError(true);
             }}
           />
 
+          {testBannerEnabled && bannerEligible && hasLoadedInitialPage && (
+            <React.Suspense fallback={null}><TestBanner /></React.Suspense>
+          )}
           {!hasLoadedInitialPage && (
             <View style={styles.loadingOverlay} pointerEvents="none">
               <ActivityIndicator size="large" color="#6366f1" />
