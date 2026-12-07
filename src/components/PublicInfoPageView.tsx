@@ -1,3 +1,4 @@
+import { SupportDesk } from './SupportDesk';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { PublicHeader } from './PublicHeader';
@@ -181,6 +182,9 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
               </p>
             </header>
 
+            <SupportDesk en={isEn} onLogin={onOpenAuthModal} />
+            <details className="rounded-xl border border-slate-700 p-4">
+              <summary className="cursor-pointer font-semibold">{isEn ? 'Contact by email, including sign-in issues' : 'Kontakt e-mail, także w sprawie logowania'}</summary>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
               <div className="md:col-span-5 rounded-2xl border border-white/10 bg-[#0B101B] p-6 space-y-4">
                 <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
@@ -313,6 +317,7 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
                 )}
               </div>
             </div>
+            </details>
           </article>
         )}
 

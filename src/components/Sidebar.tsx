@@ -29,6 +29,7 @@ import {
   GitBranch,
   Check,
   Gamepad2,
+  LifeBuoy,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -61,6 +62,7 @@ export const Sidebar: React.FC = () => {
         { id: 'projects', label: 'Projects', icon: FolderGit2 },
         { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
         { id: 'certificate', label: 'Certificate', icon: Award },
+        { id: 'contact', label: 'Support', icon: LifeBuoy },
       ]
     : [
         { id: 'dashboard', label: 'Moja nauka', icon: LayoutDashboard },
@@ -74,6 +76,7 @@ export const Sidebar: React.FC = () => {
         { id: 'projects', label: 'Projekty', icon: FolderGit2 },
         { id: 'leaderboard', label: 'Ranking', icon: Trophy },
         { id: 'certificate', label: 'Certyfikat', icon: Award },
+        { id: 'contact', label: 'Pomoc', icon: LifeBuoy },
       ];
 
   const toolsItems: SidebarNavItem[] = isEn

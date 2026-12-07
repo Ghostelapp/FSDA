@@ -25,6 +25,7 @@ import {
   LogIn,
   Briefcase,
   Gamepad2,
+  LifeBuoy,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { BrandLogo } from './BrandLogo';
@@ -481,6 +482,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Briefcase className="h-4 w-4 text-slate-400" />
               <span>{isEn ? 'CV Generator & Account Backup' : 'Generator CV i Kopia Zapasowa'}</span>
+            </button>
+            <button type="button" onClick={() => { setActiveTab('contact'); setMobileMenuOpen(false); }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800">
+              <LifeBuoy className="h-4 w-4" />{isEn ? 'Support' : 'Pomoc'}
             </button>
           </div>
 
