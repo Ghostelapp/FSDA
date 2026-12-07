@@ -126,7 +126,7 @@ const EXPO_APP_JSON = JSON.stringify(
         },
         permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
       },
-      plugins: ['./plugins/withFmtConstevalFix.js', ['react-native-google-mobile-ads', { androidAppId: 'ca-app-pub-3940256099942544~3347511713', iosAppId: 'ca-app-pub-3940256099942544~1458002511', delayAppMeasurementInit: true }]],
+      plugins: ['./plugins/withFmtConstevalFix.js', ['react-native-google-mobile-ads', { androidAppId: 'ca-app-pub-3940256099942544~3347511713', iosAppId: 'ca-app-pub-4030062340198648~5858578634', delayAppMeasurementInit: true }]],
       extra: {
         appUrl: `https://${PRODUCTION_HOST}/app`,
       },

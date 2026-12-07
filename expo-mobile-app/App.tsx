@@ -136,8 +136,9 @@ class AppErrorBoundary extends Component<
   }
 }
 
-const testBannerEnabled = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_FSDA_TEST_BANNER === '1';
-const TestBanner = React.lazy(() => import('./TestBanner'));
+const bannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
+const bannerEnabled = Platform.OS === 'ios' && (bannerMode === 'test' || (!__DEV__ && bannerMode === 'live'));
+const DashboardBanner = React.lazy(() => import('./TestBanner'));
 
 function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
@@ -247,7 +248,7 @@ function AcademyShell() {
             injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_NATIVE_ADS__ = ${Platform.OS === 'ios'}; true;`}
             onLoadStart={() => setBannerEligible(false)}
             onMessage={({ nativeEvent }) => {
-              if (testBannerEnabled) {
+              if (bannerEnabled) {
                 setBannerEligible(/^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url) &&
                   nativeEvent.data === 'fsda:dashboard-banner:show');
               }
@@ -302,8 +303,8 @@ function AcademyShell() {
             }}
           />
 
-          {testBannerEnabled && bannerEligible && hasLoadedInitialPage && (
-            <React.Suspense fallback={null}><TestBanner /></React.Suspense>
+          {bannerEnabled && bannerEligible && hasLoadedInitialPage && (
+            <React.Suspense fallback={null}><DashboardBanner live={bannerMode === 'live'} /></React.Suspense>
           )}
           {!hasLoadedInitialPage && (
             <View style={styles.loadingOverlay} pointerEvents="none">

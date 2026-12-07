@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, View } from 'react-native';
 import mobileAds, { AdsConsent, BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 
-export default function TestBanner() {
+export default function DashboardBanner({ live }: { live: boolean }) {
   const [allowed, setAllowed] = useState(false);
   const [privacyOptions, setPrivacyOptions] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -31,7 +31,7 @@ export default function TestBanner() {
   }
 
   return <View style={{ alignItems: 'center' }}>
-    {allowed && <BannerAd unitId={TestIds.ADAPTIVE_BANNER}
+    {allowed && <BannerAd unitId={live ? 'ca-app-pub-4030062340198648/2357784493' : TestIds.ADAPTIVE_BANNER}
       size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} />}
     {privacyOptions && <Button title="Prywatność reklam" onPress={changeConsent} />}
   </View>;
