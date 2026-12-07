@@ -1,12 +1,28 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'ios-archive-source',
+        enforce: 'pre',
+        resolveId(source) {
+          const match = /^\.\.\/\.\.\/expo-mobile-app\/(App|TestBanner)\.tsx\?raw$/.exec(source);
+          if (match) return '\0ios-archive-source:' + match[1];
+        },
+        async load(id) {
+          if (!id.startsWith('\0ios-archive-source:')) return;
+          const name = id.slice('\0ios-archive-source:'.length);
+          const file = path.resolve(import.meta.dirname, 'expo-mobile-app', name + '.tsx');
+          this.addWatchFile(file);
+          return 'export default ' + JSON.stringify(await readFile(file, 'utf8'));
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
