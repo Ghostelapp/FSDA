@@ -33,6 +33,15 @@
       },
       "ios": {
         "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_FSDA_BANNER_MODE": "live"
+      }
+    },
+    "admob-test": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_FSDA_BANNER_MODE": "test"
       }
     }
   },

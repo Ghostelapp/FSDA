@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { shouldShowAdsForUser } from './utils/adsense';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -39,7 +40,7 @@ const DeveloperCareerView = React.lazy(() => import('./components/DeveloperCaree
 const RobloxJuniorView = React.lazy(() => import('./components/RobloxJuniorView').then(({ RobloxJuniorView }) => ({ default: RobloxJuniorView })));
 
 const MainContent: React.FC = () => {
-  const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, currentUser, logout, language } = useApp();
+  const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, currentUser, logout, language, adSenseConfig, isLivesModalOpen, isSubModalOpen } = useApp();
   const isJunior = activeTab === 'roblox_junior';
   const isAdmin = isAuthenticated && currentUser.role === 'admin';
   const isEn = language === 'en';
@@ -50,6 +51,16 @@ const MainContent: React.FC = () => {
     typeof window !== 'undefined' &&
     (/^\/promo\/?$/i.test(window.location.pathname) || new URLSearchParams(window.location.search).get('promo') === '1')
   );
+
+  const showNativeBanner = activeTab === 'dashboard' && !isAuthModalOpen && !isCommandPaletteOpen &&
+    !isPromoOpen && !isLivesModalOpen && !isSubModalOpen &&
+    shouldShowAdsForUser(currentUser, isAuthenticated, adSenseConfig, 'dashboard');
+  React.useEffect(() => {
+    if (!window.__FSDA_NATIVE_ADS__) return;
+    const bridge = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
+    bridge?.postMessage(showNativeBanner ? 'fsda:dashboard-banner:show' : 'fsda:dashboard-banner:hide');
+    return () => bridge?.postMessage('fsda:dashboard-banner:hide');
+  }, [showNativeBanner]);
 
   const openAuthModal = React.useCallback((preferredMode?: AuthModalMode) => {
     setAuthModalInitialMode(preferredMode);
