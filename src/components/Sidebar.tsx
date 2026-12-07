@@ -107,6 +107,7 @@ export const Sidebar: React.FC = () => {
           icon: RotateCcw,
           count: weakAreas.length > 0 ? weakAreas.length : undefined,
         },
+        { id: 'contact', label: 'Support & Help Desk', icon: LifeBuoy },
       ]
     : [
         { id: 'flashcards', label: 'Fiszki SM-2 & Ściągi', icon: Brain },
@@ -117,6 +118,7 @@ export const Sidebar: React.FC = () => {
           icon: RotateCcw,
           count: weakAreas.length > 0 ? weakAreas.length : undefined,
         },
+        { id: 'contact', label: 'Centrum Wsparcia (Support)', icon: LifeBuoy },
       ];
 
   const safeCompletedLessonsCount = Array.isArray(currentUser.completedLessons)
