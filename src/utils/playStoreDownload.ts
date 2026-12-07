@@ -44,6 +44,7 @@ export const EXPO_PACKAGE_JSON = JSON.stringify(
       'metro-runtime': '^0.83.3',
       react: '19.1.0',
       'react-native': '0.81.5',
+      'react-native-google-mobile-ads': '15.7.0',
       'react-native-webview': '13.15.0',
     },
     overrides: {
@@ -125,7 +126,7 @@ const EXPO_APP_JSON = JSON.stringify(
         },
         permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
       },
-      plugins: ['./plugins/withFmtConstevalFix.js'],
+      plugins: ['./plugins/withFmtConstevalFix.js', ['react-native-google-mobile-ads', { androidAppId: 'ca-app-pub-3940256099942544~3347511713', iosAppId: 'ca-app-pub-3940256099942544~1458002511', delayAppMeasurementInit: true }]],
       extra: {
         appUrl: `https://${PRODUCTION_HOST}/app`,
       },
@@ -883,10 +884,13 @@ export async function downloadVerifiedIosZip(): Promise<void> {
 
   const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
   const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
-  const [appConfig, scenePlugin, sceneDelegate] = await Promise.all([
+  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
     import('../../expo-mobile-app/app.json?raw'),
     import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
     import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
+    import('../../expo-mobile-app/App.tsx?raw'),
+    import('../../expo-mobile-app/TestBanner.tsx?raw'),
+    import('../../expo-mobile-app/eas.json?raw'),
   ]);
 
   const entries: ZipEntryInput[] = [
@@ -896,8 +900,9 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: appConfig.default },
-    { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
-    { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
+    { path: 'expo-mobile-app/eas.json', data: eas.default },
+    { path: 'expo-mobile-app/App.tsx', data: app.default },
+    { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },
     { path: 'expo-mobile-app/plugins/withFmtConstevalFix.js', data: EXPO_FMT_PLUGIN_JS },
     { path: 'expo-mobile-app/plugins/withIosSceneLifecycle.js', data: scenePlugin.default },
     { path: 'expo-mobile-app/plugins/SceneDelegate.swift', data: sceneDelegate.default },
