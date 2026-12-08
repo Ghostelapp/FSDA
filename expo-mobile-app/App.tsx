@@ -104,6 +104,15 @@ function SafeAreaProvider({ children }: { children: React.ReactNode }) {
   return <View style={styles.container}>{children}</View>;
 }
 
+const IS_DEVICE_POLISH = (() => {
+  try {
+    const locale = Intl?.DateTimeFormat?.().resolvedOptions?.().locale || '';
+    return locale.trim().toLowerCase().startsWith('pl');
+  } catch {
+    return false;
+  }
+})();
+
 class AppErrorBoundary extends Component<
   { children: React.ReactNode },
   { hasFatalError: boolean }
@@ -122,12 +131,16 @@ class AppErrorBoundary extends Component<
       return (
         <SafeAreaView style={styles.errorContainer}>
           <Text style={styles.errorBadge}>FULL STACK ACADEMY</Text>
-          <Text style={styles.errorTitle}>Odświeżanie widoku aplikacji</Text>
+          <Text style={styles.errorTitle}>
+            {IS_DEVICE_POLISH ? 'Odświeżanie widoku aplikacji' : 'Refreshing application view'}
+          </Text>
           <TouchableOpacity
             style={styles.retryButton}
             onPress={() => this.setState({ hasFatalError: false })}
           >
-            <Text style={styles.retryButtonText}>Uruchom ponownie</Text>
+            <Text style={styles.retryButtonText}>
+              {IS_DEVICE_POLISH ? 'Uruchom ponownie' : 'Restart'}
+            </Text>
           </TouchableOpacity>
         </SafeAreaView>
       );
@@ -212,13 +225,23 @@ function AcademyShell() {
 
       {hasError ? (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorBadge}>TRYB OFFLINE</Text>
-          <Text style={styles.errorTitle}>Brak połączenia z serwerem Akademii</Text>
+          <Text style={styles.errorBadge}>
+            {IS_DEVICE_POLISH ? 'TRYB OFFLINE' : 'OFFLINE MODE'}
+          </Text>
+          <Text style={styles.errorTitle}>
+            {IS_DEVICE_POLISH
+              ? 'Brak połączenia z serwerem Akademii'
+              : 'Unable to connect to the Academy server'}
+          </Text>
           <Text style={styles.errorDesc}>
-            Sprawdź połączenie z Internetem na swoim urządzeniu i spróbuj ponownie.
+            {IS_DEVICE_POLISH
+              ? 'Sprawdź połączenie z Internetem na swoim urządzeniu i spróbuj ponownie.'
+              : 'Check the Internet connection on your device and try again.'}
           </Text>
           <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
-            <Text style={styles.retryButtonText}>Spróbuj ponownie</Text>
+            <Text style={styles.retryButtonText}>
+              {IS_DEVICE_POLISH ? 'Spróbuj ponownie' : 'Try again'}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -329,7 +352,11 @@ function AcademyShell() {
           {!hasLoadedInitialPage && (
             <View style={styles.loadingOverlay} pointerEvents="none">
               <ActivityIndicator size="large" color="#6366f1" />
-              <Text style={styles.loadingText}>Uruchamianie Full Stack Academy...</Text>
+              <Text style={styles.loadingText}>
+                {IS_DEVICE_POLISH
+                  ? 'Uruchamianie Full Stack Academy...'
+                  : 'Starting Full Stack Academy...'}
+              </Text>
             </View>
           )}
         </View>

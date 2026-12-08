@@ -82,7 +82,7 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '13',
+        buildNumber: '14',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
@@ -126,7 +126,18 @@ const EXPO_APP_JSON = JSON.stringify(
         },
         permissions: ['INTERNET', 'ACCESS_NETWORK_STATE'],
       },
-      plugins: ['./plugins/withFmtConstevalFix.js', ['react-native-google-mobile-ads', { androidAppId: 'ca-app-pub-3940256099942544~3347511713', iosAppId: 'ca-app-pub-4030062340198648~5858578634', delayAppMeasurementInit: true }]],
+      plugins: [
+        './plugins/withFmtConstevalFix.js',
+        './plugins/withIosSceneLifecycle.js',
+        [
+          'react-native-google-mobile-ads',
+          {
+            iosAppId: 'ca-app-pub-4030062340198648~5858578634',
+            androidAppId: 'ca-app-pub-3940256099942544~3347511713',
+            delayAppMeasurementInit: true,
+          },
+        ],
+      ],
       extra: {
         appUrl: `https://${PRODUCTION_HOST}/app`,
       },
@@ -773,6 +784,14 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
 
   const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
   const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
+  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
+    import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
+    import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
+    import('../../expo-mobile-app/App.tsx?raw'),
+    import('../../expo-mobile-app/TestBanner.tsx?raw'),
+    import('../../expo-mobile-app/eas.json?raw'),
+  ]);
 
   const entries: ZipEntryInput[] = [
     { path: 'expo-mobile-app/.gitignore', data: gitignoreContent },
@@ -781,10 +800,13 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
-    { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
-    { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
-    { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
+    { path: 'expo-mobile-app/app.json', data: appConfig.default },
+    { path: 'expo-mobile-app/eas.json', data: eas.default },
+    { path: 'expo-mobile-app/App.tsx', data: app.default },
+    { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },
     { path: 'expo-mobile-app/plugins/withFmtConstevalFix.js', data: EXPO_FMT_PLUGIN_JS },
+    { path: 'expo-mobile-app/plugins/withIosSceneLifecycle.js', data: scenePlugin.default },
+    { path: 'expo-mobile-app/plugins/SceneDelegate.swift', data: sceneDelegate.default },
     {
       path: 'expo-mobile-app/tsconfig.json',
       data: `{\n  "extends": "expo/tsconfig.base",\n  "compilerOptions": { "strict": true }\n}\n`,
@@ -819,6 +841,14 @@ export async function downloadVerifiedPlayStoreZip(): Promise<void> {
 
   const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
   const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
+  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
+    import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
+    import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
+    import('../../expo-mobile-app/App.tsx?raw'),
+    import('../../expo-mobile-app/TestBanner.tsx?raw'),
+    import('../../expo-mobile-app/eas.json?raw'),
+  ]);
 
   const entries: ZipEntryInput[] = [
     { path: 'INSTRUKCJA_SZYBKI_START.txt', data: QUICK_START_TXT },
@@ -827,10 +857,13 @@ export async function downloadVerifiedPlayStoreZip(): Promise<void> {
     { path: 'expo-mobile-app/package.json', data: EXPO_PACKAGE_JSON },
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
-    { path: 'expo-mobile-app/app.json', data: EXPO_APP_JSON },
-    { path: 'expo-mobile-app/eas.json', data: EXPO_EAS_JSON },
-    { path: 'expo-mobile-app/App.tsx', data: EXPO_APP_TSX },
+    { path: 'expo-mobile-app/app.json', data: appConfig.default },
+    { path: 'expo-mobile-app/eas.json', data: eas.default },
+    { path: 'expo-mobile-app/App.tsx', data: app.default },
+    { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },
     { path: 'expo-mobile-app/plugins/withFmtConstevalFix.js', data: EXPO_FMT_PLUGIN_JS },
+    { path: 'expo-mobile-app/plugins/withIosSceneLifecycle.js', data: scenePlugin.default },
+    { path: 'expo-mobile-app/plugins/SceneDelegate.swift', data: sceneDelegate.default },
     { path: 'android/build.gradle', data: ANDROID_BUILD_GRADLE },
     { path: 'android/settings.gradle', data: `rootProject.name = "FullStackAcademy"\ninclude ':app'\n` },
     {
