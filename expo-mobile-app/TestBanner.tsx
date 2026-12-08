@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, View } from 'react-native';
-import mobileAds, { AdsConsent, BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
+import mobileAds, { AdsConsent, BannerAd, BannerAdSize, RewardedAd, RewardedAdEventType, AdEventType, TestIds } from 'react-native-google-mobile-ads';
 
 export default function DashboardBanner({ live }: { live: boolean }) {
   const [allowed, setAllowed] = useState(false);
@@ -35,4 +35,34 @@ export default function DashboardBanner({ live }: { live: boolean }) {
       size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} />}
     {privacyOptions && <Button title="Prywatność reklam" onPress={changeConsent} />}
   </View>;
+}
+
+
+export async function playHeartAd(token: string, live: boolean, stillRequested: () => boolean) {
+  const consent = await AdsConsent.gatherConsent();
+  if (!consent.canRequestAds || !stillRequested()) return 'unavailable';
+  await mobileAds().initialize();
+  if (!stillRequested()) return 'unavailable';
+  const ad = RewardedAd.createForAdRequest(live ? 'ca-app-pub-4030062340198648/8368814603' : TestIds.REWARDED, {
+    requestNonPersonalizedAdsOnly: true,
+    serverSideVerificationOptions: { customData: token },
+  });
+  return new Promise<string>(resolve => {
+    let earned = false;
+    const finish = (status: string) => {
+      clearTimeout(timer);
+      ad.removeAllListeners();
+      resolve(status);
+    };
+    const timer = setTimeout(() => finish('unavailable'), 30000);
+    ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      if (!stillRequested()) return finish('closed');
+      clearTimeout(timer);
+      ad.show().catch(() => finish('unavailable'));
+    });
+    ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
+    ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned ? (live ? 'pending' : 'demo') : 'closed'));
+    ad.addAdEventListener(AdEventType.ERROR, () => finish('unavailable'));
+    ad.load();
+  });
 }
