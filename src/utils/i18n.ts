@@ -11,15 +11,87 @@ export function parseLanguage(raw: unknown): AppLanguage {
   return DEFAULT_LANGUAGE;
 }
 
-export function loadSavedLanguage(): AppLanguage {
-  if (typeof window === 'undefined') return DEFAULT_LANGUAGE;
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored) return parseLanguage(stored);
-  } catch {
-    // Ignore storage access errors in restricted frames
+export interface NavigatorLanguageLike {
+  language?: string;
+  languages?: readonly string[];
+}
+
+export function detectDeviceLanguage(nav?: NavigatorLanguageLike | null): AppLanguage {
+  const targetNav =
+    nav !== undefined
+      ? nav
+      : typeof navigator !== 'undefined'
+      ? navigator
+      : null;
+
+  const candidates: string[] = [];
+  if (targetNav) {
+    if (Array.isArray(targetNav.languages)) {
+      for (const item of targetNav.languages) {
+        if (typeof item === 'string' && item.trim().length > 0) {
+          candidates.push(item.trim().toLowerCase());
+        }
+      }
+    }
+    if (typeof targetNav.language === 'string' && targetNav.language.trim().length > 0) {
+      candidates.push(targetNav.language.trim().toLowerCase());
+    }
   }
+
+  for (const norm of candidates) {
+    if (norm === 'en' || norm.startsWith('en-') || norm.startsWith('en_')) {
+      return 'en';
+    }
+    if (norm === 'pl' || norm.startsWith('pl-') || norm.startsWith('pl_')) {
+      return 'pl';
+    }
+  }
+
+  try {
+    const intlLocale = Intl?.DateTimeFormat?.().resolvedOptions?.().locale;
+    if (typeof intlLocale === 'string') {
+      const normIntl = intlLocale.trim().toLowerCase();
+      if (normIntl === 'en' || normIntl.startsWith('en-') || normIntl.startsWith('en_')) {
+        return 'en';
+      }
+      if (normIntl === 'pl' || normIntl.startsWith('pl-') || normIntl.startsWith('pl_')) {
+        return 'pl';
+      }
+    }
+  } catch {
+    // Ignore Intl resolution errors
+  }
+
   return DEFAULT_LANGUAGE;
+}
+
+export function loadSavedLanguage(
+  storage?: Pick<Storage, 'getItem'> | null,
+  nav?: NavigatorLanguageLike | null
+): AppLanguage {
+  const targetStorage =
+    storage !== undefined
+      ? storage
+      : typeof window !== 'undefined'
+      ? window.localStorage
+      : null;
+
+  if (targetStorage) {
+    try {
+      const stored = targetStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (stored && stored.trim().length > 0) {
+        return parseLanguage(stored);
+      }
+    } catch {
+      // Ignore storage access errors in restricted frames
+    }
+  }
+
+  if (typeof window === 'undefined' && storage === undefined && nav === undefined) {
+    return DEFAULT_LANGUAGE;
+  }
+
+  return detectDeviceLanguage(nav);
 }
 
 export function saveLanguagePreference(language: AppLanguage): void {

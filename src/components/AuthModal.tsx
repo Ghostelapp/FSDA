@@ -35,6 +35,7 @@ import {
   Cloud,
   Trash2,
   AlertTriangle,
+  Globe,
 } from 'lucide-react';
 
 interface AuthModalProps {
@@ -46,6 +47,7 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode }) => {
   const {
     language,
+    setLanguage,
     currentUser,
     isAuthenticated,
     isCloudConnected,
@@ -502,6 +504,47 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
         {/* Scrollable Container */}
         <div className="p-3.5 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 flex-1">
+          {/* Visible Language Switcher (English / Polski) directly above Login Buttons */}
+          {mode !== 'profile' && (
+            <div
+              data-testid="auth-modal-language-bar"
+              className="flex items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/90 px-3 py-2"
+            >
+              <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                <Globe className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                <span>{isEn ? 'Language / Język:' : 'Język / Language:'}</span>
+              </span>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="auth-modal-lang-en"
+                  onClick={() => setLanguage('en')}
+                  aria-pressed={isEn}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    isEn
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 hover:text-white border border-indigo-500/30'
+                  }`}
+                >
+                  <span>English</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="auth-modal-lang-pl"
+                  onClick={() => setLanguage('pl')}
+                  aria-pressed={!isEn}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    !isEn
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <span>Polski</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Mode Switcher Tabs */}
           <div className="flex rounded-2xl bg-slate-950 p-1 border border-slate-800 text-xs font-semibold">
             <button
@@ -1271,8 +1314,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                   {currentUser.role === 'admin' ? (
                     <div className="rounded-lg bg-slate-900/90 border border-slate-800 px-3 py-2 text-[11px] text-slate-400">
                       {isEn
-                        ? 'The primary administrator account is protected from self-deletion. Log in with a standard student account (e.g. apple.review@fsda.tech) to test or record account deletion.'
-                        : 'Główne konto administratora jest chronione przed samousunięciem. Zaloguj się na konto kursanta (np. apple.review@fsda.tech), aby przetestować lub nagrać proces usuwania konta.'}
+                        ? 'The primary administrator account is protected from self-deletion. Log in with a standard student account to test or record account deletion.'
+                        : 'Główne konto administratora jest chronione przed samousunięciem. Zaloguj się na standardowe konto kursanta, aby przetestować lub nagrać proces usuwania konta.'}
                     </div>
                   ) : !showDeleteConfirm ? (
                     <button

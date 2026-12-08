@@ -11,10 +11,12 @@ import { getPublicRouteSeoMetadata, PUBLIC_TABS } from './publicRoutes';
 import {
   CATEGORY_LABELS_EN,
   LEVEL_TITLES_EN,
+  detectDeviceLanguage,
   formatAnnouncementCategory,
   formatCategoryLabel,
   formatDifficultyLabel,
   getLocalizedLevelTitle,
+  loadSavedLanguage,
   parseLanguage,
 } from './i18n';
 import {
@@ -67,7 +69,7 @@ import {
 const POLISH_DIACRITIC_REGEX = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
 
 describe('i18n & curriculum English completeness', () => {
-  it('parseLanguage resolves pl/en/locale strings safely', () => {
+  it('parseLanguage, detectDeviceLanguage, and loadSavedLanguage resolve device language on first launch', () => {
     assert.equal(parseLanguage('en'), 'en');
     assert.equal(parseLanguage('EN-us'), 'en');
     assert.equal(parseLanguage('pl'), 'pl');
@@ -75,6 +77,25 @@ describe('i18n & curriculum English completeness', () => {
     assert.equal(parseLanguage('de'), 'pl');
     assert.equal(parseLanguage(undefined), 'pl');
     assert.equal(parseLanguage(null), 'pl');
+
+    // First-launch device language detection (English vs Polish phones)
+    assert.equal(detectDeviceLanguage({ language: 'en-US', languages: ['en-US', 'en'] }), 'en');
+    assert.equal(detectDeviceLanguage({ language: 'en-GB' }), 'en');
+    assert.equal(detectDeviceLanguage({ language: 'pl-PL', languages: ['en-US', 'pl-PL'] }), 'en');
+    assert.equal(detectDeviceLanguage({ language: 'pl-PL', languages: ['pl-PL', 'en-US'] }), 'pl');
+
+    // First launch (empty localStorage) uses device language; saved preference overrides device language
+    const emptyStorage = { getItem: () => null };
+    assert.equal(loadSavedLanguage(emptyStorage, { language: 'en-US', languages: ['en-US'] }), 'en');
+    assert.equal(loadSavedLanguage(emptyStorage, { language: 'pl-PL', languages: ['pl-PL'] }), 'pl');
+    assert.equal(
+      loadSavedLanguage({ getItem: () => 'pl' }, { language: 'en-US', languages: ['en-US'] }),
+      'pl'
+    );
+    assert.equal(
+      loadSavedLanguage({ getItem: () => 'en' }, { language: 'pl-PL', languages: ['pl-PL'] }),
+      'en'
+    );
   });
 
   it('covers all 15 modules in MODULES_EN without Polish diacritics', () => {

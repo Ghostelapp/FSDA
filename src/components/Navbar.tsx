@@ -195,8 +195,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             {isSoundMuted ? <VolumeX className="h-4 w-4 text-slate-500" /> : <Volume2 className="h-4 w-4 text-cyan-400" />}
           </button>
 
-          {/* Language Switcher (PL / EN) */}
-          <LanguageToggle variant="compact" className="hidden sm:inline-flex" />
+          {/* Language Switcher (PL / EN) — always visible on mobile when signed out */}
+          <LanguageToggle variant="compact" className={isAuthenticated ? 'hidden sm:inline-flex' : 'inline-flex'} />
 
           {/* Global 3-Mode Theme Toggle (Dark / Light / System) */}
           <ThemeToggle variant="compact" className="hidden sm:inline-flex" />

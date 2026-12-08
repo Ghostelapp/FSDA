@@ -8,7 +8,7 @@ import {
   isGuestUser,
 } from '../utils/authValidation';
 import { activeFirebaseConfig } from '../firebase';
-import { ShieldAlert, Lock, LogIn, ArrowLeft, UserCheck, UserPlus, AlertCircle, Check } from 'lucide-react';
+import { ShieldAlert, Lock, LogIn, ArrowLeft, UserCheck, UserPlus, AlertCircle, Check, Globe } from 'lucide-react';
 
 export interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -27,7 +27,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   fallbackTitle,
   fallbackMessage,
 }) => {
-  const { currentUser, isAuthenticated, isSyncingCloud, loginWithGoogle, setActiveTab, language } = useApp();
+  const { currentUser, isAuthenticated, isSyncingCloud, loginWithGoogle, setActiveTab, language, setLanguage } = useApp();
   const isEn = language === 'en';
   const [googleAuthIssue, setGoogleAuthIssue] = React.useState<GoogleAuthErrorClassification | null>(null);
   const [copiedHost, setCopiedHost] = React.useState<string | null>(null);
@@ -287,6 +287,42 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
             )}
           </div>
         )}
+
+        {/* Visible Language Switcher (English / Polski) directly above Login Buttons */}
+        <div
+          data-testid="protected-route-language-bar"
+          className="flex flex-col items-center justify-center gap-1.5 pt-1"
+        >
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/90 p-1 shadow-sm">
+            <button
+              type="button"
+              data-testid="protected-route-lang-en"
+              onClick={() => setLanguage('en')}
+              aria-pressed={isEn}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                isEn
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 hover:text-white border border-indigo-500/30'
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5 shrink-0" />
+              <span>English</span>
+            </button>
+            <button
+              type="button"
+              data-testid="protected-route-lang-pl"
+              onClick={() => setLanguage('pl')}
+              aria-pressed={!isEn}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                !isEn
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span>Polski</span>
+            </button>
+          </div>
+        </div>
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">

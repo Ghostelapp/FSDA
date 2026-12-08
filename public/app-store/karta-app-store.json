@@ -15,12 +15,7 @@
     "pl-PL": "Wersja 3.2.3 (build 14).\n• Nowy tryb Developer Career Simulator 1.0 (wirtualny software house, zlecenia klientów i automatyczne portfolio).\n• Rozbudowana Strefa Junior & Roblox Studio (7 modułów, 43 misje, w tym Przetrwać 99 Dni w Lesie) oraz 13 Poradników Eksperckich.\n• Odświeżone zrzuty ekranu iPhone (6.1\", 6.3\", 6.7\") oraz iPad Pro 13\" z pełnym wsparciem wielozadaniowości iPadOS.",
     "en-US": "Version 3.2.3 (build 14).\n• New Developer Career Simulator 1.0 mode (virtual software house, client missions, automated tests, and career portfolio).\n• Expanded Junior & Roblox Studio Zone (7 modules, 43 missions including Survive 99 Days in the Forest) and 13 Engineering Guides.\n• Refreshed iPhone (6.1\", 6.3\", 6.7\") and iPad Pro 13\" screenshots with full iPadOS multitasking support."
   },
-  "appReviewSignInInfo": {
-    "signInRequired": true,
-    "userName": "apple.review@fsda.tech",
-    "password": "AppleReview2026!"
-  },
-  "appReviewNotes": "Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated demo account: Email: apple.review@fsda.tech | Password: AppleReview2026! (or register a new test account via Email & Password).",
+  "appReviewNotes": "Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated reviewer credentials configured directly in App Store Connect (Sign-In Information) or register a new test account via Email & Password.",
   "category": "Education",
   "secondaryCategory": "Developer Tools",
   "ageRating": "4+",

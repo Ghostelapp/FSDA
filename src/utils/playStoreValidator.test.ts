@@ -155,9 +155,10 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   const badAasaRes = validateAppleAssociation({}, 'com.fullstackacademy.app');
   assert.equal(badAasaRes.valid, false);
 
-  const appStoreMeta = JSON.parse(
-    fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8')
-  ) as AppStoreListingMeta;
+  const appStoreRaw = fs.readFileSync(path.resolve('public/app-store/karta-app-store.json'), 'utf-8');
+  assert.ok(!appStoreRaw.includes('appReviewSignInInfo'), 'karta-app-store.json must not expose appReviewSignInInfo credentials in repo');
+  assert.ok(!/"(userName|password)"\s*:/.test(appStoreRaw), 'karta-app-store.json must not contain hardcoded reviewer credentials');
+  const appStoreMeta = JSON.parse(appStoreRaw) as AppStoreListingMeta;
   assert.equal(appStoreMeta.version, '3.2.3');
   assert.equal(appStoreMeta.buildNumber, '14');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');

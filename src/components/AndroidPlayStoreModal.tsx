@@ -175,7 +175,7 @@ const IOS_RELEASE_NOTES_PL = `Wersja 3.2.3 (Build 14):
 • Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio (36 lekcji) oraz 13 Poradników Eksperckich.
 • Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.`;
 
-const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated demo account: Email: apple.review@fsda.tech | Password: AppleReview2026! (or register a new test account via Email & Password).`;
+const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated reviewer credentials configured directly in App Store Connect (Sign-In Information) or register a new test account via Email & Password.`;
 
 const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
