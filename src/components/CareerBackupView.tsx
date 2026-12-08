@@ -34,6 +34,7 @@ export const CareerBackupView: React.FC = () => {
     isCloudConnected,
     isSyncingCloud,
     loginWithGoogle,
+    loginWithApple,
     syncNowToCloud,
     deleteOwnAccount,
   } = useApp();
@@ -335,19 +336,40 @@ export const CareerBackupView: React.FC = () => {
                 </span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => void loginWithGoogle()}
-                disabled={isSyncingCloud}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-100 py-2.5 px-4 text-xs font-bold text-slate-900 transition-colors disabled:opacity-60"
-              >
-                <Cloud className="h-4 w-4 text-indigo-600" />
-                <span>
-                  {isSyncingCloud
-                    ? isEn ? 'Connecting to Firebase...' : 'Łączenie z Firebase...'
-                    : isEn ? 'Connect Google Account (Firebase Auth)' : 'Połącz konto przez Google (Firebase Auth)'}
-                </span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loginWithApple()}
+                  disabled={isSyncingCloud}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-black hover:bg-neutral-900 border border-slate-700 py-2.5 px-4 text-xs font-bold text-white transition-colors disabled:opacity-60"
+                >
+                  <svg
+                    className="h-4 w-4 shrink-0 fill-current"
+                    viewBox="0 0 170 170"
+                    aria-hidden="true"
+                  >
+                    <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.13-1.9-14.34-6.08-3.69-3.03-7.61-7.82-11.77-14.37-5.73-9.03-10.37-19.51-13.91-31.44-3.54-11.93-5.31-22.97-5.31-33.14 0-12.69 3.17-22.94 9.52-30.76 6.35-7.81 14.34-11.83 23.97-12.05 4.69 0 9.95 1.38 15.77 4.12 5.81 2.75 9.56 4.18 11.24 4.3 1.34 0 5.48-1.64 12.41-4.91 6.94-3.28 12.78-4.69 17.52-4.24 13.53 1.09 23.7 5.75 30.52 13.98-12.08 7.33-18.01 17.58-17.78 30.76.22 10.29 4.02 18.84 11.4 25.66 5.26 4.91 11.52 7.82 18.78 8.71-1.45 4.35-3.06 8.53-4.82 12.53zM119.22 31.01c0 8.04-2.94 15.53-8.81 22.46-7.08 8.27-15.65 13.05-24.99 12.3-.12-.97-.19-1.99-.19-3.07 0-7.72 3.25-15.98 9.03-22.69 2.89-3.35 6.56-6.13 11.02-8.35 4.46-2.21 8.68-3.44 12.67-3.68.18 1.05.27 2.06.27 3.03z" />
+                  </svg>
+                  <span>
+                    {isSyncingCloud
+                      ? isEn ? 'Connecting...' : 'Łączenie...'
+                      : isEn ? 'Sign in with Apple' : 'Połącz przez Apple'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loginWithGoogle()}
+                  disabled={isSyncingCloud}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-slate-100 py-2.5 px-4 text-xs font-bold text-slate-900 transition-colors disabled:opacity-60"
+                >
+                  <Cloud className="h-4 w-4 text-indigo-600" />
+                  <span>
+                    {isSyncingCloud
+                      ? isEn ? 'Connecting...' : 'Łączenie...'
+                      : isEn ? 'Sign in with Google' : 'Połącz przez Google'}
+                  </span>
+                </button>
+              </div>
             )}
           </div>
 

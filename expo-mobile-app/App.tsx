@@ -35,6 +35,8 @@ const ALLOWED_IN_APP_HOSTS = [
   'firebaseapp.com',
   'web.app',
   'appleid.apple.com',
+  'apple.com',
+  'icloud.com',
 ];
 
 interface ParsedHttpUrl {

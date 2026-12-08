@@ -10,6 +10,7 @@ import {
   browserLocalPersistence,
   setPersistence,
   GoogleAuthProvider,
+  OAuthProvider,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -209,6 +210,9 @@ if (typeof window !== 'undefined') {
 }
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+export const appleProvider = new OAuthProvider('apple.com');
+appleProvider.addScope('email');
+appleProvider.addScope('name');
 const cloudFunctions = getFunctions(app, 'us-central1');
 
 type CodeBundle = { html: string; css: string; js: string };
@@ -1215,6 +1219,41 @@ export async function signInWithGoogleFirebase(): Promise<GoogleSignInResult> {
     if (shouldFallbackPopupErrorToRedirect(err)) {
       markGoogleRedirectPending();
       await signInWithRedirect(auth, googleProvider);
+      return { status: 'redirecting' };
+    }
+    throw err;
+  }
+}
+
+export async function signInWithAppleFirebase(): Promise<GoogleSignInResult> {
+  const win = typeof window !== 'undefined'
+    ? (window as unknown as { ReactNativeWebView?: unknown; __FSDA_MOBILE_APP__?: boolean })
+    : undefined;
+  const hasReactNativeWebView = Boolean(
+    win && (typeof win.ReactNativeWebView !== 'undefined' || win.__FSDA_MOBILE_APP__ === true)
+  );
+
+  const preferRedirect = shouldPreferGoogleRedirectAuth({
+    isInstalledMobileApp: detectInstalledMobileAppRuntime(),
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    hasReactNativeWebView,
+  });
+
+  if (preferRedirect) {
+    markGoogleRedirectPending();
+    await signInWithRedirect(auth, appleProvider);
+    return { status: 'redirecting' };
+  }
+
+  try {
+    // Invoke signInWithPopup synchronously inside the user's click gesture (no prior await)
+    const result = await signInWithPopup(auth, appleProvider);
+    clearGoogleRedirectPending();
+    return { status: 'signed-in', user: result.user };
+  } catch (err) {
+    if (shouldFallbackPopupErrorToRedirect(err)) {
+      markGoogleRedirectPending();
+      await signInWithRedirect(auth, appleProvider);
       return { status: 'redirecting' };
     }
     throw err;

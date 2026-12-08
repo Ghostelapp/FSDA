@@ -15,6 +15,7 @@ import {
   checkProtectedRouteAccess,
   getRecommendedAuthorizedDomains,
   classifyGoogleAuthError,
+  classifyAppleAuthError,
   classifyEmailAuthError,
   resolveFirebaseAuthDomain,
   shouldPreferGoogleRedirectAuth,
@@ -558,5 +559,58 @@ test('expo-mobile-app/App.tsx keeps all Google OAuth domains inside WebView with
     false,
     'Expo WebView must not append custom app token to User-Agent (avoids Google disallowed_useragent)'
   );
+  assert.ok(
+    expoAppSource.includes("'appleid.apple.com'") && expoAppSource.includes("'apple.com'"),
+    'Expo WebView must allow appleid.apple.com and apple.com OAuth hops inside WebView'
+  );
 });
+
+test('Sign in with Apple (OAuthProvider apple.com) is configured in firebase.ts, ProtectedRoute, AuthModal, and classifyAppleAuthError', () => {
+  const firebaseSource = fs.readFileSync(path.resolve(process.cwd(), 'src/firebase.ts'), 'utf8');
+  assert.ok(
+    firebaseSource.includes("new OAuthProvider('apple.com')"),
+    'src/firebase.ts must configure OAuthProvider("apple.com")'
+  );
+  assert.ok(
+    firebaseSource.includes('export async function signInWithAppleFirebase'),
+    'src/firebase.ts must export signInWithAppleFirebase'
+  );
+
+  const protectedRouteSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ProtectedRoute.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    protectedRouteSource.includes('data-testid="protected-route-apple-login"'),
+    'ProtectedRoute.tsx must render Sign in with Apple button'
+  );
+  assert.ok(
+    protectedRouteSource.includes('Sign in with Apple') &&
+      protectedRouteSource.includes('Zaloguj przez Apple'),
+    'ProtectedRoute.tsx must localize Sign in with Apple button in English and Polish'
+  );
+
+  const authModalSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/AuthModal.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    authModalSource.includes('data-testid="auth-modal-apple-login"'),
+    'AuthModal.tsx must render Sign in with Apple button'
+  );
+
+  const notAllowedPl = classifyAppleAuthError({ code: 'auth/operation-not-allowed' }, 'fsda.tech', 'pl');
+  assert.equal(notAllowedPl.code, 'operation-not-allowed');
+  assert.equal(notAllowedPl.isProviderConfigIssue, true);
+  assert.ok(notAllowedPl.userTitle.includes('Apple'));
+
+  const notAllowedEn = classifyAppleAuthError({ code: 'auth/operation-not-allowed' }, 'fsda.tech', 'en');
+  assert.equal(notAllowedEn.code, 'operation-not-allowed');
+  assert.ok(notAllowedEn.userTitle.includes('Apple Sign-In'));
+
+  const redirectMismatch = classifyAppleAuthError({ message: 'invalid_client' }, 'fsda.tech', 'en');
+  assert.equal(redirectMismatch.code, 'redirect-uri-mismatch');
+  assert.ok(redirectMismatch.recommendedDomains.includes('https://fsda.tech/__/auth/handler'));
+});
+
 

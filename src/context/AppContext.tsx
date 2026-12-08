@@ -81,6 +81,7 @@ import {
   createGuestUser,
   normalizeUserProfile,
   classifyGoogleAuthError,
+  classifyAppleAuthError,
   classifyEmailAuthError,
   GoogleAuthErrorClassification,
   EmailAuthErrorClassification,
@@ -136,6 +137,7 @@ import {
   auth,
   onAuthStateChanged,
   signInWithGoogleFirebase,
+  signInWithAppleFirebase,
   resolveGoogleRedirectSignIn,
   isGoogleRedirectPending,
   clearGoogleRedirectPending,
@@ -246,6 +248,12 @@ interface AppContextType {
     classification?: EmailAuthErrorClassification;
   }>;
   loginWithGoogle: () => Promise<{
+    success: boolean;
+    redirecting?: boolean;
+    error?: string;
+    classification?: GoogleAuthErrorClassification;
+  }>;
+  loginWithApple: () => Promise<{
     success: boolean;
     redirecting?: boolean;
     error?: string;
@@ -952,13 +960,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           redirectSafetyTimer = null;
         }
         if (redirectUser) {
-          trackFirebaseEvent('login', { method: 'google_redirect' });
+          const isAppleRedirect = redirectUser.providerData?.some(
+            (p) => p.providerId === 'apple.com'
+          );
+          trackFirebaseEvent('login', {
+            method: isAppleRedirect ? 'apple_redirect' : 'google_redirect',
+          });
           soundManager.playLevelUp();
           const isEnLang = languageRef.current === 'en';
+          const providerLabel = isAppleRedirect ? 'Apple' : 'Google';
           showToast(
             isEnLang
-              ? `Signed in with Google! Welcome, ${redirectUser.displayName || redirectUser.email || 'Developer'}.`
-              : `Zalogowano przez Google! Witaj, ${redirectUser.displayName || redirectUser.email || 'Programisto'}.`,
+              ? `Signed in with ${providerLabel}! Welcome, ${redirectUser.displayName || redirectUser.email || 'Developer'}.`
+              : `Zalogowano przez ${providerLabel}! Witaj, ${redirectUser.displayName || redirectUser.email || 'Programisto'}.`,
             'badge'
           );
           if (activeTabRef.current === 'landing') {
@@ -2153,6 +2167,87 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       clearGoogleRedirectPending();
       const currentHostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
       const classification = classifyGoogleAuthError(err, currentHostname, lang);
+
+      showToast(classification.toastMessage, 'danger');
+      return {
+        success: false,
+        error: classification.userMessage,
+        classification,
+      };
+    } finally {
+      if (!isRedirecting) {
+        setIsSyncingCloud(false);
+      }
+    }
+  };
+
+  const loginWithApple = async (): Promise<{
+    success: boolean;
+    redirecting?: boolean;
+    error?: string;
+    classification?: GoogleAuthErrorClassification;
+  }> => {
+    const isEn = languageRef.current === 'en';
+    const lang = languageRef.current;
+    let isRedirecting = false;
+    try {
+      setIsSyncingCloud(true);
+      const signInOutcome = await signInWithAppleFirebase();
+      if (signInOutcome.status === 'redirecting') {
+        isRedirecting = true;
+        setTimeout(() => {
+          if (!auth.currentUser) {
+            clearGoogleRedirectPending();
+            setIsSyncingCloud(false);
+          }
+        }, 6000);
+        return { success: true, redirecting: true };
+      }
+      const fbUser = signInOutcome.user;
+      const cleanEmail = (fbUser.email || '').trim().toLowerCase();
+      const cachedLocal =
+        allUsersRef.current.find(
+          (u) =>
+            u.id !== 'user-guest' &&
+            (u.id === fbUser.uid || (cleanEmail && u.email.trim().toLowerCase() === cleanEmail))
+        ) || currentUserRef.current;
+      const cloudProfile = await fetchOrCreateCloudUserProfile(fbUser, cachedLocal);
+      if (cloudProfile.status !== 'active') {
+        await signOutFromFirebase();
+        const blockedMsg = isEn
+          ? 'Your account is suspended or blocked.'
+          : 'Twoje konto zostało zawieszone lub zablokowane.';
+        showToast(blockedMsg, 'danger');
+        return { success: false, error: blockedMsg };
+      }
+      setFirebaseUid(fbUser.uid);
+      setIsCloudConnected(true);
+      setCurrentUser(cloudProfile);
+      setIsAuthenticated(true);
+      setLivesInfo(calculateRegeneratedLives(cloudProfile));
+      setAllUsers((prev) => {
+        const exists = prev.some((u) => u.id === cloudProfile.id);
+        if (exists) {
+          return prev.map((u) => (u.id === cloudProfile.id ? cloudProfile : u));
+        }
+        return [cloudProfile, ...prev];
+      });
+      if (activeTab === 'landing') {
+        setActiveTab('dashboard');
+      }
+      trackFirebaseEvent('login', { method: 'apple' });
+      soundManager.playLevelUp();
+      showToast(
+        isEn
+          ? `Signed in with Apple! Welcome, ${cloudProfile.name}. Progress syncs with Firestore.`
+          : `Zalogowano przez Apple! Witaj, ${cloudProfile.name}. Postępy synchronizują się z Firestore.`,
+        'badge'
+      );
+      return { success: true };
+    } catch (err) {
+      clearGoogleRedirectPending();
+      const currentHostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+      const classification = classifyAppleAuthError(err, currentHostname, lang);
 
       showToast(classification.toastMessage, 'danger');
       return {
@@ -3662,6 +3757,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setActiveTab,
         loginUser,
         loginWithGoogle,
+        loginWithApple,
         syncNowToCloud,
         registerUser,
         updateCurrentUserProfile,

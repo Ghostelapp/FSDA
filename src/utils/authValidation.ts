@@ -1145,5 +1145,129 @@ export function classifyEmailAuthError(
   };
 }
 
+export function classifyAppleAuthError(
+  error: unknown,
+  hostname: string = 'localhost',
+  language: AppLanguage = 'pl'
+): GoogleAuthErrorClassification {
+  const isEn = language === 'en';
+  const rawCode =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message?: unknown }).message || '')
+      : String(error || '');
+  const combined = `${rawCode} ${rawMessage}`.toLowerCase();
+  const cleanHost = (hostname || 'localhost').trim() || 'localhost';
+  const recommendedDomains = getRecommendedAuthorizedDomains(cleanHost);
+
+  if (combined.includes('operation-not-allowed')) {
+    return {
+      code: 'operation-not-allowed',
+      rawCode: rawCode || 'auth/operation-not-allowed',
+      hostname: cleanHost,
+      recommendedDomains,
+      userTitle: isEn
+        ? 'Apple Sign-In is not enabled in Firebase Console yet'
+        : 'Logowanie przez Apple wymaga włączenia w Firebase Console',
+      userMessage: isEn
+        ? 'Enable the "Apple" provider in Firebase Console → Authentication → Sign-in method (configure Services ID, Team ID, Key ID, and private key .p8), or sign in with Google or Email right now.'
+        : 'Aby logowanie przez Apple ID działało, włącz dostawcę „Apple” w Firebase Console → Authentication → Sign-in method (podaj Services ID, Apple Team ID, Key ID oraz klucz prywatny .p8). Możesz też od razu zalogować się przez Google lub E-mail.',
+      toastMessage: isEn
+        ? 'Enable Apple provider in Firebase Console -> Sign-in method.'
+        : 'Włącz dostawcę Apple w Firebase Console -> Sign-in method.',
+      recommendEmailAuth: true,
+      isDomainConfigIssue: false,
+      isProviderConfigIssue: true,
+    };
+  }
+
+  if (combined.includes('unauthorized-domain')) {
+    return {
+      code: 'unauthorized-domain',
+      rawCode: rawCode || 'auth/unauthorized-domain',
+      hostname: cleanHost,
+      recommendedDomains,
+      userTitle: isEn
+        ? 'Apple Sign-In domain needs authorization in Firebase'
+        : 'Domena wymaga autoryzacji w Firebase Console dla Apple ID',
+      userMessage: isEn
+        ? `Add "${cleanHost}" to Authorized domains in Firebase Console → Authentication → Settings, or sign in with email right now.`
+        : `Dodaj domenę „${cleanHost}” w Firebase Console → Authentication → Settings → Authorized domains lub zaloguj się e-mailem.`,
+      toastMessage: isEn
+        ? `Apple Sign-In requires domain authorization (${cleanHost}).`
+        : `Logowanie Apple wymaga autoryzacji domeny (${cleanHost}).`,
+      recommendEmailAuth: true,
+      isDomainConfigIssue: true,
+      isProviderConfigIssue: false,
+    };
+  }
+
+  if (
+    combined.includes('invalid_client') ||
+    combined.includes('invalid-oauth-client-id') ||
+    combined.includes('redirect_uri_mismatch') ||
+    combined.includes('invalid_request')
+  ) {
+    const callbackUrl = `https://${cleanHost}/__/auth/handler`;
+    return {
+      code: 'redirect-uri-mismatch',
+      rawCode: rawCode || 'auth/redirect-uri-mismatch',
+      hostname: cleanHost,
+      recommendedDomains: [callbackUrl, 'https://fsda-1d673.firebaseapp.com/__/auth/handler', ...recommendedDomains],
+      userTitle: isEn
+        ? 'Apple Developer Services ID Return URL configuration needed'
+        : 'Wymagana konfiguracja Return URL w Apple Developer Portal (Services ID)',
+      userMessage: isEn
+        ? `In Apple Developer Portal → Certificates, Identifiers & Profiles → Identifiers (Services IDs), enable "Sign in with Apple" and add Return URLs: "${callbackUrl}" and "https://fsda-1d673.firebaseapp.com/__/auth/handler".`
+        : `W Apple Developer Portal → Identifiers → Services IDs włącz „Sign in with Apple” i dodaj Return URLs: „${callbackUrl}” oraz „https://fsda-1d673.firebaseapp.com/__/auth/handler”.`,
+      toastMessage: isEn
+        ? `Add ${callbackUrl} to Apple Services ID Return URLs.`
+        : `Dodaj ${callbackUrl} w Apple Developer Portal (Services ID Return URLs).`,
+      recommendEmailAuth: true,
+      isDomainConfigIssue: true,
+      isProviderConfigIssue: true,
+    };
+  }
+
+  if (combined.includes('popup-closed-by-user') || combined.includes('user_cancelled_authorize')) {
+    return {
+      code: 'popup-closed',
+      rawCode: rawCode || 'auth/popup-closed-by-user',
+      hostname: cleanHost,
+      recommendedDomains,
+      userTitle: isEn ? 'Apple sign-in window closed' : 'Zamknięto okno logowania Apple ID',
+      userMessage: isEn
+        ? 'The Apple ID sign-in window was closed before completing authorization. Try again or use Google / Email sign-in.'
+        : 'Okno autoryzacji Apple ID zostało zamknięte przed zakończeniem logowania. Spróbuj ponownie lub zaloguj się przez Google / E-mail.',
+      toastMessage: isEn
+        ? 'Apple sign-in window closed before completing authorization.'
+        : 'Okno logowania Apple zostało zamknięte przed ukończeniem.',
+      recommendEmailAuth: false,
+      isDomainConfigIssue: false,
+      isProviderConfigIssue: false,
+    };
+  }
+
+  const base = classifyGoogleAuthError(error, hostname, language);
+  return {
+    ...base,
+    userTitle: base.userTitle
+      .replace(/Google Sign-In/g, 'Apple Sign-In')
+      .replace(/Google/g, 'Apple'),
+    userMessage: base.userMessage
+      .replace(/Google Sign-In/g, 'Apple Sign-In')
+      .replace(/Google/g, 'Apple'),
+    toastMessage: base.toastMessage
+      .replace(/Google Sign-In/g, 'Apple Sign-In')
+      .replace(/Google/g, 'Apple'),
+  };
+}
+
+
 
 
