@@ -1318,3 +1318,8 @@ export async function deleteCurrentFirebaseAccount(): Promise<{
 
 export { onAuthStateChanged };
 export type { FirebaseUser };
+
+export async function beginAdmobHeart() {
+  const result = await httpsCallable<void, { token: string }>(cloudFunctions, 'beginAdmobHeart')();
+  return result.data.token;
+}

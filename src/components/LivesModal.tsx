@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { beginAdmobHeart } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { formatCountdown, XP_COST_ONE_HEART, XP_COST_FULL_REFILL, XP_COST_STREAK_FREEZE } from '../utils/gamification';
 import { 
@@ -81,9 +82,55 @@ const PRACTICE_QUESTIONS_EN = [
   },
 ];
 
+function HeartAdButton({ isEn }: { isEn: boolean }) {
+  const bridge = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const pending = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    function onResult(event: Event) {
+      const detail = (event as CustomEvent).detail;
+      if (!pending.current || detail?.token !== pending.current) return;
+      pending.current = null;
+      setBusy(false);
+      if (detail.status === 'pending') setMessage(isEn ? 'Waiting for reward verification.' : 'Czekamy na potwierdzenie nagrody.');
+      else if (detail.status === 'demo') setMessage(isEn ? 'Test ad completed.' : 'Reklama testowa zakończona.');
+      else if (detail.status === 'unavailable') setMessage(isEn ? 'Ad unavailable. Try again later.' : 'Reklama niedostępna. Spróbuj później.');
+    }
+    window.addEventListener('fsda:heart:result', onResult);
+    return () => {
+      window.removeEventListener('fsda:heart:result', onResult);
+      if (pending.current) bridge?.postMessage('fsda:heart:cancel');
+      pending.current = null;
+    };
+  }, [bridge, isEn]);
+  async function watch() {
+    if (!bridge || pending.current) return;
+    pending.current = 'starting';
+    setBusy(true);
+    setMessage('');
+    try {
+      const token = await beginAdmobHeart();
+      if (pending.current !== 'starting') return;
+      pending.current = token;
+      bridge.postMessage('fsda:heart:' + token);
+    } catch {
+      pending.current = null;
+      setBusy(false);
+      setMessage(isEn ? 'Reward unavailable. Try again later.' : 'Nagroda niedostępna. Spróbuj później.');
+    }
+  }
+  return <div>
+    <button type="button" disabled={busy} onClick={watch} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+      {busy ? (isEn ? 'Loading…' : 'Ładowanie…') : (isEn ? 'Watch an ad for 1 heart' : 'Obejrzyj reklamę i odbierz 1 serce')}
+    </button>
+    {message && <p role="status" className="mt-2 text-sm text-slate-300">{message}</p>}
+  </div>;
+}
+
 export const LivesModal: React.FC = () => {
   const { 
-    currentUser, 
+    currentUser, firebaseUid, isAuthenticated, activeTab: courseTab, adSenseConfig,
     livesInfo, 
     isLivesModalOpen, 
     setIsLivesModalOpen, 
@@ -344,6 +391,11 @@ export const LivesModal: React.FC = () => {
               <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                 {isEn ? 'How to recover hearts for free:' : 'Jak odzyskać serca za darmo:'}
               </div>
+
+              {Boolean((window as Window & { __FSDA_HEART_AD__?: boolean }).__FSDA_HEART_AD__ &&
+                firebaseUid && isAuthenticated && courseTab !== 'roblox_junior' && currentUser.role !== 'admin' &&
+                !isFull && adSenseConfig.enabled && adSenseConfig.placements.rewarded) &&
+                <HeartAdButton key={firebaseUid} isEn={isEn} />}
 
               {/* Way 1: Practice */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-indigo-500/30 flex items-start justify-between gap-3">

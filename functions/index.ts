@@ -429,3 +429,7 @@ export const setUserProStatus = onCall({ region: 'us-central1', maxInstances: 20
   });
   return { updated: true };
 });
+import { admobHearts } from './admob';
+const heartAds = admobHearts(database);
+export const beginAdmobHeart = heartAds.begin;
+export const verifyAdmobHeart = heartAds.callback;

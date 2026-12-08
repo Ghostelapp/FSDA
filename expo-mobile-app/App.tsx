@@ -142,6 +142,7 @@ const DashboardBanner = React.lazy(() => import('./TestBanner'));
 
 function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
+  const heartRequest = useRef<string | null>(null);
   const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
   const [bannerEligible, setBannerEligible] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -245,9 +246,28 @@ function AcademyShell() {
             pullToRefreshEnabled={true}
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
-            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_NATIVE_ADS__ = ${Platform.OS === 'ios'}; true;`}
-            onLoadStart={() => setBannerEligible(false)}
+            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${Platform.OS === 'ios'}; true;`}
+            onLoadStart={() => { heartRequest.current = null; setBannerEligible(false); }}
             onMessage={({ nativeEvent }) => {
+              if (bannerEnabled && /^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url)) {
+                if (nativeEvent.data === 'fsda:heart:cancel') { heartRequest.current = null; return; }
+                const request = /^fsda:heart:([0-9a-f-]{36})$/.exec(nativeEvent.data);
+                if (request && !heartRequest.current) {
+                  const token = request[1];
+                  heartRequest.current = token;
+                  import('./TestBanner')
+                    .then(({ playHeartAd }) => playHeartAd(token, bannerMode === 'live', () => heartRequest.current === token))
+                    .catch(() => 'unavailable')
+                    .then(status => {
+                      if (heartRequest.current !== token) return;
+                      heartRequest.current = null;
+                      webViewRef.current?.injectJavaScript(
+                        `window.dispatchEvent(new CustomEvent('fsda:heart:result',{detail:${JSON.stringify({ token, status })}}));true;`
+                      );
+                    });
+                  return;
+                }
+              }
               if (bannerEnabled) {
                 setBannerEligible(/^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url) &&
                   nativeEvent.data === 'fsda:dashboard-banner:show');
