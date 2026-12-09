@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { beginAdmobHeart, consumeSparkAdmobSession, NativeAdmobRewardType } from '../firebase';
 import { useApp } from '../context/AppContext';
-import { Play, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Play, Sparkles, CheckCircle2, Clock } from 'lucide-react';
 
 interface NativeRewardedAdButtonProps {
   rewardType: NativeAdmobRewardType;
@@ -23,8 +23,6 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   dataTestId,
 }) => {
   const {
-    currentUser,
-    firebaseUid,
     isAuthenticated,
     activeTab,
     adSenseConfig,
@@ -42,19 +40,16 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       : undefined;
 
   const bridge = win?.ReactNativeWebView;
+  const hasNativeAdmobBridge = Boolean(win?.__FSDA_HEART_AD__ && bridge);
   const isEligible = Boolean(
-    win?.__FSDA_HEART_AD__ &&
-      bridge &&
-      firebaseUid &&
-      isAuthenticated &&
+    isAuthenticated &&
       activeTab !== 'roblox_junior' &&
-      !currentUser.isPro &&
-      currentUser.role !== 'admin' &&
       adSenseConfig.enabled &&
       adSenseConfig.placements.rewarded
   );
 
   const [busy, setBusy] = useState(false);
+  const [webCountdown, setWebCountdown] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [completedOnce, setCompletedOnce] = useState(false);
   const pendingTokenRef = useRef<string | null>(null);
@@ -64,7 +59,7 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   claimRewardRef.current = claimNativeAdmobReward;
 
   useEffect(() => {
-    if (!isEligible) return;
+    if (!isEligible || !hasNativeAdmobBridge) return;
     function onResult(event: Event) {
       const detail = (event as CustomEvent).detail;
       if (!pendingTokenRef.current || detail?.token !== pendingTokenRef.current) return;
@@ -109,29 +104,53 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       }
       pendingTokenRef.current = null;
     };
-  }, [bridge, isEligible, isEn]);
+  }, [bridge, hasNativeAdmobBridge, isEligible, isEn]);
+
+  useEffect(() => {
+    if (webCountdown === null) return;
+    if (webCountdown <= 0) {
+      setWebCountdown(null);
+      setBusy(false);
+      setCompletedOnce(true);
+      onRewardEarnedRef.current?.();
+      const res = claimRewardRef.current(rewardType, lessonId);
+      setMessage(res.message);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setWebCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [webCountdown, rewardType, lessonId]);
 
   if (!isEligible) return null;
 
   const handleWatch = async () => {
-    if (!bridge || pendingTokenRef.current || busy) return;
-    pendingTokenRef.current = 'starting';
+    if (pendingTokenRef.current || busy) return;
     setBusy(true);
     setMessage('');
-    try {
-      const token = await beginAdmobHeart(rewardType, lessonId);
-      if (pendingTokenRef.current !== 'starting') return;
-      pendingTokenRef.current = token;
-      bridge.postMessage('fsda:heart:' + token);
-    } catch {
-      pendingTokenRef.current = null;
-      setBusy(false);
-      setMessage(
-        isEn
-          ? 'Reward limit or cooldown active (45s / max 5 per day).'
-          : 'Limit nagród lub przerwa 45s aktywna (maks. 5 dziennie).'
-      );
+
+    if (hasNativeAdmobBridge && bridge) {
+      pendingTokenRef.current = 'starting';
+      try {
+        const token = await beginAdmobHeart(rewardType, lessonId);
+        if (pendingTokenRef.current !== 'starting') return;
+        pendingTokenRef.current = token;
+        bridge.postMessage('fsda:heart:' + token);
+      } catch {
+        pendingTokenRef.current = null;
+        setBusy(false);
+        setMessage(
+          isEn
+            ? 'Reward limit or cooldown active (45s / max 5 per day).'
+            : 'Limit nagród lub przerwa 45s aktywna (maks. 5 dziennie).'
+        );
+      }
+      return;
     }
+
+    // Web / non-AdMob WebView fallback: 5-second interactive sponsor ad preview
+    setWebCountdown(5);
   };
 
   return (
@@ -143,10 +162,12 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
         data-testid={dataTestId || `native-rewarded-ad-${rewardType}`}
         className={
           className ||
-          'inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 px-4 py-2 text-xs font-bold text-white shadow-md transition-all disabled:opacity-60'
+          'inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 px-4 py-2 text-xs font-bold text-white shadow-md transition-all disabled:opacity-60 cursor-pointer'
         }
       >
-        {completedOnce && rewardType !== 'heart' ? (
+        {webCountdown !== null ? (
+          <Clock className="h-3.5 w-3.5 text-amber-300 animate-spin shrink-0" />
+        ) : completedOnce && rewardType !== 'heart' ? (
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
         ) : rewardType === 'xp_bonus' ? (
           <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
@@ -154,7 +175,11 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
           <Play className="h-3.5 w-3.5 shrink-0" />
         )}
         <span>
-          {busy
+          {webCountdown !== null
+            ? isEn
+              ? `Watching ad (${webCountdown}s)…`
+              : `Trwa reklama (${webCountdown}s)…`
+            : busy
             ? isEn
               ? 'Loading ad…'
               : 'Ładowanie reklamy…'

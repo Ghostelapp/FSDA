@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { beginAdmobHeart, consumeSparkAdmobSession } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { NativeRewardedAdButton } from './NativeRewardedAdButton';
 import { formatCountdown, XP_COST_ONE_HEART, XP_COST_FULL_REFILL, XP_COST_STREAK_FREEZE } from '../utils/gamification';
@@ -83,75 +82,9 @@ const PRACTICE_QUESTIONS_EN = [
   },
 ];
 
-function HeartAdButton({ isEn }: { isEn: boolean }) {
-  const { claimNativeAdmobReward } = useApp();
-  const claimRewardRef = React.useRef(claimNativeAdmobReward);
-  claimRewardRef.current = claimNativeAdmobReward;
-  const bridge = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const pending = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    function onResult(event: Event) {
-      const detail = (event as CustomEvent).detail;
-      if (!pending.current || detail?.token !== pending.current) return;
-      const finishedToken = pending.current;
-      pending.current = null;
-      setBusy(false);
-      if (detail.status === 'pending' || detail.status === 'demo') {
-        const sparkSession = consumeSparkAdmobSession(finishedToken);
-        if (sparkSession) {
-          const res = claimRewardRef.current('heart');
-          setMessage(res.message);
-        } else if (detail.status === 'pending') {
-          setMessage(isEn ? 'Waiting for reward verification.' : 'Czekamy na potwierdzenie nagrody.');
-        } else {
-          setMessage(isEn ? 'Test ad completed.' : 'Reklama testowa zakończona.');
-        }
-      } else if (detail.status === 'unavailable') {
-        consumeSparkAdmobSession(finishedToken);
-        setMessage(isEn ? 'Ad unavailable. Try again later.' : 'Reklama niedostępna. Spróbuj później.');
-      } else {
-        consumeSparkAdmobSession(finishedToken);
-      }
-    }
-    window.addEventListener('fsda:heart:result', onResult);
-    return () => {
-      window.removeEventListener('fsda:heart:result', onResult);
-      if (pending.current) {
-        consumeSparkAdmobSession(pending.current);
-        bridge?.postMessage('fsda:heart:cancel');
-      }
-      pending.current = null;
-    };
-  }, [bridge, isEn]);
-  async function watch() {
-    if (!bridge || pending.current) return;
-    pending.current = 'starting';
-    setBusy(true);
-    setMessage('');
-    try {
-      const token = await beginAdmobHeart('heart');
-      if (pending.current !== 'starting') return;
-      pending.current = token;
-      bridge.postMessage('fsda:heart:' + token);
-    } catch {
-      pending.current = null;
-      setBusy(false);
-      setMessage(isEn ? 'Reward unavailable. Try again later.' : 'Nagroda niedostępna. Spróbuj później.');
-    }
-  }
-  return <div>
-    <button type="button" disabled={busy} onClick={watch} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
-      {busy ? (isEn ? 'Loading…' : 'Ładowanie…') : (isEn ? 'Watch an ad for 1 heart' : 'Obejrzyj reklamę i odbierz 1 serce')}
-    </button>
-    {message && <p role="status" className="mt-2 text-sm text-slate-300">{message}</p>}
-  </div>;
-}
-
 export const LivesModal: React.FC = () => {
   const { 
-    currentUser, firebaseUid, isAuthenticated, activeTab: courseTab, adSenseConfig,
+    currentUser,
     livesInfo, 
     isLivesModalOpen, 
     setIsLivesModalOpen, 
@@ -413,12 +346,39 @@ export const LivesModal: React.FC = () => {
                 {isEn ? 'How to recover hearts for free:' : 'Jak odzyskać serca za darmo:'}
               </div>
 
-              {Boolean((window as Window & { __FSDA_HEART_AD__?: boolean }).__FSDA_HEART_AD__ &&
-                firebaseUid && isAuthenticated && courseTab !== 'roblox_junior' && currentUser.role !== 'admin' &&
-                !isFull && adSenseConfig.enabled && adSenseConfig.placements.rewarded) &&
-                <HeartAdButton key={firebaseUid} isEn={isEn} />}
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-950 to-violet-950/80 border border-indigo-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 shrink-0 mt-0.5">
+                    <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-white">
+                      {isEn
+                        ? '1. Watch a short ad (+1 ❤️ Heart or +20 XP)'
+                        : '1. Obejrzyj krótką reklamę (+1 ❤️ Serce lub +20 XP)'}
+                    </h4>
+                    <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                      {isFull
+                        ? isEn
+                          ? 'You currently have 5/5 hearts — watching an ad rewards you with a +20 XP bonus (up to 5x per day)!'
+                          : 'Masz teraz 5/5 serc — za obejrzenie reklamy otrzymasz bonus +20 XP (do 5 razy dziennie)!'
+                        : isEn
+                        ? 'Watch a short rewarded ad to immediately restore 1 heart for free (up to 5x per day).'
+                        : 'Obejrzyj krótką reklamę z nagrodą, aby natychmiast odzyskać +1 serce za darmo (do 5 razy dziennie).'}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <NativeRewardedAdButton
+                    rewardType="heart"
+                    labelPl={isFull ? 'Obejrzyj reklamę (+20 XP)' : 'Obejrzyj reklamę (+1 ❤️)'}
+                    labelEn={isFull ? 'Watch ad (+20 XP)' : 'Watch ad (+1 ❤️)'}
+                    dataTestId="admob-reward-heart-btn"
+                  />
+                </div>
+              </div>
 
-              {/* Way 1: Practice */}
+              {/* Way 2: Practice */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-indigo-500/30 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 shrink-0 mt-0.5">
@@ -426,7 +386,7 @@ export const LivesModal: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white">
-                      {isEn ? '1. Quick knowledge drill (+1 ❤️)' : '1. Szybka powtórka wiedzy (+1 ❤️)'}
+                      {isEn ? '2. Quick knowledge drill (+1 ❤️)' : '2. Szybka powtórka wiedzy (+1 ❤️)'}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                       {isEn
@@ -626,26 +586,34 @@ export const LivesModal: React.FC = () => {
               </div>
 
               {/* Item 1: 1 Heart */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                    <Heart className="h-5 w-5 fill-rose-500" />
+              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
+                      <Heart className="h-5 w-5 fill-rose-500" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-white">{isEn ? '1 Energy Heart' : '1 Serce Energii'}</h4>
+                      <p className="text-[11px] text-slate-400">
+                        {isEn ? '+1 point to your lives pool' : '+1 punkt do puli żyć'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white">{isEn ? '1 Energy Heart' : '1 Serce Energii'}</h4>
-                    <p className="text-[11px] text-slate-400">
-                      {isEn ? '+1 point to your lives pool' : '+1 punkt do puli żyć'}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={isFull || currentUser.xp < XP_COST_ONE_HEART}
+                    onClick={buyHeart}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:hover:bg-rose-600 text-white font-bold text-xs transition-colors shrink-0"
+                  >
+                    {XP_COST_ONE_HEART} XP
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={isFull || currentUser.xp < XP_COST_ONE_HEART}
-                  onClick={buyHeart}
-                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:hover:bg-rose-600 text-white font-bold text-xs transition-colors shrink-0"
-                >
-                  {XP_COST_ONE_HEART} XP
-                </button>
+                <NativeRewardedAdButton
+                  rewardType="heart"
+                  labelPl={isFull ? 'Obejrzyj reklamę i odbierz +20 XP' : 'Obejrzyj reklamę i odbierz 1 serce za darmo'}
+                  labelEn={isFull ? 'Watch an ad to claim +20 XP' : 'Watch an ad to claim 1 free heart'}
+                  dataTestId="admob-shop-reward-heart-btn"
+                />
               </div>
 
               {/* Item 2: Full Refill */}
