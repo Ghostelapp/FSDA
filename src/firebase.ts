@@ -1364,15 +1364,57 @@ export type { FirebaseUser };
 
 export type NativeAdmobRewardType = 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint';
 
+const sparkAdmobSessions = new Map<
+  string,
+  { rewardType: NativeAdmobRewardType; lessonId?: string; startedAt: number }
+>();
+
+function generateClientUuidV4(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export async function beginAdmobHeart(
   rewardType: NativeAdmobRewardType = 'heart',
   lessonId?: string
-) {
-  const result = await httpsCallable<
-    { rewardType?: NativeAdmobRewardType; lessonId?: string } | void,
+): Promise<string> {
+  const res = await invokeCloudCallable<
+    { rewardType?: NativeAdmobRewardType; lessonId?: string },
     { token: string }
-  >(cloudFunctions, 'beginAdmobHeart')({ rewardType, ...(lessonId ? { lessonId } : {}) });
-  return result.data.token;
+  >('beginAdmobHeart', { rewardType, ...(lessonId ? { lessonId } : {}) });
+
+  if (res.status === 'ok' && res.data?.token) {
+    return res.data.token;
+  }
+
+  if (res.status === 'unavailable') {
+    // Free Firebase Spark plan fallback: generate a standard 36-char UUID v4
+    // so the native iOS/Android AdMob bridge plays the live Rewarded Ad without paid Cloud Functions
+    const token = generateClientUuidV4();
+    sparkAdmobSessions.set(token, {
+      rewardType,
+      lessonId,
+      startedAt: Date.now(),
+    });
+    return token;
+  }
+
+  throw res.error || new Error('Reward unavailable');
+}
+
+export function consumeSparkAdmobSession(
+  token: string
+): { rewardType: NativeAdmobRewardType; lessonId?: string } | null {
+  const session = sparkAdmobSessions.get(token);
+  if (!session) return null;
+  sparkAdmobSessions.delete(token);
+  return { rewardType: session.rewardType, lessonId: session.lessonId };
 }
 
 export function notifyNativeLessonCompleteInterstitial() {
@@ -1384,4 +1426,5 @@ export function notifyNativeLessonCompleteInterstitial() {
   if (!win.__FSDA_NATIVE_ADS__ || !win.ReactNativeWebView) return;
   win.ReactNativeWebView.postMessage('fsda:interstitial:lesson-complete');
 }
+
 

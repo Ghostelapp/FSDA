@@ -230,6 +230,10 @@ interface AppContextType {
   refillLives: () => void;
   earnPracticeLife: (answers: number[]) => void;
   earnAdRewardLife: () => { success: boolean; message: string };
+  claimNativeAdmobReward: (
+    rewardType: 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint',
+    lessonId?: string
+  ) => { success: boolean; message: string };
   adSenseConfig: AdSenseConfig;
   updateAdSenseConfig: (partial: Partial<AdSenseConfig>) => void;
   buyHeart: () => boolean;
@@ -1585,6 +1589,134 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const msg = isEn
       ? `+1 Heart earned via Google AdSense! (${updated.lives}/${maxLives} ❤️)`
       : `+1 Serce zdobyte dzięki reklamie Google AdSense! (${updated.lives}/${maxLives} ❤️)`;
+    showToast(msg, 'success');
+    return { success: true, message: msg };
+  };
+
+  const claimNativeAdmobReward = (
+    rewardType: 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint',
+    _lessonId?: string
+  ): { success: boolean; message: string } => {
+    const lang = languageRef.current;
+    const isEn = lang === 'en';
+    const todayKey = formatLocalDateKey(new Date());
+    const nowMs = Date.now();
+    const eligibility = checkRewardedAdEligibility({
+      user: currentUser,
+      config: adSenseConfig,
+      nowMs,
+      todayDateKey: todayKey,
+      language: lang,
+    });
+
+    if (!eligibility.allowed) {
+      const msg =
+        eligibility.reason ||
+        (isEn ? 'Unable to claim ad reward right now.' : 'Nie można teraz odebrać nagrody z reklamy.');
+      showToast(msg, 'danger');
+      return { success: false, message: msg };
+    }
+
+    const nextDailyCount = eligibility.watchedToday + 1;
+    let updated: User;
+    let msg: string;
+
+    if (rewardType === 'xp_bonus') {
+      const newXp = currentUser.xp + 50;
+      const levelInfo = calculateLevel(newXp, lang);
+      updated = {
+        ...currentUser,
+        xp: newXp,
+        level: levelInfo.level,
+        lastAdRewardTimestamp: nowMs,
+        lastAdRewardDate: todayKey,
+        dailyAdRewardsCount: nextDailyCount,
+      };
+      msg = isEn
+        ? '+50 XP bonus awarded for watching the ad!'
+        : 'Przyznano bonus +50 XP za obejrzenie reklamy!';
+    } else if (rewardType === 'streak_freeze') {
+      updated = {
+        ...currentUser,
+        streakFreezes: (currentUser.streakFreezes ?? 0) + 1,
+        lastAdRewardTimestamp: nowMs,
+        lastAdRewardDate: todayKey,
+        dailyAdRewardsCount: nextDailyCount,
+      };
+      msg = isEn
+        ? '+1 Streak Freeze Shield awarded for watching the ad!'
+        : 'Przyznano +1 Tarczę Serii za obejrzenie reklamy!';
+    } else if (rewardType === 'hint') {
+      const newXp = currentUser.xp + 10;
+      const levelInfo = calculateLevel(newXp, lang);
+      updated = {
+        ...currentUser,
+        xp: newXp,
+        level: levelInfo.level,
+        lastAdRewardTimestamp: nowMs,
+        lastAdRewardDate: todayKey,
+        dailyAdRewardsCount: nextDailyCount,
+      };
+      msg = isEn
+        ? 'Mentor Hint unlocked (+10 XP)!'
+        : 'Odblokowano wskazówkę Mentora (+10 XP)!';
+    } else {
+      const maxLives = currentUser.maxLives ?? 5;
+      const currentLives = typeof currentUser.lives === 'number' ? currentUser.lives : maxLives;
+      if (currentLives >= maxLives) {
+        const newXp = currentUser.xp + 20;
+        const levelInfo = calculateLevel(newXp, lang);
+        updated = {
+          ...currentUser,
+          xp: newXp,
+          level: levelInfo.level,
+          lastAdRewardTimestamp: nowMs,
+          lastAdRewardDate: todayKey,
+          dailyAdRewardsCount: nextDailyCount,
+        };
+        msg = isEn
+          ? 'Full hearts (5/5) — awarded +20 XP bonus!'
+          : 'Pełne serca (5/5) — przyznano bonus +20 XP!';
+      } else {
+        const withHeart = addLife(currentUser, 1);
+        updated = {
+          ...withHeart,
+          lastPracticeRewardDate: todayKey,
+          lastAdRewardTimestamp: nowMs,
+          lastAdRewardDate: todayKey,
+          dailyAdRewardsCount: nextDailyCount,
+        };
+        msg = isEn
+          ? `+1 Heart earned from AdMob! (${updated.lives}/${maxLives} ❤️)`
+          : `+1 Serce zdobyte za obejrzenie reklamy! (${updated.lives}/${maxLives} ❤️)`;
+      }
+    }
+
+    lastCloudSyncHashRef.current = JSON.stringify({
+      xp: updated.xp,
+      level: updated.level,
+      streakDays: updated.streakDays,
+      streakFreezes: updated.streakFreezes,
+      lastActiveDate: updated.lastActiveDate,
+      lives: updated.lives,
+      isPro: updated.isPro,
+      proPlan: updated.proPlan ?? null,
+      name: updated.name,
+      bio: updated.bio,
+      avatar: updated.avatar,
+      weeklyGoalMinutes: updated.weeklyGoalMinutes,
+      savedCode: updated.savedCode,
+      githubIntegration: updated.githubIntegration,
+      completedLessons: updated.completedLessons,
+      completedProjects: updated.completedProjects,
+      unlockedBadges: updated.unlockedBadges,
+      claimedRewards: updated.claimedRewards,
+      quizScores: updated.quizScores,
+    });
+    setCurrentUser(updated);
+    setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
+    setLivesInfo(calculateRegeneratedLives(updated));
+    soundManager.playSuccess();
     showToast(msg, 'success');
     return { success: true, message: msg };
   };
@@ -3786,6 +3918,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         refillLives,
         earnPracticeLife,
         earnAdRewardLife,
+        claimNativeAdmobReward,
         adSenseConfig,
         updateAdSenseConfig,
         buyHeart,

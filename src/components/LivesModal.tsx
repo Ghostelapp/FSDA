@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { beginAdmobHeart } from '../firebase';
+import { beginAdmobHeart, consumeSparkAdmobSession } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { NativeRewardedAdButton } from './NativeRewardedAdButton';
 import { formatCountdown, XP_COST_ONE_HEART, XP_COST_FULL_REFILL, XP_COST_STREAK_FREEZE } from '../utils/gamification';
@@ -84,6 +84,9 @@ const PRACTICE_QUESTIONS_EN = [
 ];
 
 function HeartAdButton({ isEn }: { isEn: boolean }) {
+  const { claimNativeAdmobReward } = useApp();
+  const claimRewardRef = React.useRef(claimNativeAdmobReward);
+  claimRewardRef.current = claimNativeAdmobReward;
   const bridge = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -92,16 +95,33 @@ function HeartAdButton({ isEn }: { isEn: boolean }) {
     function onResult(event: Event) {
       const detail = (event as CustomEvent).detail;
       if (!pending.current || detail?.token !== pending.current) return;
+      const finishedToken = pending.current;
       pending.current = null;
       setBusy(false);
-      if (detail.status === 'pending') setMessage(isEn ? 'Waiting for reward verification.' : 'Czekamy na potwierdzenie nagrody.');
-      else if (detail.status === 'demo') setMessage(isEn ? 'Test ad completed.' : 'Reklama testowa zakończona.');
-      else if (detail.status === 'unavailable') setMessage(isEn ? 'Ad unavailable. Try again later.' : 'Reklama niedostępna. Spróbuj później.');
+      if (detail.status === 'pending' || detail.status === 'demo') {
+        const sparkSession = consumeSparkAdmobSession(finishedToken);
+        if (sparkSession) {
+          const res = claimRewardRef.current('heart');
+          setMessage(res.message);
+        } else if (detail.status === 'pending') {
+          setMessage(isEn ? 'Waiting for reward verification.' : 'Czekamy na potwierdzenie nagrody.');
+        } else {
+          setMessage(isEn ? 'Test ad completed.' : 'Reklama testowa zakończona.');
+        }
+      } else if (detail.status === 'unavailable') {
+        consumeSparkAdmobSession(finishedToken);
+        setMessage(isEn ? 'Ad unavailable. Try again later.' : 'Reklama niedostępna. Spróbuj później.');
+      } else {
+        consumeSparkAdmobSession(finishedToken);
+      }
     }
     window.addEventListener('fsda:heart:result', onResult);
     return () => {
       window.removeEventListener('fsda:heart:result', onResult);
-      if (pending.current) bridge?.postMessage('fsda:heart:cancel');
+      if (pending.current) {
+        consumeSparkAdmobSession(pending.current);
+        bridge?.postMessage('fsda:heart:cancel');
+      }
       pending.current = null;
     };
   }, [bridge, isEn]);
@@ -111,7 +131,7 @@ function HeartAdButton({ isEn }: { isEn: boolean }) {
     setBusy(true);
     setMessage('');
     try {
-      const token = await beginAdmobHeart();
+      const token = await beginAdmobHeart('heart');
       if (pending.current !== 'starting') return;
       pending.current = token;
       bridge.postMessage('fsda:heart:' + token);

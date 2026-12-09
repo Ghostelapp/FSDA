@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { beginAdmobHeart, NativeAdmobRewardType } from '../firebase';
+import { beginAdmobHeart, consumeSparkAdmobSession, NativeAdmobRewardType } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { Play, Sparkles, CheckCircle2 } from 'lucide-react';
 
@@ -28,6 +28,7 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
     isAuthenticated,
     activeTab,
     adSenseConfig,
+    claimNativeAdmobReward,
     language,
   } = useApp();
   const isEn = language === 'en';
@@ -59,19 +60,26 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   const pendingTokenRef = useRef<string | null>(null);
   const onRewardEarnedRef = useRef(onRewardEarned);
   onRewardEarnedRef.current = onRewardEarned;
+  const claimRewardRef = useRef(claimNativeAdmobReward);
+  claimRewardRef.current = claimNativeAdmobReward;
 
   useEffect(() => {
     if (!isEligible) return;
     function onResult(event: Event) {
       const detail = (event as CustomEvent).detail;
       if (!pendingTokenRef.current || detail?.token !== pendingTokenRef.current) return;
+      const finishedToken = pendingTokenRef.current;
       pendingTokenRef.current = null;
       setBusy(false);
 
       if (detail.status === 'pending' || detail.status === 'demo') {
         setCompletedOnce(true);
         onRewardEarnedRef.current?.();
-        if (detail.status === 'pending') {
+        const sparkSession = consumeSparkAdmobSession(finishedToken);
+        if (sparkSession) {
+          const res = claimRewardRef.current(sparkSession.rewardType, sparkSession.lessonId);
+          setMessage(res.message);
+        } else if (detail.status === 'pending') {
           setMessage(
             isEn
               ? 'Ad completed! Verifying your reward on the server...'
@@ -81,11 +89,14 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
           setMessage(isEn ? 'Test ad completed!' : 'Reklama testowa zakończona!');
         }
       } else if (detail.status === 'unavailable') {
+        consumeSparkAdmobSession(finishedToken);
         setMessage(
           isEn
             ? 'Ad unavailable right now. Try again shortly.'
             : 'Reklama chwilowo niedostępna. Spróbuj ponownie za chwilę.'
         );
+      } else {
+        consumeSparkAdmobSession(finishedToken);
       }
     }
 
@@ -93,6 +104,7 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
     return () => {
       window.removeEventListener('fsda:heart:result', onResult);
       if (pendingTokenRef.current) {
+        consumeSparkAdmobSession(pendingTokenRef.current);
         bridge?.postMessage('fsda:heart:cancel');
       }
       pendingTokenRef.current = null;
