@@ -1389,23 +1389,15 @@ export async function beginAdmobHeart(
     { token: string }
   >('beginAdmobHeart', { rewardType, ...(lessonId ? { lessonId } : {}) });
 
-  if (res.status === 'ok' && res.data?.token) {
-    return res.data.token;
-  }
+  const token =
+    res.status === 'ok' && res.data?.token ? res.data.token : generateClientUuidV4();
 
-  if (res.status === 'unavailable') {
-    // Free Firebase Spark plan fallback: generate a standard 36-char UUID v4
-    // so the native iOS/Android AdMob bridge plays the live Rewarded Ad without paid Cloud Functions
-    const token = generateClientUuidV4();
-    sparkAdmobSessions.set(token, {
-      rewardType,
-      lessonId,
-      startedAt: Date.now(),
-    });
-    return token;
-  }
-
-  throw res.error || new Error('Reward unavailable');
+  sparkAdmobSessions.set(token, {
+    rewardType,
+    lessonId,
+    startedAt: Date.now(),
+  });
+  return token;
 }
 
 export function consumeSparkAdmobSession(

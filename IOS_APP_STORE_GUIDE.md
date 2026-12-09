@@ -56,7 +56,7 @@ npx eas-cli login
 npx eas-cli build -p ios --profile simulator
 
 # 3b. Wygeneruj podpisany plik .IPA gotowy do TestFlight i App Store Connect:
-npx eas-cli build -p ios --profile production
+EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli build -p ios --profile production
 
 # 4. Wyślij zbudowane .IPA bezpośrednio do App Store Connect (TestFlight):
 npx eas-cli submit -p ios --profile production

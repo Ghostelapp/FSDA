@@ -96,6 +96,7 @@ jobs:
         working-directory: ./expo-mobile-app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_NO_CAPABILITY_SYNC: '1'
         run: npx eas-cli build -p ios --profile production --non-interactive
 
       - name: Wyślij zbudowane .IPA do TestFlight / App Store Connect (gdy wybrano eas-cloud-and-submit)

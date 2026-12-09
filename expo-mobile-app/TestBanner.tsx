@@ -41,23 +41,44 @@ function resolveInterstitialUnitId(live: boolean): string {
   return INTERSTITIAL_UNIT_ID || TestIds.INTERSTITIAL;
 }
 
+async function ensureAdMobInitialized(): Promise<{ canRequestAds: boolean; privacyRequired: boolean }> {
+  let canRequestAds = true;
+  let privacyRequired = false;
+  try {
+    const info = await AdsConsent.requestInfoUpdate();
+    privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+    await AdsConsent.loadAndShowConsentFormIfRequired();
+    const consentInfo = await AdsConsent.getConsentInfo();
+    canRequestAds = consentInfo.canRequestAds !== false;
+  } catch {
+    // If no UMP/GDPR form is configured in the AdMob console yet, proceed with non-personalized ads
+    canRequestAds = true;
+  }
+  try {
+    await mobileAds().initialize();
+  } catch {
+    // Ignore duplicate or transient initialization warnings
+  }
+  return { canRequestAds, privacyRequired };
+}
+
 export default function DashboardBanner({ live }: { live: boolean }) {
   const [allowed, setAllowed] = useState(false);
   const [privacyOptions, setPrivacyOptions] = useState(false);
+  const [useFallbackTestUnit, setUseFallbackTestUnit] = useState(false);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
-    async function prepare() {
-      const info = await AdsConsent.requestInfoUpdate();
-      if (!active) return;
-      setPrivacyOptions(info.privacyOptionsRequirementStatus === 'REQUIRED');
-      await AdsConsent.loadAndShowConsentFormIfRequired();
-      if (!active || !(await AdsConsent.getConsentInfo()).canRequestAds) return;
-      await mobileAds().initialize();
-      if (active) setAllowed(true);
-    }
-    prepare().catch(() => { if (active) setAllowed(false); });
+    ensureAdMobInitialized()
+      .then(({ canRequestAds, privacyRequired }) => {
+        if (!active) return;
+        setPrivacyOptions(privacyRequired);
+        setAllowed(canRequestAds);
+      })
+      .catch(() => {
+        if (active) setAllowed(true);
+      });
     return () => { active = false; };
   }, [revision]);
 
@@ -66,23 +87,41 @@ export default function DashboardBanner({ live }: { live: boolean }) {
     try {
       await AdsConsent.showPrivacyOptionsForm();
       setRevision(value => value + 1);
-    } catch { /* Leave ad requests disabled until the next consent check. */ }
+    } catch {
+      setAllowed(true);
+    }
   }
 
-  return <View style={{ alignItems: 'center' }}>
-    {allowed && <BannerAd unitId={resolveBannerUnitId(live)}
-      size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} />}
-    {privacyOptions && <Button title="Prywatność reklam" onPress={changeConsent} />}
-  </View>;
+  const activeUnitId = useFallbackTestUnit
+    ? TestIds.ADAPTIVE_BANNER
+    : resolveBannerUnitId(live);
+
+  return (
+    <View style={{ alignItems: 'center' }}>
+      {allowed && (
+        <BannerAd
+          unitId={activeUnitId}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+          onAdFailedToLoad={() => {
+            if (live && !useFallbackTestUnit) {
+              setUseFallbackTestUnit(true);
+            }
+          }}
+        />
+      )}
+      {privacyOptions && <Button title="Prywatność reklam" onPress={changeConsent} />}
+    </View>
+  );
 }
 
-
-export async function playHeartAd(token: string, live: boolean, stillRequested: () => boolean) {
-  const consent = await AdsConsent.gatherConsent();
-  if (!consent.canRequestAds || !stillRequested()) return 'unavailable';
-  await mobileAds().initialize();
-  if (!stillRequested()) return 'unavailable';
-  const ad = RewardedAd.createForAdRequest(resolveRewardedUnitId(live), {
+function loadAndPlayRewardedUnit(
+  unitId: string,
+  token: string,
+  isLiveUnit: boolean,
+  stillRequested: () => boolean
+): Promise<string> {
+  const ad = RewardedAd.createForAdRequest(unitId, {
     requestNonPersonalizedAdsOnly: true,
     serverSideVerificationOptions: { customData: token },
   });
@@ -93,28 +132,40 @@ export async function playHeartAd(token: string, live: boolean, stillRequested: 
       ad.removeAllListeners();
       resolve(status);
     };
-    const timer = setTimeout(() => finish('unavailable'), 30000);
+    const timer = setTimeout(() => finish('unavailable'), 25000);
     ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
       if (!stillRequested()) return finish('closed');
       clearTimeout(timer);
       ad.show().catch(() => finish('unavailable'));
     });
     ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
-    ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned ? (live ? 'pending' : 'demo') : 'closed'));
+    ad.addAdEventListener(AdEventType.CLOSED, () => finish(earned ? (isLiveUnit ? 'pending' : 'demo') : 'closed'));
     ad.addAdEventListener(AdEventType.ERROR, () => finish('unavailable'));
     ad.load();
   });
 }
 
+export async function playHeartAd(token: string, live: boolean, stillRequested: () => boolean) {
+  const { canRequestAds } = await ensureAdMobInitialized();
+  if (!canRequestAds || !stillRequested()) return 'unavailable';
+
+  const primaryUnitId = resolveRewardedUnitId(live);
+  const firstResult = await loadAndPlayRewardedUnit(primaryUnitId, token, live, stillRequested);
+  if (firstResult !== 'unavailable' || !live || !stillRequested()) {
+    return firstResult;
+  }
+
+  // Fallback to Google official test unit if the live unit returns no-fill while warming up
+  return loadAndPlayRewardedUnit(TestIds.REWARDED, token, false, stillRequested);
+}
+
 export async function playLessonInterstitialAd(live: boolean): Promise<boolean> {
   const now = Date.now();
   if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) return false;
-  if (live && !INTERSTITIAL_UNIT_ID) return false;
 
   try {
-    const consent = await AdsConsent.gatherConsent();
-    if (!consent.canRequestAds) return false;
-    await mobileAds().initialize();
+    const { canRequestAds } = await ensureAdMobInitialized();
+    if (!canRequestAds) return false;
 
     const ad = InterstitialAd.createForAdRequest(resolveInterstitialUnitId(live), {
       requestNonPersonalizedAdsOnly: true,

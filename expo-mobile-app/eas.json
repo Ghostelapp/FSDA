@@ -25,6 +25,9 @@
       },
       "ios": {
         "image": "latest"
+      },
+      "env": {
+        "EXPO_NO_CAPABILITY_SYNC": "1"
       }
     },
     "production": {
@@ -35,13 +38,15 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_FSDA_BANNER_MODE": "live"
+        "EXPO_PUBLIC_FSDA_BANNER_MODE": "live",
+        "EXPO_NO_CAPABILITY_SYNC": "1"
       }
     },
     "admob-test": {
       "extends": "preview",
       "env": {
-        "EXPO_PUBLIC_FSDA_BANNER_MODE": "test"
+        "EXPO_PUBLIC_FSDA_BANNER_MODE": "test",
+        "EXPO_NO_CAPABILITY_SYNC": "1"
       }
     }
   },

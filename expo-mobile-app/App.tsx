@@ -151,16 +151,31 @@ class AppErrorBoundary extends Component<
   }
 }
 
-const bannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
+const rawBannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
+const bannerMode: 'live' | 'test' | 'off' =
+  rawBannerMode === 'off'
+    ? 'off'
+    : rawBannerMode === 'test'
+    ? 'test'
+    : __DEV__
+    ? 'test'
+    : 'live';
 const isMobileNativePlatform = Platform.OS === 'ios' || Platform.OS === 'android';
-const bannerEnabled = isMobileNativePlatform && (bannerMode === 'test' || (!__DEV__ && bannerMode === 'live'));
+const bannerEnabled = isMobileNativePlatform && bannerMode !== 'off';
 const DashboardBanner = React.lazy(() => import('./TestBanner'));
+
+function isTrustedAcademyMessageUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return true;
+  const parsed = parseHttpUrlSafe(rawUrl);
+  if (!parsed) return false;
+  return parsed.hostname === 'fsda.tech' || parsed.hostname === 'www.fsda.tech';
+}
 
 function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
   const heartRequest = useRef<string | null>(null);
   const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
-  const [bannerEligible, setBannerEligible] = useState(false);
+  const [bannerEligible, setBannerEligible] = useState(true);
   const [canGoBack, setCanGoBack] = useState(false);
   const [hasLoadedInitialPage, setHasLoadedInitialPage] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -273,9 +288,9 @@ function AcademyShell() {
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
             injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${isMobileNativePlatform}; true;`}
-            onLoadStart={() => { heartRequest.current = null; setBannerEligible(false); }}
+            onLoadStart={() => { heartRequest.current = null; }}
             onMessage={({ nativeEvent }) => {
-              if (bannerEnabled && /^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url)) {
+              if (bannerEnabled && isTrustedAcademyMessageUrl(nativeEvent.url)) {
                 if (nativeEvent.data === 'fsda:heart:cancel') { heartRequest.current = null; return; }
                 if (nativeEvent.data === 'fsda:interstitial:lesson-complete') {
                   import('./TestBanner')
@@ -299,10 +314,14 @@ function AcademyShell() {
                     });
                   return;
                 }
-              }
-              if (bannerEnabled) {
-                setBannerEligible(/^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url) &&
-                  nativeEvent.data === 'fsda:dashboard-banner:show');
+                if (nativeEvent.data === 'fsda:dashboard-banner:show') {
+                  setBannerEligible(true);
+                  return;
+                }
+                if (nativeEvent.data === 'fsda:dashboard-banner:hide') {
+                  setBannerEligible(false);
+                  return;
+                }
               }
             }}
             onShouldStartLoadWithRequest={(request) => {
