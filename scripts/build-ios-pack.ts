@@ -23,7 +23,7 @@ Bundle ID ${ios.bundleIdentifier}
 W katalogu expo-mobile-app uruchom:
   npm install
   npx eas-cli login
-  npx eas-cli build -p ios --profile production
+  EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli build -p ios --profile production
   npx eas-cli submit -p ios --profile production
 
 Zainstaluj build z TestFlight po usunięciu poprzedniej wersji testowej.
@@ -39,7 +39,7 @@ Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
 `;
   const paths = [
     ...['App.tsx', 'TestBanner.tsx', 'index.js', 'metro.config.js', 'app.json', 'eas.json', 'package.json',
-      'tsconfig.json', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
+      'tsconfig.json', '.env', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
     ...filesIn(project + 'assets', ['.png']),
     ...filesIn(project + 'plugins', ['.js', '.swift']),
     ...filesIn('public/app-store', ['.png', '.json']),
