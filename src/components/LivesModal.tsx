@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { beginAdmobHeart } from '../firebase';
 import { useApp } from '../context/AppContext';
+import { NativeRewardedAdButton } from './NativeRewardedAdButton';
 import { formatCountdown, XP_COST_ONE_HEART, XP_COST_FULL_REFILL, XP_COST_STREAK_FREEZE } from '../utils/gamification';
 import { 
   Heart, 
@@ -653,35 +654,43 @@ export const LivesModal: React.FC = () => {
               </div>
 
               {/* Item 3: Streak Freeze Shield */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-bold text-white">
-                        {isEn ? 'Streak Freeze Shield' : 'Tarcza Serii (Streak Freeze)'}
-                      </h4>
-                      <span className="text-[10px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono">
-                        {isEn ? 'owned:' : 'posiadasz:'} {currentUser.streakFreezes ?? 1}
-                      </span>
+              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                      <ShieldCheck className="h-5 w-5" />
                     </div>
-                    <p className="text-[11px] text-slate-400">
-                      {isEn
-                        ? 'Protects your daily learning streak from resetting'
-                        : 'Chroni serię dni nauki przed zresetowaniem'}
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs font-bold text-white">
+                          {isEn ? 'Streak Freeze Shield' : 'Tarcza Serii (Streak Freeze)'}
+                        </h4>
+                        <span className="text-[10px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono">
+                          {isEn ? 'owned:' : 'posiadasz:'} {currentUser.streakFreezes ?? 1}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {isEn
+                          ? 'Protects your daily learning streak from resetting'
+                          : 'Chroni serię dni nauki przed zresetowaniem'}
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    disabled={currentUser.xp < XP_COST_STREAK_FREEZE}
+                    onClick={buyFreeze}
+                    className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:hover:bg-cyan-600 text-white font-bold text-xs transition-colors shrink-0"
+                  >
+                    {XP_COST_STREAK_FREEZE} XP
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={currentUser.xp < XP_COST_STREAK_FREEZE}
-                  onClick={buyFreeze}
-                  className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:hover:bg-cyan-600 text-white font-bold text-xs transition-colors shrink-0"
-                >
-                  {XP_COST_STREAK_FREEZE} XP
-                </button>
+                <NativeRewardedAdButton
+                  rewardType="streak_freeze"
+                  labelPl="Obejrzyj reklamę i odbierz 1 Tarczę Serii za darmo"
+                  labelEn="Watch an ad to claim 1 free Streak Freeze Shield"
+                  dataTestId="admob-reward-streak-freeze"
+                />
               </div>
             </div>
           )}

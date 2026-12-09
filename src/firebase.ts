@@ -505,15 +505,19 @@ export async function saveUserProfileToCloud(
     const profileOnlyPayload = serializeUserProfileFields(uid, user);
     const exists = isKnownExisting ? true : (await getDoc(profileRef)).exists();
     if (exists) {
-      try {
-        await setDoc(profileRef, progressPayload, { merge: true });
-      } catch (writeErr) {
-        const errCode = (writeErr as { code?: string })?.code || '';
-        if (errCode === 'permission-denied') {
-          await setDoc(profileRef, profileOnlyPayload, { merge: true });
-        } else {
-          throw writeErr;
+      if (user.role === 'admin') {
+        try {
+          await setDoc(profileRef, progressPayload, { merge: true });
+        } catch (writeErr) {
+          const errCode = (writeErr as { code?: string })?.code || '';
+          if (errCode === 'permission-denied') {
+            await setDoc(profileRef, profileOnlyPayload, { merge: true });
+          } else {
+            throw writeErr;
+          }
         }
+      } else {
+        await setDoc(profileRef, profileOnlyPayload, { merge: true });
       }
     } else {
       const email = (user.email || 'kursant@akademia.pl').slice(0, 254);
@@ -1358,7 +1362,26 @@ export async function deleteCurrentFirebaseAccount(): Promise<{
 export { onAuthStateChanged };
 export type { FirebaseUser };
 
-export async function beginAdmobHeart() {
-  const result = await httpsCallable<void, { token: string }>(cloudFunctions, 'beginAdmobHeart')();
+export type NativeAdmobRewardType = 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint';
+
+export async function beginAdmobHeart(
+  rewardType: NativeAdmobRewardType = 'heart',
+  lessonId?: string
+) {
+  const result = await httpsCallable<
+    { rewardType?: NativeAdmobRewardType; lessonId?: string } | void,
+    { token: string }
+  >(cloudFunctions, 'beginAdmobHeart')({ rewardType, ...(lessonId ? { lessonId } : {}) });
   return result.data.token;
 }
+
+export function notifyNativeLessonCompleteInterstitial() {
+  if (typeof window === 'undefined') return;
+  const win = window as Window & {
+    __FSDA_NATIVE_ADS__?: boolean;
+    ReactNativeWebView?: { postMessage(message: string): void };
+  };
+  if (!win.__FSDA_NATIVE_ADS__ || !win.ReactNativeWebView) return;
+  win.ReactNativeWebView.postMessage('fsda:interstitial:lesson-complete');
+}
+

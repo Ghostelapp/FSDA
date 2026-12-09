@@ -1,6 +1,45 @@
 import React, { useEffect, useState } from 'react';
-import { Button, View } from 'react-native';
-import mobileAds, { AdsConsent, BannerAd, BannerAdSize, RewardedAd, RewardedAdEventType, AdEventType, TestIds } from 'react-native-google-mobile-ads';
+import { Button, Platform, View } from 'react-native';
+import mobileAds, {
+  AdsConsent,
+  BannerAd,
+  BannerAdSize,
+  InterstitialAd,
+  RewardedAd,
+  RewardedAdEventType,
+  AdEventType,
+  TestIds,
+} from 'react-native-google-mobile-ads';
+
+const IOS_BANNER_UNIT_ID = 'ca-app-pub-4030062340198648/2357784493';
+const IOS_REWARDED_UNIT_ID = 'ca-app-pub-4030062340198648/8368814603';
+const ANDROID_BANNER_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID || '';
+const ANDROID_REWARDED_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID || '';
+const INTERSTITIAL_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || '';
+
+const INTERSTITIAL_COOLDOWN_MS = 15 * 60 * 1000;
+let lastInterstitialShownAt = 0;
+
+function resolveBannerUnitId(live: boolean): string {
+  if (!live) return TestIds.ADAPTIVE_BANNER;
+  if (Platform.OS === 'android') {
+    return ANDROID_BANNER_UNIT_ID || TestIds.ADAPTIVE_BANNER;
+  }
+  return IOS_BANNER_UNIT_ID;
+}
+
+function resolveRewardedUnitId(live: boolean): string {
+  if (!live) return TestIds.REWARDED;
+  if (Platform.OS === 'android') {
+    return ANDROID_REWARDED_UNIT_ID || TestIds.REWARDED;
+  }
+  return IOS_REWARDED_UNIT_ID;
+}
+
+function resolveInterstitialUnitId(live: boolean): string {
+  if (!live) return TestIds.INTERSTITIAL;
+  return INTERSTITIAL_UNIT_ID || TestIds.INTERSTITIAL;
+}
 
 export default function DashboardBanner({ live }: { live: boolean }) {
   const [allowed, setAllowed] = useState(false);
@@ -31,7 +70,7 @@ export default function DashboardBanner({ live }: { live: boolean }) {
   }
 
   return <View style={{ alignItems: 'center' }}>
-    {allowed && <BannerAd unitId={live ? 'ca-app-pub-4030062340198648/2357784493' : TestIds.ADAPTIVE_BANNER}
+    {allowed && <BannerAd unitId={resolveBannerUnitId(live)}
       size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{ requestNonPersonalizedAdsOnly: true }} />}
     {privacyOptions && <Button title="Prywatność reklam" onPress={changeConsent} />}
   </View>;
@@ -43,7 +82,7 @@ export async function playHeartAd(token: string, live: boolean, stillRequested: 
   if (!consent.canRequestAds || !stillRequested()) return 'unavailable';
   await mobileAds().initialize();
   if (!stillRequested()) return 'unavailable';
-  const ad = RewardedAd.createForAdRequest(live ? 'ca-app-pub-4030062340198648/8368814603' : TestIds.REWARDED, {
+  const ad = RewardedAd.createForAdRequest(resolveRewardedUnitId(live), {
     requestNonPersonalizedAdsOnly: true,
     serverSideVerificationOptions: { customData: token },
   });
@@ -66,3 +105,41 @@ export async function playHeartAd(token: string, live: boolean, stillRequested: 
     ad.load();
   });
 }
+
+export async function playLessonInterstitialAd(live: boolean): Promise<boolean> {
+  const now = Date.now();
+  if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) return false;
+  if (live && !INTERSTITIAL_UNIT_ID) return false;
+
+  try {
+    const consent = await AdsConsent.gatherConsent();
+    if (!consent.canRequestAds) return false;
+    await mobileAds().initialize();
+
+    const ad = InterstitialAd.createForAdRequest(resolveInterstitialUnitId(live), {
+      requestNonPersonalizedAdsOnly: true,
+    });
+
+    return await new Promise<boolean>(resolve => {
+      const finish = (shown: boolean) => {
+        clearTimeout(timer);
+        ad.removeAllListeners();
+        if (shown) {
+          lastInterstitialShownAt = Date.now();
+        }
+        resolve(shown);
+      };
+      const timer = setTimeout(() => finish(false), 15000);
+      ad.addAdEventListener(AdEventType.LOADED, () => {
+        clearTimeout(timer);
+        ad.show().catch(() => finish(false));
+      });
+      ad.addAdEventListener(AdEventType.CLOSED, () => finish(true));
+      ad.addAdEventListener(AdEventType.ERROR, () => finish(false));
+      ad.load();
+    });
+  } catch {
+    return false;
+  }
+}
+

@@ -10,6 +10,8 @@ import { useApp } from '../context/AppContext';
 import { CodeBlock } from './CodeBlock';
 import { CodeEditor } from './CodeEditor';
 import { LessonAudioNarrator } from './LessonAudioNarrator';
+import { NativeRewardedAdButton } from './NativeRewardedAdButton';
+import { notifyNativeLessonCompleteInterstitial } from '../firebase';
 import { RichInlineText, renderInlineTokens } from './RichInlineText';
 import {
   LessonMapNavigatorBar,
@@ -373,6 +375,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       lesson.xpReward,
       currentQuizEval.valid ? quizAnswers : undefined
     );
+    if (!currentUser.isPro && currentUser.role !== 'admin') {
+      notifyNativeLessonCompleteInterstitial();
+    }
     setVerificationBanner({
       type: 'success',
       message: isEn
@@ -1370,6 +1375,19 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                       </span>
                       {renderInlineTokens(parseInlineTokens(lesson.independentTask.expectedOutcome))}
                     </div>
+                    {!independentHintVisible && (
+                      <NativeRewardedAdButton
+                        rewardType="hint"
+                        lessonId={lesson.id}
+                        labelPl="Obejrzyj reklamę i odblokuj wskazówkę Mentora (+10 XP)"
+                        labelEn="Watch an ad to unlock Mentor Hint (+10 XP)"
+                        dataTestId="admob-reward-lesson-hint"
+                        onRewardEarned={() => {
+                          setIndependentHintVisible(true);
+                          setShowWalkthroughSteps(true);
+                        }}
+                      />
+                    )}
                     {independentHintVisible && (
                       <div className="rounded-lg bg-amber-950/30 border border-amber-500/30 p-3 text-xs text-amber-200">
                         <span className="font-bold text-amber-400 mr-1.5">
@@ -1677,6 +1695,18 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                     <span>{verificationBanner.message}</span>
                   </div>
                 )}
+              </div>
+            )}
+
+            {(isCompleted || verificationBanner?.type === 'success') && (
+              <div className="flex justify-center">
+                <NativeRewardedAdButton
+                  rewardType="xp_bonus"
+                  lessonId={lesson.id}
+                  labelPl="Obejrzyj reklamę i odbierz bonus +50 XP za ukończenie lekcji"
+                  labelEn="Watch an ad to claim +50 bonus XP for completing this lesson"
+                  dataTestId="admob-reward-lesson-xp-bonus"
+                />
               </div>
             )}
 

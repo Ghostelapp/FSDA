@@ -5,13 +5,77 @@ import { LearningProgressChart } from './LearningProgressChart';
 import { DailyGoalReminderCard } from './DailyGoalReminderCard';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { RichInlineText } from './RichInlineText';
-import { AlertTriangle, Award, Bell, ArrowRight, Check, ChevronRight } from 'lucide-react';
+import { AlertTriangle, Award, Bell, ArrowRight, Check, ChevronRight, Pencil, UserCheck, X } from 'lucide-react';
 
 type DashboardWorkspaceTab = 'tree' | 'activity' | 'badges' | 'announcements';
 
+const DEFAULT_NICKNAME_VALUES = new Set([
+  'kursant akademii',
+  'kursant google',
+  'kursant apple',
+  'kursant',
+  'academy student',
+  'student',
+]);
+
+export function isDefaultStudentNickname(name?: string | null): boolean {
+  if (!name) return true;
+  return DEFAULT_NICKNAME_VALUES.has(name.trim().toLowerCase());
+}
+
 export const DashboardView: React.FC = () => {
-  const { currentUser, setActiveTab, localizedAnnouncements, weakAreas, allModules, allBadges, allLessons, language } = useApp();
+  const {
+    currentUser,
+    isAuthenticated,
+    updateCurrentUserProfile,
+    setActiveTab,
+    localizedAnnouncements,
+    weakAreas,
+    allModules,
+    allBadges,
+    allLessons,
+    language,
+  } = useApp();
   const isEn = language === 'en';
+  const hasDefaultNickname = isAuthenticated && isDefaultStudentNickname(currentUser.name);
+  const [isEditingNickname, setIsEditingNickname] = useState<boolean>(false);
+  const [nicknameDraft, setNicknameDraft] = useState<string>(currentUser.name || '');
+  const [nicknameSavedNotice, setNicknameSavedNotice] = useState<string | null>(null);
+  const [nicknameError, setNicknameError] = useState<string | null>(null);
+  const [isSavingNickname, setIsSavingNickname] = useState<boolean>(false);
+
+  const handleStartEditNickname = () => {
+    setNicknameDraft(isDefaultStudentNickname(currentUser.name) ? '' : currentUser.name);
+    setNicknameError(null);
+    setNicknameSavedNotice(null);
+    setIsEditingNickname(true);
+  };
+
+  const handleSaveNickname = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = nicknameDraft.trim();
+    if (trimmed.length < 2) {
+      setNicknameError(
+        isEn
+          ? 'Please enter a nickname with at least 2 characters.'
+          : 'Wpisz nick składający się z co najmniej 2 znaków.'
+      );
+      return;
+    }
+    setIsSavingNickname(true);
+    setNicknameError(null);
+    const res = await updateCurrentUserProfile({ name: trimmed });
+    setIsSavingNickname(false);
+    if (!res.success) {
+      setNicknameError(res.message);
+      return;
+    }
+    setIsEditingNickname(false);
+    setNicknameSavedNotice(
+      isEn ? `Nickname updated to "${trimmed}"!` : `Twój nick został zmieniony na „${trimmed}"!`
+    );
+  };
+
   const safeUnlockedBadges = currentUser.unlockedBadges ?? [];
   const completed = new Set(currentUser.completedLessons ?? []);
   const completedCount = allLessons.filter(lesson => completed.has(lesson.id)).length;
@@ -30,7 +94,110 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
       <header className="space-y-4">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Full Stack Development</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Full Stack Development</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-300">
+              <span>
+                {isEn ? 'Welcome,' : 'Witaj,'}{' '}
+                <strong className="font-semibold text-white" data-testid="dashboard-current-nickname">
+                  {currentUser.name}
+                </strong>
+              </span>
+              {!isEditingNickname && (
+                <button
+                  type="button"
+                  data-testid="dashboard-edit-nickname-btn"
+                  onClick={handleStartEditNickname}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/25 hover:text-white transition-colors"
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>{isEn ? 'Change nickname' : 'Zmień nick'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {nicknameSavedNotice && !isEditingNickname && (
+            <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-xs font-medium text-emerald-300">
+              <UserCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span>{nicknameSavedNotice}</span>
+            </div>
+          )}
+        </div>
+
+        {(isEditingNickname || hasDefaultNickname) && (
+          <form
+            onSubmit={handleSaveNickname}
+            data-testid="dashboard-nickname-form"
+            className="rounded-xl border border-indigo-500/35 bg-slate-900/90 p-3.5 sm:p-4 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="dashboard-nickname-input" className="text-xs font-semibold text-indigo-200">
+                {hasDefaultNickname && !isEditingNickname
+                  ? isEn
+                    ? 'You signed in with a default name (e.g. Apple ID). Set your own nickname:'
+                    : 'Zalogowano z domyślną nazwą (np. przez Apple ID). Ustaw swój własny nick:'
+                  : isEn
+                  ? 'Set your nickname / display name (visible in profile, ranking, and certificate):'
+                  : 'Ustaw swój nick / wyświetlaną nazwę (widoczną w profilu, rankingu i na certyfikacie):'}
+              </label>
+              {isEditingNickname && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingNickname(false);
+                    setNicknameError(null);
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                  aria-label={isEn ? 'Cancel nickname edit' : 'Anuluj edycję nicku'}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                id="dashboard-nickname-input"
+                data-testid="dashboard-nickname-input"
+                type="text"
+                maxLength={50}
+                value={nicknameDraft}
+                onFocus={() => {
+                  if (!isEditingNickname && isDefaultStudentNickname(nicknameDraft)) {
+                    setNicknameDraft('');
+                    setIsEditingNickname(true);
+                  }
+                }}
+                onChange={(e) => {
+                  setNicknameDraft(e.target.value);
+                  if (!isEditingNickname) setIsEditingNickname(true);
+                }}
+                placeholder={isEn ? 'Enter your nickname (e.g. Patryk)' : 'Wpisz swój nick (np. Patryk)...'}
+                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <button
+                type="submit"
+                disabled={isSavingNickname}
+                data-testid="dashboard-save-nickname-btn"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition-colors shrink-0"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>
+                  {isSavingNickname
+                    ? isEn
+                      ? 'Saving...'
+                      : 'Zapisywanie...'
+                    : isEn
+                    ? 'Save nickname'
+                    : 'Zapisz nick'}
+                </span>
+              </button>
+            </div>
+            {nicknameError && <p className="text-xs text-rose-400 font-medium">{nicknameError}</p>}
+          </form>
+        )}
+
         <nav aria-label={isEn ? 'Course dashboard' : 'Pulpit kursu'} className="flex flex-wrap gap-x-5 border-b border-slate-800">
           {tabs.map(([id, label]) => <button key={id} type="button" aria-current={activeWorkspaceTab === id ? 'page' : undefined}
             className={`border-b-2 py-3 text-sm font-medium ${activeWorkspaceTab === id ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400 hover:text-slate-100'}`}

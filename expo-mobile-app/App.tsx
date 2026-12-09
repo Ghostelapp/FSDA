@@ -152,7 +152,8 @@ class AppErrorBoundary extends Component<
 }
 
 const bannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
-const bannerEnabled = Platform.OS === 'ios' && (bannerMode === 'test' || (!__DEV__ && bannerMode === 'live'));
+const isMobileNativePlatform = Platform.OS === 'ios' || Platform.OS === 'android';
+const bannerEnabled = isMobileNativePlatform && (bannerMode === 'test' || (!__DEV__ && bannerMode === 'live'));
 const DashboardBanner = React.lazy(() => import('./TestBanner'));
 
 function AcademyShell() {
@@ -271,11 +272,17 @@ function AcademyShell() {
             pullToRefreshEnabled={true}
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
-            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${Platform.OS === 'ios'}; true;`}
+            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${isMobileNativePlatform}; true;`}
             onLoadStart={() => { heartRequest.current = null; setBannerEligible(false); }}
             onMessage={({ nativeEvent }) => {
               if (bannerEnabled && /^https:\/\/(www\.)?fsda\.tech\//.test(nativeEvent.url)) {
                 if (nativeEvent.data === 'fsda:heart:cancel') { heartRequest.current = null; return; }
+                if (nativeEvent.data === 'fsda:interstitial:lesson-complete') {
+                  import('./TestBanner')
+                    .then(({ playLessonInterstitialAd }) => playLessonInterstitialAd(bannerMode === 'live'))
+                    .catch(() => {});
+                  return;
+                }
                 const request = /^fsda:heart:([0-9a-f-]{36})$/.exec(nativeEvent.data);
                 if (request && !heartRequest.current) {
                   const token = request[1];

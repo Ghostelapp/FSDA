@@ -271,8 +271,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
                     <span>
                       {isAuthenticated
                         ? isEn
-                          ? 'Account & Profile Settings'
-                          : 'Ustawienia Konta i Profilu'
+                          ? 'Change Nickname & Profile'
+                          : 'Zmień nick i ustawienia profilu'
                         : isEn
                         ? 'Sign In / Create Account'
                         : 'Zaloguj się / Załóż konto'}

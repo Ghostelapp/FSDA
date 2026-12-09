@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { shouldShowAdsForUser } from './utils/adsense';
+import { isNativeBannerPlacementTab, shouldShowAdsForUser } from './utils/adsense';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -52,9 +52,10 @@ const MainContent: React.FC = () => {
     (/^\/promo\/?$/i.test(window.location.pathname) || new URLSearchParams(window.location.search).get('promo') === '1')
   );
 
-  const showNativeBanner = activeTab === 'dashboard' && !isAuthModalOpen && !isCommandPaletteOpen &&
+  const nativeBannerPlacement = activeTab === 'modules' ? 'modules' : 'dashboard';
+  const showNativeBanner = isNativeBannerPlacementTab(activeTab) && !isAuthModalOpen && !isCommandPaletteOpen &&
     !isPromoOpen && !isLivesModalOpen && !isSubModalOpen &&
-    shouldShowAdsForUser(currentUser, isAuthenticated, adSenseConfig, 'dashboard');
+    shouldShowAdsForUser(currentUser, isAuthenticated, adSenseConfig, nativeBannerPlacement);
   React.useEffect(() => {
     if (!window.__FSDA_NATIVE_ADS__) return;
     const bridge = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Lesson } from '../types';
 import { useApp } from '../context/AppContext';
+import { NativeRewardedAdButton } from './NativeRewardedAdButton';
+import { notifyNativeLessonCompleteInterstitial } from '../firebase';
 import {
   CheckCircle2,
   XCircle,
@@ -189,6 +191,9 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
         );
       } else if (isExercisePassed && !currentUser.completedLessons.includes(lesson.id)) {
         completeLesson(lesson.id, lesson.xpReward, answersHistory);
+        if (!currentUser.isPro && currentUser.role !== 'admin') {
+          notifyNativeLessonCompleteInterstitial();
+        }
       }
 
       setIsFinished(true);
@@ -538,6 +543,18 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
                 ? 'To pass the quiz without losing a heart, at least 80% correct answers is required. Review the explanations below and try again!'
                 : 'Aby zaliczyć test bez utraty serca, wymagane jest minimum 80% poprawnych odpowiedzi. Przejrzyj wyjaśnienia poniżej i spróbuj jeszcze raz!'}
             </p>
+
+            {isPassed && (
+              <div className="pt-1 flex justify-center">
+                <NativeRewardedAdButton
+                  rewardType="xp_bonus"
+                  lessonId={lesson.id}
+                  labelPl="Obejrzyj reklamę i odbierz bonus +50 XP"
+                  labelEn="Watch an ad to claim +50 bonus XP"
+                  dataTestId="admob-reward-quiz-xp-bonus"
+                />
+              </div>
+            )}
 
             {/* Summary Action Buttons */}
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

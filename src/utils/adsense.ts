@@ -72,6 +72,23 @@ export function isConfiguredAdUnitSlotId(slotId: string): boolean {
   return isValidAdSenseSlotId(slotId) && !isPlaceholderAdSenseSlotId(slotId);
 }
 
+export const NATIVE_BANNER_SAFE_TABS = new Set([
+  'dashboard',
+  'modules',
+  'leaderboard',
+  'flashcards',
+  'reviews',
+]);
+
+/**
+ * Returns true if the given active tab is a safe browsing screen for the
+ * anchored bottom native AdMob banner (never shown in code editors, lessons,
+ * terminal simulators, or FSDA Junior kids mode).
+ */
+export function isNativeBannerPlacementTab(activeTab: string): boolean {
+  return NATIVE_BANNER_SAFE_TABS.has(activeTab);
+}
+
 /**
  * Determines whether Google AdSense ads should be displayed for the given user.
  * Rules:

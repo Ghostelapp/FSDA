@@ -2411,15 +2411,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       if (firebaseUid && isCloudConnected) {
         setIsSyncingCloud(true);
-        await updateFirebaseUserProfile({
-          displayName: cleanName,
-          newPassword: partial.password,
-        });
+        if (partial.password && partial.password.trim().length >= 6) {
+          await updateFirebaseUserProfile({
+            displayName: cleanName,
+            newPassword: partial.password,
+          });
+        } else {
+          try {
+            await updateFirebaseUserProfile({
+              displayName: cleanName,
+            });
+          } catch {
+            // Non-fatal: Firestore profile stores the authoritative nickname
+          }
+        }
       }
+
+      const nextAvatar =
+        cleanName !== currentUser.name &&
+        (!currentUser.avatar || currentUser.avatar.includes('api.dicebear.com'))
+          ? `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanName)}`
+          : currentUser.avatar;
 
       const updatedUser: User = {
         ...currentUser,
         name: cleanName,
+        avatar: nextAvatar,
         bio: partial.bio !== undefined ? partial.bio.trim() : currentUser.bio,
         password:
           !firebaseUid && partial.password && partial.password.trim().length >= 6
@@ -2431,17 +2448,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             : currentUser.weeklyGoalMinutes,
       };
 
-      if (firebaseUid && isCloudConnected) {
-        await saveUserProfileToCloud(firebaseUid, updatedUser);
-      }
+      lastCloudSyncHashRef.current = JSON.stringify({
+        xp: updatedUser.xp,
+        level: updatedUser.level,
+        streakDays: updatedUser.streakDays,
+        streakFreezes: updatedUser.streakFreezes,
+        lastActiveDate: updatedUser.lastActiveDate,
+        lives: updatedUser.lives,
+        isPro: updatedUser.isPro,
+        proPlan: updatedUser.proPlan ?? null,
+        name: updatedUser.name,
+        bio: updatedUser.bio,
+        avatar: updatedUser.avatar,
+        weeklyGoalMinutes: updatedUser.weeklyGoalMinutes,
+        savedCode: updatedUser.savedCode,
+        githubIntegration: updatedUser.githubIntegration,
+        completedLessons: updatedUser.completedLessons,
+        completedProjects: updatedUser.completedProjects,
+        unlockedBadges: updatedUser.unlockedBadges,
+        claimedRewards: updatedUser.claimedRewards,
+        quizScores: updatedUser.quizScores,
+      });
 
       setCurrentUser(updatedUser);
       setAllUsers((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+
+      if (firebaseUid && isCloudConnected) {
+        await saveUserProfileToCloud(firebaseUid, updatedUser, true);
+      }
+
       soundManager.playSuccess();
       showToast(
         isEn
-          ? 'Your profile and security settings have been updated.'
-          : 'Twój profil oraz ustawienia bezpieczeństwa zostały zaktualizowane.',
+          ? `Nickname updated to "${cleanName}".`
+          : `Twój nick został zmieniony na „${cleanName}”.`,
         'success'
       );
       return {

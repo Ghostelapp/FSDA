@@ -8,6 +8,7 @@ import {
   isValidAdSenseSlotId,
   isPlaceholderAdSenseSlotId,
   isConfiguredAdUnitSlotId,
+  isNativeBannerPlacementTab,
   shouldShowAdsForUser,
   checkRewardedAdEligibility,
   generateAdsTxtContent,
@@ -154,3 +155,13 @@ test('public/ads.txt contains authorized publisher entry and vercel.json does no
   const vercelRaw = fs.readFileSync(vercelPath, 'utf8');
   assert.match(vercelRaw, /ads\\\\\.txt/);
 });
+
+test('isNativeBannerPlacementTab allows safe browsing screens and excludes editors, lessons, and kids mode', () => {
+  for (const safeTab of ['dashboard', 'modules', 'leaderboard', 'flashcards', 'reviews']) {
+    assert.equal(isNativeBannerPlacementTab(safeTab), true, `${safeTab} should allow native bottom banner`);
+  }
+  for (const blockedTab of ['lesson', 'editor', 'terminal', 'sql_studio', 'api_studio', 'roblox_junior']) {
+    assert.equal(isNativeBannerPlacementTab(blockedTab), false, `${blockedTab} must hide native bottom banner`);
+  }
+});
+

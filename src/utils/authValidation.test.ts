@@ -613,4 +613,41 @@ test('Sign in with Apple (OAuthProvider apple.com) is configured in firebase.ts,
   assert.ok(redirectMismatch.recommendedDomains.includes('https://fsda.tech/__/auth/handler'));
 });
 
+test('Nickname editing is available on DashboardView and AuthModal and persists via owner-editable Firestore fields', () => {
+  const dashboardSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/DashboardView.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    dashboardSource.includes('data-testid="dashboard-edit-nickname-btn"'),
+    'DashboardView.tsx must provide an inline button to change nickname'
+  );
+  assert.ok(
+    dashboardSource.includes('data-testid="dashboard-nickname-input"') &&
+      dashboardSource.includes('data-testid="dashboard-save-nickname-btn"'),
+    'DashboardView.tsx must render inline nickname input and save button'
+  );
+  assert.ok(
+    dashboardSource.includes('isDefaultStudentNickname'),
+    'DashboardView.tsx must detect default Apple/OAuth nicknames like Kursant Akademii'
+  );
+
+  const authModalSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/AuthModal.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    authModalSource.includes('data-testid="profile-nickname-input"'),
+    'AuthModal.tsx must expose profile nickname input'
+  );
+
+  const firebaseSource = fs.readFileSync(path.resolve(process.cwd(), 'src/firebase.ts'), 'utf8');
+  assert.ok(
+    firebaseSource.includes("if (user.role === 'admin')") &&
+      firebaseSource.includes('await setDoc(profileRef, profileOnlyPayload, { merge: true });'),
+    'saveUserProfileToCloud must use profileOnlyPayload for non-admin updates so Firestore rules accept nickname changes'
+  );
+});
+
+
 
