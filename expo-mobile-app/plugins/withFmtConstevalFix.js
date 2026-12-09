@@ -17,9 +17,19 @@ const PATCH_MARKER = 'WITH_FMT_CONSTEVAL_FIX_APPLIED';
 const RUBY_POST_INSTALL_PATCH = `
     # ${PATCH_MARKER}
     # [Xcode 26 / Apple Clang 17+ Fix] Disable C++20 consteval in Pods/fmt
-    # 1) Compile fmt target with C++17 and pass FMT_USE_CONSTEVAL=0 to all Pod targets
+    # 1) Compile fmt target with C++17, enforce IPHONEOS_DEPLOYMENT_TARGET >= 15.1 for Xcode 26 (e.g. GoogleMobileAdsResources / UMP 12.0 bundles), and pass FMT_USE_CONSTEVAL=0
+    installer.pods_project.build_configurations.each do |build_config|
+      dep_target = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_s
+      if dep_target.empty? || dep_target.to_f < 15.1
+        build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+      end
+    end
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |build_config|
+        dep_target = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_s
+        if dep_target.empty? || dep_target.to_f < 15.1
+          build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
         if target.name == 'fmt'
           build_config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
         end
@@ -33,6 +43,18 @@ const RUBY_POST_INSTALL_PATCH = `
         cpp_flags = [cpp_flags] if cpp_flags.is_a?(String)
         cpp_flags << '-DFMT_USE_CONSTEVAL=0' unless cpp_flags.include?('-DFMT_USE_CONSTEVAL=0')
         build_config.build_settings['OTHER_CPLUSPLUSFLAGS'] = cpp_flags
+      end
+    end
+    if installer.respond_to?(:generated_projects)
+      installer.generated_projects.each do |project|
+        project.targets.each do |target|
+          target.build_configurations.each do |build_config|
+            dep_target = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_s
+            if dep_target.empty? || dep_target.to_f < 15.1
+              build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+            end
+          end
+        end
       end
     end
 
