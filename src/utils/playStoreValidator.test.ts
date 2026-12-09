@@ -160,7 +160,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   assert.ok(!/"(userName|password)"\s*:/.test(appStoreRaw), 'karta-app-store.json must not contain hardcoded reviewer credentials');
   const appStoreMeta = JSON.parse(appStoreRaw) as AppStoreListingMeta;
   assert.equal(appStoreMeta.version, '3.2.3');
-  assert.equal(appStoreMeta.buildNumber, '14');
+  assert.equal(appStoreMeta.buildNumber, '15');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 

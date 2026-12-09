@@ -181,7 +181,7 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
   version: '3.2.3',
-  buildNumber: '14',
+  buildNumber: '15',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
