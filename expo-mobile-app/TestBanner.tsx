@@ -41,25 +41,19 @@ function resolveInterstitialUnitId(live: boolean): string {
   return INTERSTITIAL_UNIT_ID || TestIds.INTERSTITIAL;
 }
 
-async function ensureAdMobInitialized(): Promise<{ canRequestAds: boolean; privacyRequired: boolean }> {
-  let canRequestAds = true;
-  let privacyRequired = false;
-  try {
-    const info = await AdsConsent.requestInfoUpdate();
-    privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
-    await AdsConsent.loadAndShowConsentFormIfRequired();
-    const consentInfo = await AdsConsent.getConsentInfo();
-    canRequestAds = consentInfo.canRequestAds !== false;
-  } catch {
-    // If no UMP/GDPR form is configured in the AdMob console yet, proceed with non-personalized ads
-    canRequestAds = true;
+let adMobInitPromise: Promise<boolean> | null = null;
+
+function ensureAdMobInitialized(): Promise<boolean> {
+  if (!adMobInitPromise) {
+    adMobInitPromise = mobileAds()
+      .initialize()
+      .then(() => true)
+      .catch(() => {
+        adMobInitPromise = null;
+        return false;
+      });
   }
-  try {
-    await mobileAds().initialize();
-  } catch {
-    // Ignore duplicate or transient initialization warnings
-  }
-  return { canRequestAds, privacyRequired };
+  return adMobInitPromise;
 }
 
 export default function DashboardBanner({ live }: { live: boolean }) {
@@ -71,13 +65,13 @@ export default function DashboardBanner({ live }: { live: boolean }) {
   useEffect(() => {
     let active = true;
     ensureAdMobInitialized()
-      .then(({ canRequestAds, privacyRequired }) => {
+      .then((ready) => {
         if (!active) return;
-        setPrivacyOptions(privacyRequired);
-        setAllowed(canRequestAds);
+        setPrivacyOptions(false);
+        setAllowed(ready);
       })
       .catch(() => {
-        if (active) setAllowed(true);
+        if (active) setAllowed(false);
       });
     return () => { active = false; };
   }, [revision]);
@@ -97,9 +91,10 @@ export default function DashboardBanner({ live }: { live: boolean }) {
     : resolveBannerUnitId(live);
 
   return (
-    <View style={{ alignItems: 'center' }}>
+    <View style={{ width: '100%', alignItems: 'center' }}>
       {allowed && (
         <BannerAd
+          key={activeUnitId}
           unitId={activeUnitId}
           size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
           requestOptions={{ requestNonPersonalizedAdsOnly: true }}
@@ -146,8 +141,8 @@ function loadAndPlayRewardedUnit(
 }
 
 export async function playHeartAd(token: string, live: boolean, stillRequested: () => boolean) {
-  const { canRequestAds } = await ensureAdMobInitialized();
-  if (!canRequestAds || !stillRequested()) return 'unavailable';
+  const ready = await ensureAdMobInitialized();
+  if (!ready || !stillRequested()) return 'unavailable';
 
   const primaryUnitId = resolveRewardedUnitId(live);
   const firstResult = await loadAndPlayRewardedUnit(primaryUnitId, token, live, stillRequested);
@@ -164,8 +159,8 @@ export async function playLessonInterstitialAd(live: boolean): Promise<boolean> 
   if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) return false;
 
   try {
-    const { canRequestAds } = await ensureAdMobInitialized();
-    if (!canRequestAds) return false;
+    const ready = await ensureAdMobInitialized();
+    if (!ready) return false;
 
     const ad = InterstitialAd.createForAdRequest(resolveInterstitialUnitId(live), {
       requestNonPersonalizedAdsOnly: true,

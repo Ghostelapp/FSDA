@@ -82,13 +82,15 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '15',
+        buildNumber: '16',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
           usesNonExemptEncryption: false,
         },
         infoPlist: {
+          GADApplicationIdentifier: 'ca-app-pub-4030062340198648~5858578634',
+          GADDelayAppMeasurementInit: true,
           ITSAppUsesNonExemptEncryption: false,
           UIRequiresFullScreen: false,
           CFBundleLocalizations: ['pl', 'en'],

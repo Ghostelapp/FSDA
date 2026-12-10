@@ -175,7 +175,7 @@ function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
   const heartRequest = useRef<string | null>(null);
   const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
-  const [bannerEligible, setBannerEligible] = useState(true);
+  const [bannerEligible, setBannerEligible] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
   const [hasLoadedInitialPage, setHasLoadedInitialPage] = useState(false);
   const [hasError, setHasError] = useState(false);

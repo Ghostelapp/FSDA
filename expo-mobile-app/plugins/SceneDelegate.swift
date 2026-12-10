@@ -20,6 +20,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     let sceneWindow = UIWindow(windowScene: windowScene)
     window = sceneWindow
+    appDelegate.window = sceneWindow
     factory.startReactNative(withModuleName: "main", in: sceneWindow, launchOptions: launchOptions)
   }
 

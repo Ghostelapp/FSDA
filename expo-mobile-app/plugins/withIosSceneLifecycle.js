@@ -51,10 +51,13 @@ function withIosSceneLifecycle(config) {
     }
 
     const sceneDelegate = fs.readFileSync(path.join(__dirname, 'SceneDelegate.swift'), 'utf8').trimEnd();
-    // Keep SceneDelegate in the generated AppDelegate compilation unit.
+    // Keep SceneDelegate in the generated AppDelegate compilation unit and preserve var window: UIWindow? for AdMob / RCTPresentedViewController.
     mod.modResults.contents = [
       'import UIKit',
-      source.replace(windowProperty, '  fileprivate var reactNativeLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?')
+      source.replace(
+        windowProperty,
+        '  var window: UIWindow?\n  fileprivate var reactNativeLaunchOptions: [UIApplication.LaunchOptionsKey: Any]?'
+      )
         .replace(legacyStartup, '    reactNativeLaunchOptions = launchOptions')
         .trimEnd(),
       '',

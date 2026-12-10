@@ -248,7 +248,7 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
       typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : 'N/A';
 
     return [
-      `Platform: Full Stack Developer Academy v3.2.4 (build 15)`,
+      `Platform: Full Stack Developer Academy v3.2.4 (build 16)`,
       `Language: ${language.toUpperCase()}`,
       `Auth State: ${isAuthenticated ? `Authenticated (${currentUser.role}${currentUser.isPro ? ' / PRO' : ' / Free'})` : 'Guest (Unauthenticated)'}`,
       `Progress: ${completedCount}/${allLessons.length} lessons completed · ${currentUser?.xp ?? 0} XP`,
