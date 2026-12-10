@@ -39,7 +39,7 @@ Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
 `;
   const paths = [
     ...['App.tsx', 'TestBanner.tsx', 'index.js', 'metro.config.js', 'app.json', 'eas.json', 'package.json',
-      'tsconfig.json', '.env', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
+      'tsconfig.json', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
     ...filesIn(project + 'assets', ['.png']),
     ...filesIn(project + 'plugins', ['.js', '.swift']),
     ...filesIn('public/app-store', ['.png', '.json']),
@@ -51,6 +51,7 @@ Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
   ];
   const entries: ZipEntryInput[] = [
     { path: 'INSTRUKCJA_IOS_SZYBKI_START.txt', data: instructions },
+    { path: 'expo-mobile-app/.env', data: 'EXPO_NO_CAPABILITY_SYNC=1\nEXPO_PUBLIC_FSDA_BANNER_MODE=live\n' },
     ...paths.map(relative => ({ path: relative, data: fs.readFileSync(path.join(root, relative)) })),
   ];
   const archive = buildZipArchive(entries);
