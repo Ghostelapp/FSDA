@@ -2,7 +2,7 @@
   "expo": {
     "name": "Full Stack Academy",
     "slug": "fullstack-academy",
-    "version": "3.2.3",
+    "version": "3.2.4",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "15",
+      "buildNumber": "22",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",

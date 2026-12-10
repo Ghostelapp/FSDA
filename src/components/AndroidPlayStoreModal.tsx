@@ -180,8 +180,8 @@ const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform
 const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
-  version: '3.2.3',
-  buildNumber: '15',
+  version: '3.2.4',
+  buildNumber: '22',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',

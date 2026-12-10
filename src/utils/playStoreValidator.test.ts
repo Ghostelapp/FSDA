@@ -159,8 +159,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   assert.ok(!appStoreRaw.includes('appReviewSignInInfo'), 'karta-app-store.json must not expose appReviewSignInInfo credentials in repo');
   assert.ok(!/"(userName|password)"\s*:/.test(appStoreRaw), 'karta-app-store.json must not contain hardcoded reviewer credentials');
   const appStoreMeta = JSON.parse(appStoreRaw) as AppStoreListingMeta;
-  assert.equal(appStoreMeta.version, '3.2.3');
-  assert.equal(appStoreMeta.buildNumber, '15');
+  assert.equal(appStoreMeta.version, '3.2.4');
+  assert.equal(appStoreMeta.buildNumber, '22');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 
@@ -171,7 +171,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   }
 
   const expoAppJson = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/app.json'), 'utf-8'));
-  assert.equal(expoAppJson.expo.version, '3.2.3');
+  assert.equal(expoAppJson.expo.version, '3.2.4');
   assert.equal(expoAppJson.expo.newArchEnabled, true, 'Expo SDK 54 / RN 0.81.5 requires newArchEnabled: true on iOS');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
   assert.equal(expoAppJson.expo.ios.buildNumber, appStoreMeta.buildNumber);
@@ -392,7 +392,7 @@ test('expo-mobile-app/package.json pins matching metro 0.83.3 packages, override
   );
 
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, '3.2.3');
+  assert.equal(pkg.version, '3.2.4');
   assert.equal(pkg.main, 'index.js');
   for (const metroPkg of ['metro', 'metro-config', 'metro-core', 'metro-resolver', 'metro-runtime']) {
     assert.equal(pkg.dependencies[metroPkg], '^0.83.3', `dependencies.${metroPkg} must be ^0.83.3`);
