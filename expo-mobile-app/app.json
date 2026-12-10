@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "22",
+      "buildNumber": "15",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",

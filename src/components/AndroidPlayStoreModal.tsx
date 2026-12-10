@@ -161,7 +161,7 @@ npx eas-cli login
 # 3a. Opcjonalnie — build na Symulator iOS (bez płatnego Apple Developer):
 npx eas-cli build -p ios --profile simulator
 
-# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.3 build 14):
+# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.4 build 15):
 EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli build -p ios --profile production
 
 # 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect (TestFlight):
@@ -169,10 +169,10 @@ npx eas-cli submit -p ios --profile production`;
 
 const IOS_AASA_CONFIG: AppleAppSiteAssociation = JSON.parse(iosAssociationSource);
 
-const IOS_RELEASE_NOTES_PL = `Wersja 3.2.3 (Build 14):
-• Start aplikacji na iOS i iPadOS korzysta z cyklu życia UIScene.
-• Pełne wsparcie orientacji i wielozadaniowości iPadOS.
-• Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio (36 lekcji) oraz 13 Poradników Eksperckich.
+const IOS_RELEASE_NOTES_PL = `Wersja 3.2.4 (Build 15):
+• Natywne reklamy wideo AdMob z nagrodą (+1 Serce / +20 XP / +50 XP / Tarcza Serii) oraz zmiana nicku po logowaniu Apple ID.
+• Start aplikacji na iOS i iPadOS korzysta z cyklu życia UIScene z pełnym wsparciem iPadOS.
+• Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio oraz 13 Poradników Eksperckich.
 • Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.`;
 
 const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated reviewer credentials configured directly in App Store Connect (Sign-In Information) or register a new test account via Email & Password.`;
@@ -181,7 +181,7 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
   version: '3.2.4',
-  buildNumber: '22',
+  buildNumber: '15',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
@@ -260,8 +260,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
           : 'Projekt Expo SDK 54 + EAS Build (Android APK/AAB & iOS IPA)',
         passed: true,
         details: isEn
-          ? 'Configured expo-mobile-app v3.2.3 (build 14) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
-          : 'Skonfigurowano expo-mobile-app v3.2.3 (build 14) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
+          ? 'Configured expo-mobile-app v3.2.4 (build 15) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
+          : 'Skonfigurowano expo-mobile-app v3.2.4 (build 15) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
       },
       {
         id: 'twa-manifest',
@@ -661,8 +661,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
                       {isEn
-                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 14)'
-                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.3 (Build 14)'}
+                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 15)'
+                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 15)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -844,12 +844,12 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
               </div>
 
-              {/* Release Notes (What's New v3.2.3) & App Review Notes */}
+              {/* Release Notes (What's New v3.2.4) & App Review Notes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-emerald-400">
-                      {isEn ? "What's New in v3.2.3 (Build 14)" : 'Co nowego w wersji 3.2.3 (Build 14)'}
+                      {isEn ? "What's New in v3.2.4 (Build 15)" : 'Co nowego w wersji 3.2.4 (Build 15)'}
                     </span>
                     <button
                       type="button"

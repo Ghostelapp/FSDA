@@ -1,15 +1,15 @@
 # Full Stack Academy — Przewodnik Publikacji w Apple App Store (iOS / iPadOS)
 
-Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.3`**, `buildNumber: "14"`, domena produkcyjna `https://fsda.tech`).
+Kompletny pakiet konfiguracji iOS dla aplikacji **Full Stack Academy** (`com.fullstackacademy.app`, wersja **`3.2.4`**, `buildNumber: "15"`, domena produkcyjna `https://fsda.tech`).
 
 ---
 
-## 1. Co zostało przygotowane w repozytorium (v3.2.3 / Build 14)?
+## 1. Co zostało przygotowane w repozytorium (v3.2.4 / Build 15)?
 
 1. **Projekt Expo SDK 54 + React Native WebView (`expo-mobile-app/`)**:
    - `app.json` zawiera:
      - `bundleIdentifier`: `com.fullstackacademy.app`
-     - `version`: `"3.2.3"` oraz `buildNumber`: `"14"`
+     - `version`: `"3.2.4"` oraz `buildNumber`: `"15"`
      - `supportsTablet`: `true` (natywne wsparcie dla iPhone oraz iPad)
      - `icon`: `./assets/ios-icon-1024x1024.png` (1024×1024 px, RGB bez kanału alpha — wymagane przez App Store Connect)
      - `associatedDomains`: `["applinks:fsda.tech", "webcredentials:fsda.tech"]`
