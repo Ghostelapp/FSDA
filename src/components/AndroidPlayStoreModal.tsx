@@ -161,7 +161,7 @@ npx eas-cli login
 # 3a. Opcjonalnie — build na Symulator iOS (bez płatnego Apple Developer):
 npx eas-cli build -p ios --profile simulator
 
-# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.4 build 16):
+# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.4 build 17):
 EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli build -p ios --profile production
 
 # 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect (TestFlight):
@@ -169,8 +169,8 @@ npx eas-cli submit -p ios --profile production`;
 
 const IOS_AASA_CONFIG: AppleAppSiteAssociation = JSON.parse(iosAssociationSource);
 
-const IOS_RELEASE_NOTES_PL = `Wersja 3.2.4 (Build 16):
-• Natywne reklamy wideo AdMob z nagrodą (+1 Serce / +20 XP / +50 XP / Tarcza Serii) oraz zmiana nicku po logowaniu Apple ID.
+const IOS_RELEASE_NOTES_PL = `Wersja 3.2.4 (Build 17):
+• Natywne reklamy wideo AdMob z nagrodą (+1 Serce / +20 XP / +50 XP / Tarcza Serii) z obsługą zgody RODO/UMP oraz zmianą nicku po logowaniu Apple ID.
 • Start aplikacji na iOS i iPadOS korzysta z cyklu życia UIScene z pełnym wsparciem iPadOS.
 • Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio oraz 13 Poradników Eksperckich.
 • Samodzielne usuwanie konta i eksport kopii zapasowej JSON w zakładce Kariera & Backup.`;
@@ -181,7 +181,7 @@ const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
   version: '3.2.4',
-  buildNumber: '16',
+  buildNumber: '17',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
@@ -260,8 +260,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
           : 'Projekt Expo SDK 54 + EAS Build (Android APK/AAB & iOS IPA)',
         passed: true,
         details: isEn
-          ? 'Configured expo-mobile-app v3.2.4 (build 16) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
-          : 'Skonfigurowano expo-mobile-app v3.2.4 (build 16) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
+          ? 'Configured expo-mobile-app v3.2.4 (build 17) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
+          : 'Skonfigurowano expo-mobile-app v3.2.4 (build 17) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
       },
       {
         id: 'twa-manifest',
@@ -661,8 +661,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
                       {isEn
-                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 16)'
-                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 16)'}
+                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 17)'
+                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 17)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -849,7 +849,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-emerald-400">
-                      {isEn ? "What's New in v3.2.4 (Build 16)" : 'Co nowego w wersji 3.2.4 (Build 16)'}
+                      {isEn ? "What's New in v3.2.4 (Build 17)" : 'Co nowego w wersji 3.2.4 (Build 17)'}
                     </span>
                     <button
                       type="button"

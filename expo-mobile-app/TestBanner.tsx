@@ -41,17 +41,36 @@ function resolveInterstitialUnitId(live: boolean): string {
   return INTERSTITIAL_UNIT_ID || TestIds.INTERSTITIAL;
 }
 
-let adMobInitPromise: Promise<boolean> | null = null;
+let adMobInitPromise: Promise<{ ready: boolean; privacyRequired: boolean }> | null = null;
 
-function ensureAdMobInitialized(): Promise<boolean> {
+function ensureAdMobInitialized(): Promise<{ ready: boolean; privacyRequired: boolean }> {
   if (!adMobInitPromise) {
-    adMobInitPromise = mobileAds()
-      .initialize()
-      .then(() => true)
-      .catch(() => {
+    adMobInitPromise = (async () => {
+      let canRequestAds = false;
+      let privacyRequired = false;
+      try {
+        const consent = await AdsConsent.gatherConsent();
+        canRequestAds = Boolean(consent?.canRequestAds);
+        privacyRequired = consent?.privacyOptionsRequirementStatus === 'REQUIRED';
+      } catch {
+        try {
+          const info = await AdsConsent.getConsentInfo();
+          canRequestAds = Boolean(info?.canRequestAds);
+          privacyRequired = info?.privacyOptionsRequirementStatus === 'REQUIRED';
+        } catch {
+          canRequestAds = false;
+        }
+      }
+      if (!canRequestAds) {
         adMobInitPromise = null;
-        return false;
-      });
+        return { ready: false, privacyRequired };
+      }
+      await mobileAds().initialize();
+      return { ready: true, privacyRequired };
+    })().catch(() => {
+      adMobInitPromise = null;
+      return { ready: false, privacyRequired: false };
+    });
   }
   return adMobInitPromise;
 }
@@ -59,15 +78,16 @@ function ensureAdMobInitialized(): Promise<boolean> {
 export default function DashboardBanner({ live }: { live: boolean }) {
   const [allowed, setAllowed] = useState(false);
   const [privacyOptions, setPrivacyOptions] = useState(false);
-  const [useFallbackTestUnit, setUseFallbackTestUnit] = useState(false);
+  const [adFailed, setAdFailed] = useState(false);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setAdFailed(false);
     ensureAdMobInitialized()
-      .then((ready) => {
+      .then(({ ready, privacyRequired }) => {
         if (!active) return;
-        setPrivacyOptions(false);
+        setPrivacyOptions(privacyRequired);
         setAllowed(ready);
       })
       .catch(() => {
@@ -78,30 +98,26 @@ export default function DashboardBanner({ live }: { live: boolean }) {
 
   async function changeConsent() {
     setAllowed(false);
+    adMobInitPromise = null;
     try {
       await AdsConsent.showPrivacyOptionsForm();
       setRevision(value => value + 1);
     } catch {
-      setAllowed(true);
+      setRevision(value => value + 1);
     }
   }
 
-  const activeUnitId = useFallbackTestUnit
-    ? TestIds.ADAPTIVE_BANNER
-    : resolveBannerUnitId(live);
+  const activeUnitId = resolveBannerUnitId(live);
 
   return (
     <View style={{ width: '100%', alignItems: 'center' }}>
-      {allowed && (
+      {allowed && !adFailed && (
         <BannerAd
-          key={activeUnitId}
+          key={`${activeUnitId}-${revision}`}
           unitId={activeUnitId}
           size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-          requestOptions={{ requestNonPersonalizedAdsOnly: true }}
           onAdFailedToLoad={() => {
-            if (live && !useFallbackTestUnit) {
-              setUseFallbackTestUnit(true);
-            }
+            setAdFailed(true);
           }}
         />
       )}
@@ -117,7 +133,6 @@ function loadAndPlayRewardedUnit(
   stillRequested: () => boolean
 ): Promise<string> {
   const ad = RewardedAd.createForAdRequest(unitId, {
-    requestNonPersonalizedAdsOnly: true,
     serverSideVerificationOptions: { customData: token },
   });
   return new Promise<string>(resolve => {
@@ -141,30 +156,23 @@ function loadAndPlayRewardedUnit(
 }
 
 export async function playHeartAd(token: string, live: boolean, stillRequested: () => boolean) {
-  const ready = await ensureAdMobInitialized();
+  const { ready } = await ensureAdMobInitialized();
   if (!ready || !stillRequested()) return 'unavailable';
 
-  const primaryUnitId = resolveRewardedUnitId(live);
-  const firstResult = await loadAndPlayRewardedUnit(primaryUnitId, token, live, stillRequested);
-  if (firstResult !== 'unavailable' || !live || !stillRequested()) {
-    return firstResult;
-  }
-
-  // Fallback to Google official test unit if the live unit returns no-fill while warming up
-  return loadAndPlayRewardedUnit(TestIds.REWARDED, token, false, stillRequested);
+  const unitId = resolveRewardedUnitId(live);
+  return loadAndPlayRewardedUnit(unitId, token, live, stillRequested);
 }
 
 export async function playLessonInterstitialAd(live: boolean): Promise<boolean> {
   const now = Date.now();
   if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) return false;
+  if (live && !INTERSTITIAL_UNIT_ID) return false;
 
   try {
-    const ready = await ensureAdMobInitialized();
+    const { ready } = await ensureAdMobInitialized();
     if (!ready) return false;
 
-    const ad = InterstitialAd.createForAdRequest(resolveInterstitialUnitId(live), {
-      requestNonPersonalizedAdsOnly: true,
-    });
+    const ad = InterstitialAd.createForAdRequest(resolveInterstitialUnitId(live));
 
     return await new Promise<boolean>(resolve => {
       const finish = (shown: boolean) => {
@@ -188,4 +196,3 @@ export async function playLessonInterstitialAd(live: boolean): Promise<boolean> 
     return false;
   }
 }
-
