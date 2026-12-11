@@ -34,6 +34,7 @@ test('buildCurriculumMap builds 15 module zones and 96 nodes with accurate targe
     modules: MODULES_DATA,
     completedLessonIds: [firstModFirstLesson],
     quizScores: { [firstModFirstLesson]: 100 },
+    activeLessonId: firstModFirstLesson,
   });
 
   assert.equal(summary.zones.length, 15);

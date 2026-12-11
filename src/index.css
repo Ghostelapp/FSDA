@@ -241,7 +241,7 @@ html.light ::-webkit-scrollbar-thumb:hover {
 }
 
 html.light header.z-40,
-html.light aside:not(.fsda-keep-dark, .fsda-keep-dark *),
+html.light aside:not(.fsda-keep-dark, .fsda-keep-dark *, .fsda-transparent-aside),
 html.light footer {
   background-color: #ffffff !important;
   border-color: #cbd5e1 !important;

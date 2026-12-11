@@ -13,6 +13,7 @@ import { getModuleExam } from '../data/moduleExams';
 import { ExerciseDifficulty } from '../types';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { ModuleExamModal } from './ModuleExamModal';
+import { LearningPathView } from './LearningPathView';
 import { RichInlineText } from './RichInlineText';
 import {
   Clock,
@@ -58,7 +59,7 @@ export const ModulesView: React.FC = () => {
   const { currentUser, setActiveTab, selectedLessonId, allModules, language } = useApp();
   const isEn = language === 'en';
 
-  const [viewMode, setViewMode] = useState<'map' | 'list'>('list');
+  const [viewMode, setViewMode] = useState<'path' | 'map' | 'list'>('path');
   const [treeBranchStyle, setTreeBranchStyle] = useState<'compact' | 'winding'>('compact');
   const [singleBranchMode, setSingleBranchMode] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
@@ -234,6 +235,34 @@ export const ModulesView: React.FC = () => {
     }, 40);
   };
 
+  if (viewMode === 'path') {
+    return (
+      <>
+        <LearningPathView
+          mapSummary={mapSummary}
+          filteredZones={filteredZones}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          categories={categories}
+          onSwitchToList={() => setViewMode('list')}
+          onOpenModuleExam={(mod) => setActiveExamModule(mod)}
+        />
+        <div className="mx-auto max-w-[1160px] px-3 sm:px-6 lg:px-8 pb-6">
+          <GoogleAdSenseBanner placement="modules" />
+        </div>
+        {activeExamModule && (
+          <ModuleExamModal
+            moduleId={activeExamModule.id}
+            moduleTitle={activeExamModule.title}
+            onClose={() => setActiveExamModule(null)}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8 space-y-4 sm:space-y-6">
       {/* Header & Interactive View Mode Switcher */}
@@ -252,6 +281,14 @@ export const ModulesView: React.FC = () => {
           >
             <button
               type="button"
+              onClick={() => setViewMode('path')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer text-slate-400 hover:text-white"
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" />
+              <span>{isEn ? 'Path' : 'Ścieżka'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode('map')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 viewMode === 'map'
@@ -260,7 +297,7 @@ export const ModulesView: React.FC = () => {
               }`}
             >
               <GitBranch className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? 'Map' : 'Mapa'}</span>
+              <span>{isEn ? 'Tree' : 'Drzewko'}</span>
             </button>
             <button
               type="button"

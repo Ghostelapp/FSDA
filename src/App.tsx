@@ -83,13 +83,18 @@ const MainContent: React.FC = () => {
       setIsPromoOpen(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+    const handleOpenCommandPalette = () => {
+      if (!isJunior) setIsCommandPaletteOpen(true);
+    };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('akademia:open-auth-modal', handleOpenAuth);
     window.addEventListener('akademia:open-facebook-kit', handleOpenFacebookKit);
+    window.addEventListener('akademia:open-command-palette', handleOpenCommandPalette);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('akademia:open-auth-modal', handleOpenAuth);
       window.removeEventListener('akademia:open-facebook-kit', handleOpenFacebookKit);
+      window.removeEventListener('akademia:open-command-palette', handleOpenCommandPalette);
     };
   }, [openAuthModal, isJunior]);
 

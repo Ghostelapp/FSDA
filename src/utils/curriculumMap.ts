@@ -104,7 +104,12 @@ export function buildCurriculumMap(options: BuildCurriculumMapOptions): Curricul
     if (firstUncompletedLessonId) break;
   }
 
-  const targetLessonId = activeLessonId || firstUncompletedLessonId;
+  const activeIsUncompleted =
+    Boolean(activeLessonId) &&
+    !completedSet.has(activeLessonId as string) &&
+    modules.some((mod) => mod.lessons.some((lesson) => lesson.id === activeLessonId));
+
+  const targetLessonId = activeIsUncompleted ? activeLessonId : firstUncompletedLessonId;
 
   const zones: MapModuleZone[] = [];
   const flatNodes: MapLessonNode[] = [];
