@@ -46,10 +46,27 @@ test('updateStreak retains count on same day', () => {
   assert.equal(result.shouldIncrement, false);
 });
 
-test('updateStreak resets to 1 after missing a day', () => {
+test('updateStreak resets to 1 after missing a day without shields', () => {
   const result = updateStreak('2026-10-15', 5, '2026-10-21');
   assert.equal(result.newStreak, 1);
   assert.equal(result.shouldIncrement, true);
+  assert.equal(result.freezeUsed, false);
+  assert.equal(result.remainingFreezes, 0);
+});
+
+test('updateStreak consumes a Streak Freeze shield when returning after 1 missed day', () => {
+  const result = updateStreak('2026-10-19', 5, '2026-10-21', 2);
+  assert.equal(result.newStreak, 6);
+  assert.equal(result.shouldIncrement, true);
+  assert.equal(result.freezeUsed, true);
+  assert.equal(result.remainingFreezes, 1);
+});
+
+test('updateStreak does not waste shields if missed days exceed available shields', () => {
+  const result = updateStreak('2026-10-15', 5, '2026-10-21', 2);
+  assert.equal(result.newStreak, 1);
+  assert.equal(result.freezeUsed, false);
+  assert.equal(result.remainingFreezes, 2);
 });
 
 test('checkBadgesToUnlock awards first-step on first lesson completed', () => {

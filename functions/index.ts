@@ -203,13 +203,15 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
     const streak = updateStreak(
       profile.lastActiveDate || '',
       Number(profile.streakDays) || 0,
-      new Date().toISOString().slice(0, 10)
+      new Date().toISOString().slice(0, 10),
+      Number(profile.streakFreezes) || 0
     );
     const changes: Partial<User> = {
       ...xpUpdate,
       completedLessons: [...completedLessons, lesson.id],
       quizScores,
       streakDays: streak.newStreak,
+      streakFreezes: streak.remainingFreezes,
       lastActiveDate: new Date().toISOString().slice(0, 10),
       weeklySpentMinutes: (Number(profile.weeklySpentMinutes) || 0) + lesson.durationMinutes,
     };
@@ -323,11 +325,13 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
       case 'lose':
         if (!profile.isPro && lives > 0) {
           changes.lives = lives - 1;
-          changes.lastHeartLostTimestamp = now;
+          changes.lastHeartLostTimestamp =
+            Number(profile.lastHeartLostTimestamp) > 0 ? Number(profile.lastHeartLostTimestamp) : now;
         }
         break;
       case 'admin-refill':
         changes.lives = maxLives;
+        changes.lastHeartLostTimestamp = null;
         break;
       case 'regenerate': {
         if (profile.isPro) {
@@ -353,24 +357,33 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
         }
         if (profile.lastPracticeRewardDate === today) return;
         changes.lastPracticeRewardDate = today;
-        if (lives >= maxLives) xpDelta = 15;
-        else changes.lives = lives + 1;
+        if (lives >= maxLives) {
+          xpDelta = 15;
+        } else {
+          const nextLives = Math.min(maxLives, lives + 1);
+          changes.lives = nextLives;
+          if (nextLives >= maxLives) changes.lastHeartLostTimestamp = null;
+        }
         break;
       case 'ad-reward': {
         throw new HttpsError('failed-precondition', 'Brak serwerowego potwierdzenia obejrzenia reklamy.');
       }
-      case 'buy-heart':
+      case 'buy-heart': {
         if (lives >= maxLives || xp < XP_COST_ONE_HEART) {
           throw new HttpsError('failed-precondition', 'Za mało XP lub masz już maksymalną liczbę serc.');
         }
-        changes.lives = lives + 1;
+        const nextLives = Math.min(maxLives, lives + 1);
+        changes.lives = nextLives;
+        if (nextLives >= maxLives) changes.lastHeartLostTimestamp = null;
         xpDelta = -XP_COST_ONE_HEART;
         break;
+      }
       case 'buy-refill':
         if (lives >= maxLives || xp < XP_COST_FULL_REFILL) {
           throw new HttpsError('failed-precondition', 'Za mało XP lub masz już pełny zapas serc.');
         }
         changes.lives = maxLives;
+        changes.lastHeartLostTimestamp = null;
         xpDelta = -XP_COST_FULL_REFILL;
         break;
       case 'buy-freeze':
@@ -424,6 +437,7 @@ export const setUserProStatus = onCall({ region: 'us-central1', maxInstances: 20
       proPlan: enabled ? plan : null,
       lives: enabled ? 5 : Math.min(5, Number(profile.lives) || 0),
       maxLives: 5,
+      ...(enabled ? { lastHeartLostTimestamp: null } : {}),
       updatedAt: new Date().toISOString(),
     });
   });

@@ -9,6 +9,11 @@ import {
   type ApiRequestInput,
   type HttpMethod,
 } from '../src/utils/developerSimulators';
+import { getModuleExam } from '../src/data/moduleExams';
+import { CAREER_MISSIONS, getCareerMissionExercise } from '../src/data/careerMissionsData';
+import { getCareerRewardId } from '../src/utils/careerSimulator';
+import { JUNIOR_ROBLOX_MISSIONS, parseLuauCodeIntoSimConfig } from '../src/data/robloxJuniorData';
+import { validateExerciseCode } from '../src/utils/codeRunner';
 
 const rewardAmounts = new Map<string, number>([
   ...API_MISSIONS.map((mission) => [`api-${mission.id}`, mission.xpReward] as const),
@@ -148,6 +153,60 @@ export function getVerifiedActivityRewardAmount(
     return solution && typeof code === 'string' && code.length <= 20_000 && code.trim() === solution.trim()
       ? rewardAmounts.get(rewardId) || null
       : null;
+  }
+
+  if (rewardId.startsWith('module-exam-')) {
+    const moduleId = Number(rewardId.slice('module-exam-'.length));
+    if (!Number.isInteger(moduleId) || moduleId <= 0) return null;
+    const exam = getModuleExam(moduleId, 'pl');
+    const code = asRecord(proof.code);
+    if (
+      !exam ||
+      !code ||
+      typeof code.html !== 'string' ||
+      typeof code.css !== 'string' ||
+      typeof code.js !== 'string' ||
+      code.html.length + code.css.length + code.js.length > 200_000
+    ) {
+      return null;
+    }
+    const validation = validateExerciseCode(exam, {
+      html: code.html,
+      css: code.css,
+      js: code.js,
+    });
+    return validation.allPassed ? exam.xpReward : null;
+  }
+
+  if (rewardId.startsWith('career_')) {
+    const mission = CAREER_MISSIONS.find((item) => getCareerRewardId(item.id) === rewardId);
+    const code = asRecord(proof.code);
+    if (
+      !mission ||
+      !code ||
+      typeof code.html !== 'string' ||
+      typeof code.css !== 'string' ||
+      typeof code.js !== 'string' ||
+      code.html.length + code.css.length + code.js.length > 200_000
+    ) {
+      return null;
+    }
+    const exercise = getCareerMissionExercise(mission, 'pl');
+    const validation = validateExerciseCode(exercise, {
+      html: code.html,
+      css: code.css,
+      js: code.js,
+    });
+    return validation.allPassed ? mission.xpReward : null;
+  }
+
+  if (rewardId.startsWith('junior_roblox_')) {
+    const missionId = rewardId.slice('junior_roblox_'.length);
+    const mission = JUNIOR_ROBLOX_MISSIONS.find((item) => item.id === missionId);
+    const code = proof.code;
+    if (!mission || typeof code !== 'string' || code.length > 20_000) return null;
+    const parsedConfig = parseLuauCodeIntoSimConfig(code);
+    return mission.targetSimCheck(parsedConfig, code).passed ? mission.xpReward : null;
   }
 
   return null;

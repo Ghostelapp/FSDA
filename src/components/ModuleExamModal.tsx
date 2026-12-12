@@ -26,7 +26,7 @@ export const ModuleExamModal: React.FC<ModuleExamModalProps> = ({
 
   const isPassed = alreadyPassed || justPassed;
 
-  const handleExamSuccess = () => {
+  const handleExamSuccess = (code?: { html: string; css: string; js: string }) => {
     setJustPassed(true);
     awardCustomXp(
       exam.xpReward,
@@ -34,7 +34,7 @@ export const ModuleExamModal: React.FC<ModuleExamModalProps> = ({
         ? `Passed Module ${moduleId} Final Exam`
         : `Zaliczono Egzamin Końcowy Modułu ${moduleId}`,
       rewardId,
-      { moduleId, examId: exam.id }
+      { moduleId, examId: exam.id, ...(code ? { code } : {}) }
     );
   };
 

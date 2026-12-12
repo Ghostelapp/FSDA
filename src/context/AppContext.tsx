@@ -307,7 +307,12 @@ interface AppContextType {
   verifyUserAntiBot: (userId: string) => void;
   giveProByAdmin: (userId: string, isPro: boolean, plan?: 'monthly' | 'yearly') => void;
   refillUserLivesByAdmin: (userId: string) => void;
-  completeLesson: (lessonId: string, xpReward: number, answers?: Record<string, number>) => void;
+  completeLesson: (
+    lessonId: string,
+    xpReward: number,
+    answers?: Record<string, number>,
+    overrideCode?: { html: string; css: string; js: string }
+  ) => void;
   saveQuizScore: (lessonId: string, scorePercent: number, answers: Record<string, number>) => void;
   verifyLessonExercise: (exerciseId: string, code: { html: string; css: string; js: string }) => Promise<boolean>;
   saveCodeSnippet: (exerciseId: string, code: { html: string; css: string; js: string }) => void;
@@ -1042,6 +1047,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             streakFreezes: cloudProfile.streakFreezes,
             lastActiveDate: cloudProfile.lastActiveDate,
             lives: cloudProfile.lives,
+            lastHeartLostTimestamp: cloudProfile.lastHeartLostTimestamp ?? null,
             isPro: cloudProfile.isPro,
             proPlan: cloudProfile.proPlan ?? null,
             name: cloudProfile.name,
@@ -1075,6 +1081,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               streakFreezes: remoteUser.streakFreezes,
               lastActiveDate: remoteUser.lastActiveDate,
               lives: remoteUser.lives,
+              lastHeartLostTimestamp: remoteUser.lastHeartLostTimestamp ?? null,
               isPro: remoteUser.isPro,
               proPlan: remoteUser.proPlan ?? null,
               name: remoteUser.name,
@@ -1307,6 +1314,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       streakFreezes: currentUser.streakFreezes,
       lastActiveDate: currentUser.lastActiveDate,
       lives: currentUser.lives,
+      lastHeartLostTimestamp: currentUser.lastHeartLostTimestamp ?? null,
       isPro: currentUser.isPro,
       name: currentUser.name,
       bio: currentUser.bio,
@@ -1496,6 +1504,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         level: levelInfo.level,
         lastPracticeRewardDate: todayKey,
       };
+      const newBadges = checkBadgesToUnlock(updated);
+      if (newBadges.length > 0) {
+        updated.unlockedBadges = [...(updated.unlockedBadges || []), ...newBadges];
+      }
       setCurrentUser(updated);
       setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
       syncLifeAction('practice', undefined, { answers });
@@ -1509,7 +1521,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
-    const updated = addLife(currentUser, 1);
+    const updated: User = {
+      ...addLife(currentUser, 1),
+      lastPracticeRewardDate: todayKey,
+    };
     setCurrentUser(updated);
     setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
     syncLifeAction('practice', undefined, { answers });
@@ -1562,6 +1577,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         lastAdRewardDate: todayKey,
         dailyAdRewardsCount: nextDailyCount,
       };
+      const newBadges = checkBadgesToUnlock(updated);
+      if (newBadges.length > 0) {
+        updated.unlockedBadges = [...(updated.unlockedBadges || []), ...newBadges];
+      }
       setCurrentUser(updated);
       setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
       syncLifeAction('ad-reward');
@@ -1576,7 +1595,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const withHeart = addLife(currentUser, 1);
     const updated: User = {
       ...withHeart,
-      lastPracticeRewardDate: todayKey,
       lastAdRewardTimestamp: nowMs,
       lastAdRewardDate: todayKey,
       dailyAdRewardsCount: nextDailyCount,
@@ -1681,7 +1699,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const withHeart = addLife(currentUser, 1);
         updated = {
           ...withHeart,
-          lastPracticeRewardDate: todayKey,
           lastAdRewardTimestamp: nowMs,
           lastAdRewardDate: todayKey,
           dailyAdRewardsCount: nextDailyCount,
@@ -1692,6 +1709,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     }
 
+    const newBadges = checkBadgesToUnlock(updated);
+    if (newBadges.length > 0) {
+      updated = {
+        ...updated,
+        unlockedBadges: [...(updated.unlockedBadges || []), ...newBadges],
+      };
+    }
+
     lastCloudSyncHashRef.current = JSON.stringify({
       xp: updated.xp,
       level: updated.level,
@@ -1699,6 +1724,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       streakFreezes: updated.streakFreezes,
       lastActiveDate: updated.lastActiveDate,
       lives: updated.lives,
+      lastHeartLostTimestamp: updated.lastHeartLostTimestamp ?? null,
       isPro: updated.isPro,
       proPlan: updated.proPlan ?? null,
       name: updated.name,
@@ -3080,7 +3106,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
-  const completeLesson = async (lessonId: string, _xpReward: number, answers?: Record<string, number>) => {
+  const completeLesson = async (
+    lessonId: string,
+    _xpReward: number,
+    answers?: Record<string, number>,
+    overrideCode?: { html: string; css: string; js: string }
+  ) => {
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const lessonObj = allLessons.find((l) => l.id === lessonId);
@@ -3096,7 +3127,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
-    const savedExerciseCode = currentUser.savedCode[lessonObj.interactiveExercise.id];
+    const savedExerciseCode = overrideCode || currentUser.savedCode[lessonObj.interactiveExercise.id];
     const exerciseValidation = savedExerciseCode
       ? await validateExerciseCodeAsync(lessonObj.interactiveExercise, savedExerciseCode, lang)
       : null;
@@ -3149,7 +3180,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const levelInfo = calculateLevel(newXp, lang);
       const todayStr = new Date().toISOString().split('T')[0];
       const localTodayKey = formatLocalDateKey();
-      const streakInfo = updateStreak(prev.lastActiveDate, prev.streakDays, todayStr);
+      const streakInfo = updateStreak(prev.lastActiveDate, prev.streakDays, todayStr, prev.streakFreezes);
       const prevTodayMinutes = prev.lastGoalDate === localTodayKey ? (prev.todaySpentMinutes ?? 0) : 0;
 
       const updatedUser: User = {
@@ -3157,6 +3188,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         xp: newXp,
         level: levelInfo.level,
         streakDays: streakInfo.newStreak,
+        streakFreezes: streakInfo.remainingFreezes,
         lastActiveDate: todayStr,
         weeklySpentMinutes: prev.weeklySpentMinutes + lessonMinutes,
         todaySpentMinutes: prevTodayMinutes + lessonMinutes,
@@ -3621,30 +3653,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): boolean => {
     const lang = languageRef.current;
     const isEn = lang === 'en';
-    let wasGranted = true;
-    setCurrentUser((prev) => {
-      if (rewardId) {
-        const res = claimIdempotentReward(prev, rewardId, xpAmount);
-        if (!res.granted) {
-          wasGranted = false;
-          return prev;
-        }
-        setAllUsers((users) => users.map((u) => (u.id === res.updatedUser.id ? res.updatedUser : u)));
-        return res.updatedUser;
-      }
-
-      const newXp = prev.xp + xpAmount;
-      const levelInfo = calculateLevel(newXp, lang);
-      const updatedUser: User = {
-        ...prev,
-        xp: newXp,
-        level: levelInfo.level,
-      };
-      setAllUsers((users) => users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
-      return updatedUser;
-    });
-
-    if (!wasGranted) {
+    const cleanRewardId = rewardId?.trim();
+    if (cleanRewardId && (currentUserRef.current.claimedRewards || []).includes(cleanRewardId)) {
       showToast(
         isEn
           ? 'Challenge already completed (XP reward was already claimed).'
@@ -3654,10 +3664,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
+    setCurrentUser((prev) => {
+      if (cleanRewardId) {
+        const res = claimIdempotentReward(prev, cleanRewardId, xpAmount);
+        if (!res.granted) {
+          return prev;
+        }
+        setAllUsers((users) => users.map((u) => (u.id === res.updatedUser.id ? res.updatedUser : u)));
+        return res.updatedUser;
+      }
+
+      const newXp = Math.max(0, prev.xp + xpAmount);
+      const levelInfo = calculateLevel(newXp, lang);
+      const updatedUser: User = {
+        ...prev,
+        xp: newXp,
+        level: levelInfo.level,
+      };
+      const newBadges = checkBadgesToUnlock(updatedUser);
+      if (newBadges.length > 0) {
+        updatedUser.unlockedBadges = [...(updatedUser.unlockedBadges || []), ...newBadges];
+      }
+      setAllUsers((users) => users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+      return updatedUser;
+    });
+
     soundManager.playSuccess();
     showToast(`${reason} (+${xpAmount} XP)`, 'success');
-    if (firebaseUid && isCloudConnected && !rewardId?.startsWith('exercise-') && !rewardId?.startsWith('project-verify-')) {
-      void claimActivityRewardInCloud(rewardId, proof).then((res) => {
+    if (firebaseUid && isCloudConnected && !cleanRewardId?.startsWith('exercise-') && !cleanRewardId?.startsWith('project-verify-')) {
+      void claimActivityRewardInCloud(cleanRewardId, proof).then((res) => {
         if (res.status === 'rejected') {
           showToast(isEn ? 'Server did not confirm this reward.' : 'Serwer nie potwierdził tej nagrody.', 'danger');
         }

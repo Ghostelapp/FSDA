@@ -284,11 +284,11 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     }
     saveQuizScore(lesson.id, evaluation.scorePercent, quizAnswers);
 
-    if (evaluation.scorePercent < 100 && !currentUser.isPro) {
+    if (evaluation.scorePercent < REQUIRED_QUIZ_SCORE && !currentUser.isPro) {
       loseLife(
         isEn
-          ? `Incorrect answer in lesson quiz: ${lesson.title}`
-          : `Błędna odpowiedź w quizie lekcji: ${lesson.title}`
+          ? `Quiz score below ${REQUIRED_QUIZ_SCORE}% in lesson: ${lesson.title}`
+          : `Wynik quizu poniżej ${REQUIRED_QUIZ_SCORE}% w lekcji: ${lesson.title}`
       );
     }
   };
@@ -373,7 +373,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     completeLesson(
       lesson.id,
       lesson.xpReward,
-      currentQuizEval.valid ? quizAnswers : undefined
+      currentQuizEval.valid ? quizAnswers : undefined,
+      editorCodeDraft
     );
     if (!currentUser.isPro && currentUser.role !== 'admin') {
       notifyNativeLessonCompleteInterstitial();

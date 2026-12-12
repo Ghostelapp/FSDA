@@ -713,8 +713,21 @@ export async function fetchOrCreateCloudUserProfile(
           githubIntegration: data.githubIntegration || fallbackLocalUser?.githubIntegration,
           lives: typeof data.lives === 'number' ? data.lives : 5,
           maxLives: typeof data.maxLives === 'number' ? data.maxLives : 5,
+          lastHeartLostTimestamp:
+            typeof data.lastHeartLostTimestamp === 'number' && Number.isFinite(data.lastHeartLostTimestamp)
+              ? data.lastHeartLostTimestamp
+              : undefined,
           lastPracticeRewardDate: data.lastPracticeRewardDate,
           lastFlashcardRewardDate: data.lastFlashcardRewardDate,
+          lastAdRewardTimestamp:
+            typeof data.lastAdRewardTimestamp === 'number' && Number.isFinite(data.lastAdRewardTimestamp)
+              ? data.lastAdRewardTimestamp
+              : undefined,
+          lastAdRewardDate: typeof data.lastAdRewardDate === 'string' ? data.lastAdRewardDate : undefined,
+          dailyAdRewardsCount:
+            typeof data.dailyAdRewardsCount === 'number' && Number.isFinite(data.dailyAdRewardsCount)
+              ? data.dailyAdRewardsCount
+              : 0,
           isPro: isAdminEmail ? true : Boolean(data.isPro),
           proPlan: isAdminEmail ? 'lifetime' : data.proPlan,
           streakFreezes: typeof data.streakFreezes === 'number' ? data.streakFreezes : 1,
@@ -789,6 +802,10 @@ export function subscribeToUserProfile(
           proPlan: data.proPlan ?? null,
           lives: typeof data.lives === 'number' && Number.isFinite(data.lives) ? data.lives : 5,
           maxLives: typeof data.maxLives === 'number' && Number.isFinite(data.maxLives) && data.maxLives > 0 ? data.maxLives : 5,
+          lastHeartLostTimestamp:
+            typeof data.lastHeartLostTimestamp === 'number' && Number.isFinite(data.lastHeartLostTimestamp)
+              ? data.lastHeartLostTimestamp
+              : undefined,
           completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
           completedProjects: Array.isArray(data.completedProjects) ? data.completedProjects : [],
           unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : [],
@@ -1389,9 +1406,17 @@ export async function beginAdmobHeart(
     { token: string }
   >('beginAdmobHeart', { rewardType, ...(lessonId ? { lessonId } : {}) });
 
-  const token =
-    res.status === 'ok' && res.data?.token ? res.data.token : generateClientUuidV4();
+  if (res.status === 'rejected') {
+    throw new Error('Reward unavailable or cooldown active.');
+  }
 
+  if (res.status === 'ok' && res.data?.token) {
+    // Cloud Function SSV is active; Firestore will be updated authoritatively by verifyAdmobHeart
+    return res.data.token;
+  }
+
+  // Spark / offline fallback when Cloud Functions are unavailable
+  const token = generateClientUuidV4();
   sparkAdmobSessions.set(token, {
     rewardType,
     lessonId,

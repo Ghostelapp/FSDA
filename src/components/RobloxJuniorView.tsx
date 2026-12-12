@@ -310,7 +310,7 @@ export const RobloxJuniorView: React.FC = () => {
           isEn ? mission.titleEn : mission.titlePl
         } (${sourceLabel})`,
         rewardKey,
-        { missionId: mission.id, trackId: mission.trackId }
+        { missionId: mission.id, trackId: mission.trackId, code: luauCode }
       );
       setLocalCompletedIds((prev) => {
         if (prev.includes(mission.id)) return prev;
@@ -323,7 +323,7 @@ export const RobloxJuniorView: React.FC = () => {
         return updated;
       });
     },
-    [awardCustomXp, isEn]
+    [awardCustomXp, isEn, luauCode]
   );
 
   // Download real 3D Roblox Studio Place (.rbxlx) or Luau Script (.lua)

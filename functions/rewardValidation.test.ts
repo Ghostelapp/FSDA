@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DAILY_CHALLENGES, FLASHCARDS_DECK } from '../src/utils/developerSimulators';
+import { getModuleExam } from '../src/data/moduleExams';
+import { CAREER_MISSIONS } from '../src/data/careerMissionsData';
+import { getCareerRewardId } from '../src/utils/careerSimulator';
+import { JUNIOR_ROBLOX_MISSIONS } from '../src/data/robloxJuniorData';
 import { getVerifiedActivityRewardAmount, isValidPracticeAnswers } from './rewardValidation';
 
 const today = '2026-10-27';
@@ -52,4 +56,43 @@ test('requires the correct answers to all practice questions', () => {
   assert.equal(isValidPracticeAnswers([0, 0, 1]), true);
   assert.equal(isValidPracticeAnswers([0, 1, 0]), false);
   assert.equal(isValidPracticeAnswers([0, 0]), false);
+});
+
+test('accepts module exam reward only when submitted code passes exam tests', () => {
+  const exam = getModuleExam(1, 'pl');
+  assert.ok(exam);
+  assert.equal(
+    getVerifiedActivityRewardAmount('module-exam-1', { code: exam.solutionCode }, today),
+    exam.xpReward
+  );
+  assert.equal(
+    getVerifiedActivityRewardAmount('module-exam-1', { code: { html: '', css: '', js: '' } }, today),
+    null
+  );
+});
+
+test('accepts career mission reward only when submitted code passes mission tests', () => {
+  const mission = CAREER_MISSIONS[0];
+  const rewardId = getCareerRewardId(mission.id);
+  assert.equal(
+    getVerifiedActivityRewardAmount(rewardId, { code: mission.exercisePl.solutionCode }, today),
+    mission.xpReward
+  );
+  assert.equal(
+    getVerifiedActivityRewardAmount(rewardId, { code: { html: '', css: '', js: '' } }, today),
+    null
+  );
+});
+
+test('accepts junior roblox mission reward only when Luau code satisfies mission goal', () => {
+  const mission = JUNIOR_ROBLOX_MISSIONS[0];
+  const rewardId = `junior_roblox_${mission.id}`;
+  assert.equal(
+    getVerifiedActivityRewardAmount(rewardId, { code: mission.solutionLuauCode }, today),
+    mission.xpReward
+  );
+  assert.equal(
+    getVerifiedActivityRewardAmount(rewardId, { code: '-- empty' }, today),
+    null
+  );
 });

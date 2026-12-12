@@ -407,14 +407,14 @@ export const LivesModal: React.FC = () => {
                 </button>
               </div>
 
-              {/* Way 2: Time */}
+              {/* Way 3: Time */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 shrink-0 mt-0.5">
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">
-                    {isEn ? '2. Automatic timed regeneration' : '2. Czasowa automatyczna regeneracja'}
+                    {isEn ? '3. Automatic timed regeneration' : '3. Czasowa automatyczna regeneracja'}
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                     {isEn
@@ -424,7 +424,7 @@ export const LivesModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Way 3: XP Shop */}
+              {/* Way 4: XP Shop */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0 mt-0.5">
@@ -432,7 +432,7 @@ export const LivesModal: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white">
-                      {isEn ? '3. Developer Shop (XP Exchange)' : '3. Sklep Programisty (Wymiana XP)'}
+                      {isEn ? '4. Developer Shop (XP Exchange)' : '4. Sklep Programisty (Wymiana XP)'}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                       {isEn

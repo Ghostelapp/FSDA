@@ -237,6 +237,7 @@ export const DeveloperCareerView: React.FC = () => {
               missionId: activeMission.id,
               passedCount: result.passedCount,
               totalCount: result.totalCount,
+              code,
             }
           );
         }

@@ -67,9 +67,16 @@ export function calculateLevel(xp: number, language: AppLanguage = 'pl'): LevelI
   };
 }
 
-export function updateStreak(lastActiveDateStr: string, currentStreak: number, todayDateStr: string): { newStreak: number; shouldIncrement: boolean } {
+export function updateStreak(
+  lastActiveDateStr: string,
+  currentStreak: number,
+  todayDateStr: string,
+  streakFreezes: number = 0
+): { newStreak: number; shouldIncrement: boolean; freezeUsed: boolean; remainingFreezes: number } {
+  const safeFreezes = Math.max(0, Math.floor(Number(streakFreezes) || 0));
+
   if (!lastActiveDateStr) {
-    return { newStreak: 1, shouldIncrement: true };
+    return { newStreak: 1, shouldIncrement: true, freezeUsed: false, remainingFreezes: safeFreezes };
   }
 
   const lastDate = new Date(lastActiveDateStr);
@@ -81,15 +88,25 @@ export function updateStreak(lastActiveDateStr: string, currentStreak: number, t
 
   const diffDays = Math.round((todayUtc - lastUtc) / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 0) {
+  if (diffDays <= 0) {
     // Already active today
-    return { newStreak: currentStreak, shouldIncrement: false };
+    return { newStreak: currentStreak, shouldIncrement: false, freezeUsed: false, remainingFreezes: safeFreezes };
   } else if (diffDays === 1) {
     // Exactly consecutive day
-    return { newStreak: currentStreak + 1, shouldIncrement: true };
+    return { newStreak: currentStreak + 1, shouldIncrement: true, freezeUsed: false, remainingFreezes: safeFreezes };
   } else {
-    // Missed at least one day, reset to 1
-    return { newStreak: 1, shouldIncrement: true };
+    const missedDays = diffDays - 1;
+    if (currentStreak > 0 && safeFreezes >= missedDays) {
+      // Streak Freeze shields cover the missed day(s)
+      return {
+        newStreak: currentStreak + 1,
+        shouldIncrement: true,
+        freezeUsed: true,
+        remainingFreezes: safeFreezes - missedDays,
+      };
+    }
+    // Missed more days than available shields, reset to 1
+    return { newStreak: 1, shouldIncrement: true, freezeUsed: false, remainingFreezes: safeFreezes };
   }
 }
 
