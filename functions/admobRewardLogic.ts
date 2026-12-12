@@ -1,5 +1,5 @@
 import { calculateLevel, checkBadgesToUnlock } from '../src/utils/gamification';
-import type { User } from '../src/types';
+
 
 export type AdmobRewardType = 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint';
 
@@ -35,7 +35,7 @@ export function computeAdmobRewardUpdate(
       ...profile,
       xp,
       level,
-    } as User;
+    };
     const newBadges = checkBadgesToUnlock(badgeCandidate).filter((b) => !existingBadges.includes(b));
     return {
       xp,

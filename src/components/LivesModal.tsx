@@ -127,8 +127,10 @@ export const LivesModal: React.FC = () => {
           setSelectedPracticeOption(null);
           setIsAnswerRevealed(false);
         } else {
-          setPracticeCompleted(true);
-          earnPracticeLife(nextAnswers);
+          void earnPracticeLife(nextAnswers).then(granted => {
+            if (granted) setPracticeCompleted(true);
+            else resetPractice();
+          });
         }
       }, 1200);
     }
@@ -484,12 +486,12 @@ export const LivesModal: React.FC = () => {
                     <CheckCircle2 className="h-6 w-6" />
                   </div>
                   <h3 className="text-base font-bold text-white">
-                    {isEn ? 'Great job! +1 Heart added' : 'Świetna robota! +1 Serce dodane'}
+                    {isEn ? 'Review completed!' : 'Powtórka zaliczona!'}
                   </h3>
                   <p className="text-xs text-slate-300">
                     {isEn
-                      ? 'You completed the quick drill. Your learning energy has been topped up.'
-                      : 'Ukończyłeś szybką powtórkę. Twoja energia do nauki została uzupełniona.'}
+                      ? 'You completed the quick drill. Reward confirmed.'
+                      : 'Ukończyłeś szybką powtórkę. Nagroda została przyznana.'}
                   </p>
                   <button
                     type="button"

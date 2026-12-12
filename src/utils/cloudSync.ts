@@ -7,6 +7,7 @@ export interface CloudCallableResult<T = void> {
   status: CloudCallableStatus;
   data?: T;
   error?: unknown;
+  queued?: boolean;
 }
 
 const REJECTED_CODES = new Set([

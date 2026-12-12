@@ -1,3 +1,4 @@
+import { sendProgress, retryProgress } from './utils/progressQueue';
 import { initializeApp } from 'firebase/app';
 import {
   getAnalytics,
@@ -69,7 +70,6 @@ import {
   isQuotaCircuitOpen,
   raceWithTimeout,
   serializeUserProfileFields,
-  serializeUserProgressForFirestore,
 } from './utils/cloudSync';
 
 import {
@@ -217,45 +217,56 @@ const cloudFunctions = getFunctions(app, 'us-central1');
 
 type CodeBundle = { html: string; css: string; js: string };
 
-let cloudFunctionsUnavailable = false;
-
 async function invokeCloudCallable<TReq, TRes = unknown>(
   name: string,
   payload: TReq
 ): Promise<CloudCallableResult<TRes>> {
-  if (cloudFunctionsUnavailable) {
-    return { status: 'unavailable' };
-  }
   try {
     const result = await httpsCallable<TReq, TRes>(cloudFunctions, name)(payload);
     return { status: 'ok', data: result.data };
   } catch (error) {
     const kind = classifyCloudCallableError(error);
     if (kind === 'unavailable') {
-      cloudFunctionsUnavailable = true;
       return { status: 'unavailable', error };
     }
     return { status: 'rejected', error };
   }
 }
 
+function submitFor(uid: string) {
+  return async (name: string, payload: unknown): Promise<CloudCallableResult<unknown>> => {
+    if (auth.currentUser?.uid !== uid) return { status: 'unavailable' };
+    return invokeCloudCallable(name, payload);
+  };
+}
+
+export function retryPendingProgress(uid: string) {
+  return retryProgress(uid, submitFor(uid));
+}
+
+async function submitProgress<T = void>(name: string, payload: unknown): Promise<CloudCallableResult<T>> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return { status: 'unavailable' };
+  return await sendProgress(uid, name, payload, submitFor(uid)) as CloudCallableResult<T>;
+}
+
 export async function verifyLessonExerciseInCloud(
   exerciseId: string,
   code: CodeBundle
 ): Promise<CloudCallableResult<void>> {
-  return invokeCloudCallable('verifyLessonExercise', { exerciseId, code });
+  return submitProgress('verifyLessonExercise', { exerciseId, code });
 }
 
 export async function submitQuizAnswersToCloud(
   lessonId: string,
   answers: Record<string, number>
 ): Promise<CloudCallableResult<number>> {
-  const res = await invokeCloudCallable<
-    { lessonId: string; answers: Record<string, number> },
+  const res = await submitProgress<
     { scorePercent: number }
   >('submitQuizAnswers', { lessonId, answers });
   return {
     status: res.status,
+    queued: res.queued,
     data: res.data?.scorePercent,
     error: res.error,
   };
@@ -263,23 +274,24 @@ export async function submitQuizAnswersToCloud(
 
 export async function completeLessonInCloud(
   lessonId: string,
-  answers?: Record<string, number>
+  answers?: Record<string, number>,
+  code?: CodeBundle
 ): Promise<CloudCallableResult<void>> {
-  return invokeCloudCallable('completeLesson', { lessonId, answers });
+  return submitProgress('completeLesson', { lessonId, answers, code });
 }
 
 export async function completeProjectInCloud(
   projectId: string,
   code: CodeBundle
 ): Promise<CloudCallableResult<void>> {
-  return invokeCloudCallable('completeProject', { projectId, code });
+  return submitProgress('completeProject', { projectId, code });
 }
 
 export async function claimActivityRewardInCloud(
   rewardId?: string,
   proof?: Record<string, unknown>
 ): Promise<CloudCallableResult<void>> {
-  return invokeCloudCallable('claimActivityReward', { rewardId, proof });
+  return submitProgress('claimActivityReward', { rewardId, proof });
 }
 
 export type CloudLifeAction =
@@ -501,24 +513,11 @@ export async function saveUserProfileToCloud(
   const path = `users/${uid}`;
   try {
     const profileRef = doc(db, 'users', uid);
-    const progressPayload = serializeUserProgressForFirestore(uid, user);
     const profileOnlyPayload = serializeUserProfileFields(uid, user);
     const exists = isKnownExisting ? true : (await getDoc(profileRef)).exists();
     if (exists) {
-      if (user.role === 'admin') {
-        try {
-          await setDoc(profileRef, progressPayload, { merge: true });
-        } catch (writeErr) {
-          const errCode = (writeErr as { code?: string })?.code || '';
-          if (errCode === 'permission-denied') {
-            await setDoc(profileRef, profileOnlyPayload, { merge: true });
-          } else {
-            throw writeErr;
-          }
-        }
-      } else {
-        await setDoc(profileRef, profileOnlyPayload, { merge: true });
-      }
+      // A delayed profile write must never roll back a server-confirmed reward.
+      await setDoc(profileRef, profileOnlyPayload, { merge: true });
     } else {
       const email = (user.email || 'kursant@akademia.pl').slice(0, 254);
       const isAdminEmail =
@@ -1381,22 +1380,6 @@ export type { FirebaseUser };
 
 export type NativeAdmobRewardType = 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint';
 
-const sparkAdmobSessions = new Map<
-  string,
-  { rewardType: NativeAdmobRewardType; lessonId?: string; startedAt: number }
->();
-
-function generateClientUuidV4(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
 export async function beginAdmobHeart(
   rewardType: NativeAdmobRewardType = 'heart',
   lessonId?: string
@@ -1415,23 +1398,7 @@ export async function beginAdmobHeart(
     return res.data.token;
   }
 
-  // Spark / offline fallback when Cloud Functions are unavailable
-  const token = generateClientUuidV4();
-  sparkAdmobSessions.set(token, {
-    rewardType,
-    lessonId,
-    startedAt: Date.now(),
-  });
-  return token;
-}
-
-export function consumeSparkAdmobSession(
-  token: string
-): { rewardType: NativeAdmobRewardType; lessonId?: string } | null {
-  const session = sparkAdmobSessions.get(token);
-  if (!session) return null;
-  sparkAdmobSessions.delete(token);
-  return { rewardType: session.rewardType, lessonId: session.lessonId };
+  throw new Error('Reward service unavailable.');
 }
 
 export function notifyNativeLessonCompleteInterstitial() {

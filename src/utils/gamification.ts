@@ -110,7 +110,8 @@ export function updateStreak(
   }
 }
 
-export function checkBadgesToUnlock(user: User): string[] {
+export function checkBadgesToUnlock(user: Pick<User,
+  'completedLessons' | 'completedProjects' | 'quizScores' | 'unlockedBadges' | 'streakDays' | 'xp'>): string[] {
   const unlocked = new Set(user.unlockedBadges || []);
   const newlyUnlocked: string[] = [];
 
@@ -267,6 +268,11 @@ export function applyRegeneratedLives(user: User, nowMs: number = Date.now()): {
   info: LivesCalculationResult;
   changed: boolean;
 } {
+  if (!user.isPro && (user.lives ?? MAX_FREE_LIVES) < (user.maxLives ?? MAX_FREE_LIVES) &&
+      (!user.lastHeartLostTimestamp || user.lastHeartLostTimestamp > nowMs)) {
+    const repaired = { ...user, lastHeartLostTimestamp: nowMs };
+    return { user: repaired, info: calculateRegeneratedLives(repaired, nowMs), changed: true };
+  }
   const info = calculateRegeneratedLives(user, nowMs);
   if (info.regeneratedCount <= 0 || info.currentLives === user.lives) {
     return { user, info, changed: false };

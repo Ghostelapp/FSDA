@@ -48,7 +48,6 @@ import {
 import {
   DEFAULT_ADSENSE_CONFIG,
   shouldShowAdsForUser,
-  checkRewardedAdEligibility,
   ensureAdSenseScriptLoaded,
 } from '../utils/adsense';
 import {
@@ -150,6 +149,7 @@ import {
   trackFirebaseEvent,
   fetchOrCreateCloudUserProfile,
   saveUserProfileToCloud,
+  retryPendingProgress,
   verifyLessonExerciseInCloud,
   submitQuizAnswersToCloud,
   completeLessonInCloud,
@@ -228,12 +228,7 @@ interface AppContextType {
   setIsSubModalOpen: (open: boolean) => void;
   loseLife: (reason?: string) => boolean;
   refillLives: () => void;
-  earnPracticeLife: (answers: number[]) => void;
-  earnAdRewardLife: () => { success: boolean; message: string };
-  claimNativeAdmobReward: (
-    rewardType: 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint',
-    lessonId?: string
-  ) => { success: boolean; message: string };
+  earnPracticeLife: (answers: number[]) => Promise<boolean>;
   adSenseConfig: AdSenseConfig;
   updateAdSenseConfig: (partial: Partial<AdSenseConfig>) => void;
   buyHeart: () => boolean;
@@ -312,7 +307,7 @@ interface AppContextType {
     xpReward: number,
     answers?: Record<string, number>,
     overrideCode?: { html: string; css: string; js: string }
-  ) => void;
+  ) => Promise<boolean | undefined>;
   saveQuizScore: (lessonId: string, scorePercent: number, answers: Record<string, number>) => void;
   verifyLessonExercise: (exerciseId: string, code: { html: string; css: string; js: string }) => Promise<boolean>;
   saveCodeSnippet: (exerciseId: string, code: { html: string; css: string; js: string }) => void;
@@ -818,22 +813,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     calculateRegeneratedLives(currentUser)
   );
 
+  const nextRegenerationAttempt = useRef(0);
   // Live countdown and heart regeneration timer
   useEffect(() => {
     const interval = setInterval(() => {
       const { user: userWithRegen, info: updated, changed } = applyRegeneratedLives(currentUser);
+      if (firebaseUid && changed) {
+        if (Date.now() >= nextRegenerationAttempt.current) {
+          nextRegenerationAttempt.current = Date.now() + 60000;
+          void syncLifeAction('regenerate');
+        }
+        return;
+      }
+      nextRegenerationAttempt.current = 0;
       setLivesInfo(updated);
 
       // If hearts were regenerated over time, persist to user state with advanced timestamp
       if (changed) {
         setCurrentUser(userWithRegen);
         setAllUsers((users) => users.map((u) => (u.id === userWithRegen.id ? userWithRegen : u)));
-        syncLifeAction('regenerate');
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [currentUser]);
+  }, [currentUser, firebaseUid, isCloudConnected]);
 
   // Localized curriculum & catalog selectors
   const allModules: Module[] = useMemo(
@@ -1411,17 +1414,63 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const dismissToast = () => setToast(null);
 
-  const syncLifeAction = (action: CloudLifeAction, targetUid?: string, proof?: Record<string, unknown>) => {
-    if (!firebaseUid || !isCloudConnected) return;
-    const isEn = languageRef.current === 'en';
-    void updateLivesInCloud(action, targetUid, proof).then((res) => {
-      if (res.status === 'rejected') {
-        showToast(
-          isEn ? 'Failed to confirm heart update in the cloud.' : 'Nie udało się potwierdzić zmiany serc w chmurze.',
-          'danger'
-        );
+  const reportProgress = useCallback((result: { status: string; queued?: boolean }) => {
+    const en = languageRef.current === 'en';
+    if (result.status === 'ok') return true;
+    if (result.queued) {
+      showToast(en ? 'Saved on this device. XP pending sync.' : 'Zapisano na tym urządzeniu. XP czeka na synchronizację.', 'info');
+    } else {
+      showToast(en ? 'Progress not confirmed. Please retry.' : 'Nie potwierdzono postępu. Spróbuj ponownie.', 'danger');
+    }
+    return false;
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseUid || !isCloudConnected || currentUser.id !== firebaseUid) return;
+    let active = true;
+    let running = false;
+    async function retry() {
+      if (!firebaseUid || running || !navigator.onLine) return;
+      running = true;
+      try {
+        const { confirmed, rejected } = await retryPendingProgress(firebaseUid);
+        if (!active) return;
+        const en = languageRef.current === 'en';
+        if (rejected) showToast(en ? 'Some results need resubmission.' : 'Część wyników wymaga ponownego zaliczenia.', 'danger');
+        else if (confirmed) showToast(en ? 'Progress synced.' : 'Zsynchronizowano postępy.');
+      } catch {
+        if (active) showToast(languageRef.current === 'en' ? 'Cannot sync local progress.' : 'Nie udało się odczytać lokalnych postępów.', 'danger');
+      } finally {
+        running = false;
       }
-    });
+    }
+    void retry();
+    window.addEventListener('online', retry);
+    const timer = window.setInterval(retry, 60000);
+    return () => {
+      active = false;
+      window.removeEventListener('online', retry);
+      window.clearInterval(timer);
+    };
+  }, [firebaseUid, isCloudConnected, currentUser.id]);
+
+  const spending = useRef(false);
+  const syncLifeAction = async (action: CloudLifeAction, proof?: Record<string, unknown>) => {
+    if (!firebaseUid || currentUserRef.current.id !== firebaseUid || auth.currentUser?.uid !== firebaseUid) return false;
+    const purchase = action.startsWith('buy-');
+    if (purchase && spending.current) return false;
+    if (purchase) spending.current = true;
+    try {
+      const result = await updateLivesInCloud(action, undefined, proof);
+      if (currentUserRef.current.id !== firebaseUid) return false;
+      if (action === 'regenerate') return result.status === 'ok';
+      if (!reportProgress(result)) return false;
+      if (purchase) showToast(languageRef.current === 'en' ? 'Purchase confirmed.' : 'Zakup potwierdzony.');
+      if (action === 'lose' && (currentUserRef.current.lives === 0 || currentUser.lives === 1)) setIsLivesModalOpen(true);
+      return true;
+    } finally {
+      if (purchase) spending.current = false;
+    }
   };
 
   // Lives management actions
@@ -1444,11 +1493,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return false;
     }
 
+    if (firebaseUid) {
+      void syncLifeAction('lose');
+      return true;
+    }
     const result = deductLife(currentUser);
     setCurrentUser(result.updatedUser);
     setAllUsers((users) => users.map((u) => (u.id === result.updatedUser.id ? result.updatedUser : u)));
     setLivesInfo(calculateRegeneratedLives(result.updatedUser));
-    syncLifeAction('lose');
 
     const remaining = result.updatedUser.lives;
     soundManager.playHeartLost();
@@ -1468,6 +1520,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const refillLives = () => {
+    if (firebaseUid) return void syncLifeAction('buy-refill');
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const result = buyFullRefillWithXP(currentUser, lang);
@@ -1478,11 +1531,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCurrentUser(result.user);
     setAllUsers((users) => users.map((u) => (u.id === result.user.id ? result.user : u)));
     setLivesInfo(calculateRegeneratedLives(result.user));
-    syncLifeAction('buy-refill');
     showToast(isEn ? 'All hearts refilled (5/5)!' : 'Wszystkie serca zostały odnowione (5/5)!', 'success');
   };
 
-  const earnPracticeLife = (answers: number[]) => {
+  const earnPracticeLife = async (answers: number[]) => {
+    if (firebaseUid) return syncLifeAction('practice', { answers });
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const todayKey = new Date().toISOString().slice(0, 10);
@@ -1491,7 +1544,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isEn ? 'Quick review reward has already been claimed today.' : 'Nagroda za szybką powtórkę została już odebrana dzisiaj.',
         'info'
       );
-      return;
+      return false;
     }
     const maxLives = currentUser.maxLives ?? 5;
     const currentLives = typeof currentUser.lives === 'number' ? currentUser.lives : maxLives;
@@ -1510,7 +1563,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       setCurrentUser(updated);
       setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
-      syncLifeAction('practice', undefined, { answers });
       soundManager.playSuccess();
       showToast(
         isEn
@@ -1518,7 +1570,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           : 'Masz już 5/5 serc — przyznano bonus +15 XP za szybką powtórkę!',
         'success'
       );
-      return;
+      return true;
     }
 
     const updated: User = {
@@ -1527,227 +1579,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setCurrentUser(updated);
     setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
-    syncLifeAction('practice', undefined, { answers });
     setLivesInfo(calculateRegeneratedLives(updated));
     soundManager.playSuccess();
     showToast(isEn ? '+1 Heart earned from quick review activity!' : '+1 Serce zdobyte za aktywność w powtórkach!', 'success');
-  };
-
-  const earnAdRewardLife = (): { success: boolean; message: string } => {
-    const lang = languageRef.current;
-    const isEn = lang === 'en';
-    if (firebaseUid && isCloudConnected) {
-      const message = isEn
-        ? 'Ad rewards are disabled until server-side verification is enabled.'
-        : 'Nagrody za reklamy są wyłączone do czasu wdrożenia weryfikacji potwierdzenia po stronie serwera.';
-      showToast(message, 'info');
-      return { success: false, message };
-    }
-
-    const todayKey = formatLocalDateKey(new Date());
-    const nowMs = Date.now();
-    const eligibility = checkRewardedAdEligibility({
-      user: currentUser,
-      config: adSenseConfig,
-      nowMs,
-      todayDateKey: todayKey,
-      language: lang,
-    });
-
-    if (!eligibility.allowed) {
-      const msg =
-        eligibility.reason ||
-        (isEn ? 'Unable to claim ad reward right now.' : 'Nie można teraz odebrać nagrody z reklamy.');
-      showToast(msg, 'danger');
-      return { success: false, message: msg };
-    }
-
-    const maxLives = currentUser.maxLives ?? 5;
-    const currentLives = typeof currentUser.lives === 'number' ? currentUser.lives : maxLives;
-    const nextDailyCount = eligibility.watchedToday + 1;
-
-    if (currentLives >= maxLives) {
-      const newXp = currentUser.xp + 20;
-      const levelInfo = calculateLevel(newXp, lang);
-      const updated: User = {
-        ...currentUser,
-        xp: newXp,
-        level: levelInfo.level,
-        lastAdRewardTimestamp: nowMs,
-        lastAdRewardDate: todayKey,
-        dailyAdRewardsCount: nextDailyCount,
-      };
-      const newBadges = checkBadgesToUnlock(updated);
-      if (newBadges.length > 0) {
-        updated.unlockedBadges = [...(updated.unlockedBadges || []), ...newBadges];
-      }
-      setCurrentUser(updated);
-      setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
-      syncLifeAction('ad-reward');
-      soundManager.playSuccess();
-      const msg = isEn
-        ? 'You already have 5/5 hearts — awarded a +20 XP bonus for watching a Google AdSense ad!'
-        : 'Masz już 5/5 serc — przyznano bonus +20 XP za obejrzenie reklamy Google AdSense!';
-      showToast(msg, 'success');
-      return { success: true, message: msg };
-    }
-
-    const withHeart = addLife(currentUser, 1);
-    const updated: User = {
-      ...withHeart,
-      lastAdRewardTimestamp: nowMs,
-      lastAdRewardDate: todayKey,
-      dailyAdRewardsCount: nextDailyCount,
-    };
-    setCurrentUser(updated);
-    setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
-    syncLifeAction('ad-reward');
-    setLivesInfo(calculateRegeneratedLives(updated));
-    soundManager.playSuccess();
-    const msg = isEn
-      ? `+1 Heart earned via Google AdSense! (${updated.lives}/${maxLives} ❤️)`
-      : `+1 Serce zdobyte dzięki reklamie Google AdSense! (${updated.lives}/${maxLives} ❤️)`;
-    showToast(msg, 'success');
-    return { success: true, message: msg };
-  };
-
-  const claimNativeAdmobReward = (
-    rewardType: 'heart' | 'xp_bonus' | 'streak_freeze' | 'hint',
-    _lessonId?: string
-  ): { success: boolean; message: string } => {
-    const lang = languageRef.current;
-    const isEn = lang === 'en';
-    const todayKey = formatLocalDateKey(new Date());
-    const nowMs = Date.now();
-    const eligibility = checkRewardedAdEligibility({
-      user: currentUser,
-      config: adSenseConfig,
-      nowMs,
-      todayDateKey: todayKey,
-      language: lang,
-    });
-
-    if (!eligibility.allowed) {
-      const msg =
-        eligibility.reason ||
-        (isEn ? 'Unable to claim ad reward right now.' : 'Nie można teraz odebrać nagrody z reklamy.');
-      showToast(msg, 'danger');
-      return { success: false, message: msg };
-    }
-
-    const nextDailyCount = eligibility.watchedToday + 1;
-    let updated: User;
-    let msg: string;
-
-    if (rewardType === 'xp_bonus') {
-      const newXp = currentUser.xp + 50;
-      const levelInfo = calculateLevel(newXp, lang);
-      updated = {
-        ...currentUser,
-        xp: newXp,
-        level: levelInfo.level,
-        lastAdRewardTimestamp: nowMs,
-        lastAdRewardDate: todayKey,
-        dailyAdRewardsCount: nextDailyCount,
-      };
-      msg = isEn
-        ? '+50 XP bonus awarded for watching the ad!'
-        : 'Przyznano bonus +50 XP za obejrzenie reklamy!';
-    } else if (rewardType === 'streak_freeze') {
-      updated = {
-        ...currentUser,
-        streakFreezes: (currentUser.streakFreezes ?? 0) + 1,
-        lastAdRewardTimestamp: nowMs,
-        lastAdRewardDate: todayKey,
-        dailyAdRewardsCount: nextDailyCount,
-      };
-      msg = isEn
-        ? '+1 Streak Freeze Shield awarded for watching the ad!'
-        : 'Przyznano +1 Tarczę Serii za obejrzenie reklamy!';
-    } else if (rewardType === 'hint') {
-      const newXp = currentUser.xp + 10;
-      const levelInfo = calculateLevel(newXp, lang);
-      updated = {
-        ...currentUser,
-        xp: newXp,
-        level: levelInfo.level,
-        lastAdRewardTimestamp: nowMs,
-        lastAdRewardDate: todayKey,
-        dailyAdRewardsCount: nextDailyCount,
-      };
-      msg = isEn
-        ? 'Mentor Hint unlocked (+10 XP)!'
-        : 'Odblokowano wskazówkę Mentora (+10 XP)!';
-    } else {
-      const maxLives = currentUser.maxLives ?? 5;
-      const currentLives = typeof currentUser.lives === 'number' ? currentUser.lives : maxLives;
-      if (currentLives >= maxLives) {
-        const newXp = currentUser.xp + 20;
-        const levelInfo = calculateLevel(newXp, lang);
-        updated = {
-          ...currentUser,
-          xp: newXp,
-          level: levelInfo.level,
-          lastAdRewardTimestamp: nowMs,
-          lastAdRewardDate: todayKey,
-          dailyAdRewardsCount: nextDailyCount,
-        };
-        msg = isEn
-          ? 'Full hearts (5/5) — awarded +20 XP bonus!'
-          : 'Pełne serca (5/5) — przyznano bonus +20 XP!';
-      } else {
-        const withHeart = addLife(currentUser, 1);
-        updated = {
-          ...withHeart,
-          lastAdRewardTimestamp: nowMs,
-          lastAdRewardDate: todayKey,
-          dailyAdRewardsCount: nextDailyCount,
-        };
-        msg = isEn
-          ? `+1 Heart earned from AdMob! (${updated.lives}/${maxLives} ❤️)`
-          : `+1 Serce zdobyte za obejrzenie reklamy! (${updated.lives}/${maxLives} ❤️)`;
-      }
-    }
-
-    const newBadges = checkBadgesToUnlock(updated);
-    if (newBadges.length > 0) {
-      updated = {
-        ...updated,
-        unlockedBadges: [...(updated.unlockedBadges || []), ...newBadges],
-      };
-    }
-
-    lastCloudSyncHashRef.current = JSON.stringify({
-      xp: updated.xp,
-      level: updated.level,
-      streakDays: updated.streakDays,
-      streakFreezes: updated.streakFreezes,
-      lastActiveDate: updated.lastActiveDate,
-      lives: updated.lives,
-      lastHeartLostTimestamp: updated.lastHeartLostTimestamp ?? null,
-      isPro: updated.isPro,
-      proPlan: updated.proPlan ?? null,
-      name: updated.name,
-      bio: updated.bio,
-      avatar: updated.avatar,
-      weeklyGoalMinutes: updated.weeklyGoalMinutes,
-      savedCode: updated.savedCode,
-      githubIntegration: updated.githubIntegration,
-      completedLessons: updated.completedLessons,
-      completedProjects: updated.completedProjects,
-      unlockedBadges: updated.unlockedBadges,
-      claimedRewards: updated.claimedRewards,
-      quizScores: updated.quizScores,
-    });
-    setCurrentUser(updated);
-    setAllUsers((users) => users.map((u) => (u.id === updated.id ? updated : u)));
-    setLivesInfo(calculateRegeneratedLives(updated));
-    soundManager.playSuccess();
-    showToast(msg, 'success');
-    return { success: true, message: msg };
+    return true;
   };
 
   const buyHeart = (): boolean => {
+    if (firebaseUid) {
+      void syncLifeAction('buy-heart');
+      return false;
+    }
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const res = buyHeartWithXP(currentUser, lang);
@@ -1758,7 +1600,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCurrentUser(res.user);
     setAllUsers((users) => users.map((u) => (u.id === res.user.id ? res.user : u)));
     setLivesInfo(calculateRegeneratedLives(res.user));
-    syncLifeAction('buy-heart');
     showToast(
       isEn ? `Purchased 1 heart for ${XP_COST_ONE_HEART} XP!` : `Zakupiono 1 serce za ${XP_COST_ONE_HEART} XP!`,
       'success'
@@ -1767,6 +1608,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const buyRefill = (): boolean => {
+    if (firebaseUid) {
+      void syncLifeAction('buy-refill');
+      return false;
+    }
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const res = buyFullRefillWithXP(currentUser, lang);
@@ -1777,7 +1622,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCurrentUser(res.user);
     setAllUsers((users) => users.map((u) => (u.id === res.user.id ? res.user : u)));
     setLivesInfo(calculateRegeneratedLives(res.user));
-    syncLifeAction('buy-refill');
     showToast(
       isEn
         ? `Refilled full pack of hearts (5/5) for ${XP_COST_FULL_REFILL} XP!`
@@ -1788,6 +1632,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const buyFreeze = (): boolean => {
+    if (firebaseUid) {
+      void syncLifeAction('buy-freeze');
+      return false;
+    }
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const res = buyStreakFreezeWithXP(currentUser, lang);
@@ -1797,7 +1645,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     setCurrentUser(res.user);
     setAllUsers((users) => users.map((u) => (u.id === res.user.id ? res.user : u)));
-    syncLifeAction('buy-freeze');
     showToast(
       isEn
         ? `Purchased Streak Freeze for ${XP_COST_STREAK_FREEZE} XP! Your streak is protected.`
@@ -3168,6 +3015,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
+    if (!currentUser.isPro && livesInfo.currentLives <= 0) {
+      setIsLivesModalOpen(true);
+      return false;
+    }
+    if (firebaseUid) {
+      if (auth.currentUser?.uid !== firebaseUid) return false;
+      const result = await completeLessonInCloud(lessonId, quizEval?.valid ? answers : undefined, savedExerciseCode);
+      return currentUserRef.current.id === firebaseUid && reportProgress(result);
+    }
     const canonicalXpReward = lessonObj.xpReward;
     const lessonMinutes = lessonObj.durationMinutes || 25;
 
@@ -3229,17 +3085,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setAllUsers((users) => users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
       return updatedUser;
     });
-    if (firebaseUid && isCloudConnected) {
-      const cloudAnswers = quizEval?.valid ? answers : undefined;
-      void completeLessonInCloud(lessonId, cloudAnswers).then((res) => {
-        if (res.status === 'rejected') {
-          showToast(
-            isEn ? 'Failed to confirm lesson completion in cloud.' : 'Nie udało się potwierdzić zaliczenia lekcji w chmurze.',
-            'danger'
-          );
-        }
-      });
-    }
+    return true;
   };
 
   const saveQuizScore = (lessonId: string, _scorePercent: number, answers: Record<string, number>) => {
@@ -3282,14 +3128,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return updatedUser;
     });
     if (firebaseUid && isCloudConnected) {
-      void submitQuizAnswersToCloud(lessonId, answers).then((res) => {
-        if (res.status === 'rejected') {
-          showToast(
-            isEn ? 'Failed to verify quiz answers in cloud.' : 'Nie udało się zweryfikować odpowiedzi quizu w chmurze.',
-            'danger'
-          );
-        }
-      });
+      void submitQuizAnswersToCloud(lessonId, answers).then(reportProgress);
     }
   };
 
@@ -3305,7 +3144,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     if (!firebaseUid || !isCloudConnected) return true;
+    if (auth.currentUser?.uid !== firebaseUid) return false;
     const cloudResult = await verifyLessonExerciseInCloud(exerciseId, code);
+    if (cloudResult.status === 'unavailable') reportProgress(cloudResult);
     if (cloudResult.status === 'rejected') {
       showToast(isEn ? 'Server did not confirm exercise completion.' : 'Serwer nie potwierdził poprawności ćwiczenia.', 'danger');
       return false;
@@ -3348,6 +3189,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return;
     }
 
+    if (firebaseUid) {
+      if (auth.currentUser?.uid !== firebaseUid) return;
+      const result = await completeProjectInCloud(projectId, candidateCode);
+      if (currentUserRef.current.id === firebaseUid && reportProgress(result)) {
+        showToast(isEn ? 'Project confirmed.' : 'Projekt zaliczony.');
+      }
+      return;
+    }
     const canonicalXpReward = projectObj.xpReward;
 
     setCurrentUser((prev) => {
@@ -3381,16 +3230,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setAllUsers((users) => users.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
       return updatedUser;
     });
-    if (firebaseUid && isCloudConnected) {
-      void completeProjectInCloud(projectId, candidateCode).then((res) => {
-        if (res.status === 'rejected') {
-          showToast(
-            isEn ? 'Server did not confirm project completion.' : 'Serwer nie potwierdził zaliczenia projektu.',
-            'danger'
-          );
-        }
-      });
-    }
   };
 
   const linkGithubAccount = async (usernameOrUrl: string, token?: string): Promise<GithubSyncResult> => {
@@ -3654,6 +3493,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const lang = languageRef.current;
     const isEn = lang === 'en';
     const cleanRewardId = rewardId?.trim();
+    if (firebaseUid) {
+      // Project and exercise bonuses are granted inside their own transactions.
+      if (auth.currentUser?.uid !== firebaseUid || !cleanRewardId || cleanRewardId.startsWith('project-verify-') || cleanRewardId.startsWith('exercise-')) return false;
+      void claimActivityRewardInCloud(cleanRewardId, proof).then(result => {
+        if (currentUserRef.current.id === firebaseUid && reportProgress(result)) {
+          showToast(isEn ? 'Activity confirmed.' : 'Aktywność potwierdzona.');
+        }
+      });
+      return false;
+    }
     if (cleanRewardId && (currentUserRef.current.claimedRewards || []).includes(cleanRewardId)) {
       showToast(
         isEn
@@ -3691,15 +3540,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     soundManager.playSuccess();
     showToast(`${reason} (+${xpAmount} XP)`, 'success');
-    if (firebaseUid && isCloudConnected && !cleanRewardId?.startsWith('exercise-') && !cleanRewardId?.startsWith('project-verify-')) {
-      void claimActivityRewardInCloud(cleanRewardId, proof).then((res) => {
-        if (res.status === 'rejected') {
-          showToast(isEn ? 'Server did not confirm this reward.' : 'Serwer nie potwierdził tej nagrody.', 'danger');
-        }
-      });
-    }
     return true;
-  }, [firebaseUid, isCloudConnected]);
+  }, [firebaseUid, reportProgress]);
 
   const importUserBackup = useCallback(
     (restoredUser: User) => {
@@ -3952,8 +3794,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         loseLife,
         refillLives,
         earnPracticeLife,
-        earnAdRewardLife,
-        claimNativeAdmobReward,
         adSenseConfig,
         updateAdSenseConfig,
         buyHeart,

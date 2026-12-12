@@ -370,12 +370,16 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     }
 
     saveCodeSnippet(lesson.interactiveExercise.id, editorCodeDraft);
-    completeLesson(
+    const confirmed = await completeLesson(
       lesson.id,
       lesson.xpReward,
       currentQuizEval.valid ? quizAnswers : undefined,
       editorCodeDraft
     );
+    if (!confirmed) {
+      setVerificationBanner(null);
+      return;
+    }
     if (!currentUser.isPro && currentUser.role !== 'admin') {
       notifyNativeLessonCompleteInterstitial();
     }

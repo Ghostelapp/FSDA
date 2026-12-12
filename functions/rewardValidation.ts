@@ -1,3 +1,4 @@
+import { getQuickJS, shouldInterruptAfterDeadline } from 'quickjs-emscripten';
 import {
   API_MISSIONS,
   DAILY_CHALLENGES,
@@ -31,35 +32,53 @@ const rewardAmounts = new Map<string, number>([
   ] as const,
 ]);
 
-const interviewSolutions = new Map<string, string>([
-  ['interview-task-brackets', `function isValidBrackets(str) {
-  const stack = [];
-  const map = { ')': '(', '}': '{', ']': '[' };
-  for (const char of str) {
-    if (char === '(' || char === '{' || char === '[') {
-      stack.push(char);
-    } else if (char === ')' || char === '}' || char === ']') {
-      if (stack.pop() !== map[char]) return false;
-    }
-  }
-  return stack.length === 0;
-}`],
-  ['interview-task-groupby', `function groupSpendingByPlan(orders) {
-  return orders.reduce((acc, order) => {
-    acc[order.plan] = (acc[order.plan] || 0) + order.amount;
-    return acc;
-  }, {});
-}`],
-  ['interview-task-debounce', `function debounce(fn, delayMs) {
-  let timer;
-  return function(...args) {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      fn.apply(this, args);
-    }, delayMs);
-  };
-}`],
+const interviewChecks = new Map([
+  ['interview-task-brackets', `isValidBrackets('()[]{}') === true && isValidBrackets('{[()]}') === true &&
+    isValidBrackets('(]') === false && isValidBrackets('([)]') === false && isValidBrackets('') === true`],
+  ['interview-task-groupby', `(() => {
+    const first = groupSpendingByPlan([{plan:'monthly',amount:49},{plan:'monthly',amount:49}]);
+    const second = groupSpendingByPlan([{plan:'monthly',amount:50},{plan:'yearly',amount:100}]);
+    return first.monthly === 98 && second.monthly === 50 && second.yearly === 100;
+  })()`],
+  ['interview-task-debounce', `(() => {
+    let timer, cleared = 0, received;
+    globalThis.setTimeout = cb => { timer = cb; return 777; };
+    globalThis.clearTimeout = () => { cleared++; };
+    const handler = debounce(value => { received = value; }, 100);
+    handler('first');
+    handler('second');
+    timer();
+    return cleared > 0 && received === 'second';
+  })()`],
 ]);
+
+// Run student JavaScript in a fresh, resource-limited WASM interpreter without host APIs.
+async function checkSolution(code: unknown, check: string, xp: number) {
+  if (typeof code !== 'string' || code.length > 20000) return null;
+  const engine = await getQuickJS();
+  const context = engine.newContext();
+  try {
+    context.runtime.setMemoryLimit(8 * 1024 * 1024);
+    context.runtime.setMaxStackSize(256 * 1024);
+    context.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + 150));
+    const source = context.evalCode('"use strict";\n' + code);
+    if (source.error) {
+      source.error.dispose();
+      return null;
+    }
+    source.value.dispose();
+    const result = context.evalCode(check);
+    if (result.error) {
+      result.error.dispose();
+      return null;
+    }
+    const passed = context.eq(result.value, context.true);
+    result.value.dispose();
+    return passed ? xp : null;
+  } finally {
+    context.dispose();
+  }
+}
 
 export const TERMINAL_MISSION_REQUIREMENTS: Record<string, { pattern: RegExp; requires: string[] }> = {
   'terminal-mission-m-1': { pattern: /^git\s+init(?:\s+.*)?$/i, requires: [] },
@@ -85,11 +104,11 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-export function getVerifiedActivityRewardAmount(
+export async function getVerifiedActivityRewardAmount(
   rewardId: unknown,
   proofInput: unknown,
   today: string
-): number | null {
+): Promise<number | null> {
   if (typeof rewardId !== 'string') return null;
   const proof = asRecord(proofInput) || {};
 
@@ -125,10 +144,12 @@ export function getVerifiedActivityRewardAmount(
 
   if (rewardId.startsWith('daily-')) {
     const challenge = DAILY_CHALLENGES.find((item) => `daily-${item.id}` === rewardId);
-    const code = proof.code;
-    return challenge && typeof code === 'string' && code.length <= 20_000 && code.trim() === challenge.solutionCode.trim()
-      ? challenge.xpReward
-      : null;
+    const name = challenge?.starterCode.match(/function\s+([a-zA-Z0-9_]+)/)?.[1];
+    if (!challenge || !name || !challenge.testCases.length) return null;
+    const checks = challenge.testCases.map(({ args, expected }) =>
+      `JSON.stringify(${name}(...${JSON.stringify(args)})) === ${JSON.stringify(JSON.stringify(expected))}`
+    );
+    return checkSolution(proof.code, checks.join(' && '), challenge.xpReward);
   }
 
   if (rewardId.startsWith('sql-mission-')) {
@@ -148,11 +169,9 @@ export function getVerifiedActivityRewardAmount(
   }
 
   if (rewardId.startsWith('interview-')) {
-    const solution = interviewSolutions.get(rewardId);
-    const code = proof.code;
-    return solution && typeof code === 'string' && code.length <= 20_000 && code.trim() === solution.trim()
-      ? rewardAmounts.get(rewardId) || null
-      : null;
+    const check = interviewChecks.get(rewardId);
+    const xp = rewardAmounts.get(rewardId);
+    return check && xp ? checkSolution(proof.code, check, xp) : null;
   }
 
   if (rewardId.startsWith('module-exam-')) {
@@ -205,7 +224,7 @@ export function getVerifiedActivityRewardAmount(
     const mission = JUNIOR_ROBLOX_MISSIONS.find((item) => item.id === missionId);
     const code = proof.code;
     if (!mission || typeof code !== 'string' || code.length > 20_000) return null;
-    const parsedConfig = parseLuauCodeIntoSimConfig(code);
+    const parsedConfig = parseLuauCodeIntoSimConfig(code, mission.defaultSimConfig);
     return mission.targetSimCheck(parsedConfig, code).passed ? mission.xpReward : null;
   }
 

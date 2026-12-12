@@ -164,7 +164,7 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
     }
   };
 
-  const handleNextQuestion = () => {
+  const handleNextQuestion = async () => {
     if (currentStep < questions.length - 1) {
       setCurrentStep((prev) => prev + 1);
       setSelectedOption(null);
@@ -190,8 +190,8 @@ export const PostLessonQuiz: React.FC<PostLessonQuizProps> = ({
             : `Wynik quizu końcowego: ${scorePercent}%. Wymagane minimum to 80% — tracisz 1 serce.`
         );
       } else if (isExercisePassed && !currentUser.completedLessons.includes(lesson.id)) {
-        completeLesson(lesson.id, lesson.xpReward, answersHistory);
-        if (!currentUser.isPro && currentUser.role !== 'admin') {
+        const confirmed = await completeLesson(lesson.id, lesson.xpReward, answersHistory);
+        if (confirmed && !currentUser.isPro && currentUser.role !== 'admin') {
           notifyNativeLessonCompleteInterstitial();
         }
       }
