@@ -115,6 +115,12 @@ function applyXp(data: Record<string, any>, amount: number) {
   return { xp, level: calculateLevel(xp).level };
 }
 
+function requireHeart(profile: Record<string, unknown>) {
+  if (!profile.isPro && Number(profile.lives ?? 5) <= 0) {
+    throw new HttpsError('failed-precondition', 'Odnów serce przed zaliczeniem.');
+  }
+}
+
 export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances: 20, concurrency: 2, memory: '512MiB' }, async (request) => {
   const uid = requireUserId(request.auth?.uid);
   const lesson = lessons.find((item) => item.interactiveExercise?.id === request.data?.exerciseId);
@@ -130,6 +136,7 @@ export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances
     const claimedRewards: string[] = profile.claimedRewards || [];
     const alreadyVerified = verifiedExercises.includes(lesson.interactiveExercise.id);
     const alreadyClaimed = claimedRewards.includes(rewardId);
+    if (!alreadyClaimed) requireHeart(profile);
     const xpUpdate = alreadyClaimed ? {} : applyXp(profile, 25);
     const badges = getNewBadges(profile, { ...xpUpdate, claimedRewards: [...claimedRewards, rewardId] });
     transaction.update(ref, {
@@ -167,6 +174,7 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
   const uid = requireUserId(request.auth?.uid);
   const lesson = getLesson(request.data?.lessonId);
   const ref = getUserRef(uid);
+  if (request.data?.code) await validateCode(lesson.interactiveExercise!, request.data.code);
   let scoreFromRequest: number | undefined;
   const rawAnswers = request.data?.answers;
   const hasAnswersPayload =
@@ -181,7 +189,9 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
     const snapshot = await transaction.get(ref);
     const profile = requireProfile(snapshot.data());
     const verifiedExercises: string[] = profile.verifiedExercises || [];
-    if (!verifiedExercises.includes(lesson.interactiveExercise!.id)) {
+    const exerciseId = lesson.interactiveExercise!.id;
+    const verified = verifiedExercises.includes(exerciseId);
+    if (!verified && !request.data?.code) {
       throw new HttpsError('failed-precondition', 'Najpierw zalicz ćwiczenie praktyczne.');
     }
 
@@ -199,7 +209,11 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
     const completedLessons: string[] = profile.completedLessons || [];
     if (completedLessons.includes(lesson.id)) return;
 
-    const xpUpdate = applyXp(profile, lesson.xpReward);
+    requireHeart(profile);
+    const claims: string[] = profile.claimedRewards || [];
+    const exerciseReward = 'exercise-' + exerciseId;
+    const includeBonus = !verified && !claims.includes(exerciseReward);
+    const xpUpdate = applyXp(profile, lesson.xpReward + (includeBonus ? 25 : 0));
     const streak = updateStreak(
       profile.lastActiveDate || '',
       Number(profile.streakDays) || 0,
@@ -208,6 +222,8 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
     );
     const changes: Partial<User> = {
       ...xpUpdate,
+      ...(!verified ? { verifiedExercises: [...verifiedExercises, exerciseId] } : {}),
+      ...(includeBonus ? { claimedRewards: [...claims, exerciseReward] } : {}),
       completedLessons: [...completedLessons, lesson.id],
       quizScores,
       streakDays: streak.newStreak,
@@ -262,7 +278,7 @@ export const claimActivityReward = onCall({ region: 'us-central1', maxInstances:
   const proof = request.data?.proof;
   const today = new Date().toISOString().slice(0, 10);
   const isDailyFlashcardReward = rewardId === `flashcards-${today}`;
-  const amount = getVerifiedActivityRewardAmount(rewardId, proof, today);
+  const amount = await getVerifiedActivityRewardAmount(rewardId, proof, today);
   if (!amount || typeof rewardId !== 'string') {
     throw new HttpsError('permission-denied', 'Nagroda lub dowód jej ukończenia są nieprawidłowe.');
   }
@@ -315,7 +331,7 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
     const profile = requireProfile(snapshot.data());
     const today = new Date().toISOString().slice(0, 10);
     const now = Date.now();
-    const lives = Math.max(0, Number(profile.lives) || 0);
+    const lives = Math.max(0, Number(profile.lives ?? profile.maxLives ?? 5) || 0);
     const maxLives = Math.max(1, Number(profile.maxLives) || 5);
     const xp = Math.max(0, Number(profile.xp) || 0);
     const changes: Record<string, unknown> = { updatedAt: new Date().toISOString() };
@@ -340,7 +356,11 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
           break;
         }
         const lastLost = Number(profile.lastHeartLostTimestamp) || 0;
-        if (lives >= maxLives || lastLost <= 0) return;
+        if (lives >= maxLives) return;
+        if (!lastLost || lastLost < 0 || lastLost > now) {
+          changes.lastHeartLostTimestamp = now;
+          break;
+        }
         const recovered = Math.floor(Math.max(0, now - lastLost) / HEART_REGEN_INTERVAL_MS);
         if (recovered <= 0) return;
         const nextLives = Math.min(maxLives, lives + recovered);
@@ -355,7 +375,7 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
         if (!isValidPracticeAnswers(request.data?.proof?.answers)) {
           throw new HttpsError('failed-precondition', 'Odpowiedzi powtórki są nieprawidłowe.');
         }
-        if (profile.lastPracticeRewardDate === today) return;
+        if (profile.lastPracticeRewardDate === today) throw new HttpsError('already-exists', 'Nagroda już odebrana.');
         changes.lastPracticeRewardDate = today;
         if (lives >= maxLives) {
           xpDelta = 15;
