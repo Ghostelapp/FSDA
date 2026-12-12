@@ -642,11 +642,13 @@ test('Nickname editing is available on DashboardView and AuthModal and persists 
   );
 
   const firebaseSource = fs.readFileSync(path.resolve(process.cwd(), 'src/firebase.ts'), 'utf8');
-  assert.ok(
-    firebaseSource.includes("if (user.role === 'admin')") &&
-      firebaseSource.includes('await setDoc(profileRef, profileOnlyPayload, { merge: true });'),
-    'saveUserProfileToCloud must use profileOnlyPayload for non-admin updates so Firestore rules accept nickname changes'
+  const update = firebaseSource.slice(
+    firebaseSource.indexOf('if (exists) {', firebaseSource.indexOf('export async function saveUserProfileToCloud')),
+    firebaseSource.indexOf('const email = (user.email', firebaseSource.indexOf('export async function saveUserProfileToCloud'))
   );
+  assert.match(update, /await setDoc\(profileRef, profileOnlyPayload, \{ merge: true \}\)/);
+  assert.doesNotMatch(update, /progressPayload|serializeUserProgressForFirestore|user\.role/,
+    'Profile autosave must preserve server-confirmed rewards for students and administrators');
 });
 
 
