@@ -159,6 +159,9 @@ export const PublicLessonView: React.FC<PublicLessonViewProps> = ({
           <p className="text-base sm:text-lg text-[#CBD5E1] leading-relaxed">
             <RichInlineText text={lesson.summary} />
           </p>
+          <p className="text-sm text-slate-400">
+            Full Stack Developer Academy · <a className="underline" href="/o-nas">{isEn ? 'Teaching method' : 'Metodyka'}</a> · <a className="underline" href="/kontakt">{isEn ? 'Report a lesson issue' : 'Zgłoś błąd w lekcji'}</a>
+          </p>
         </header>
 
         {/* Built-in Web Speech API Lesson Audio Narrator */}

@@ -1,3 +1,4 @@
+import { lessonNote } from '../data/lessonNotes';
 import { Lesson } from '../types';
 import { AppLanguage } from './i18n';
 import { CURATED_BEGINNER_AIDS_EN } from '../locales/curriculumEn';
@@ -673,41 +674,7 @@ export function getBeginnerLessonAid(lesson: Lesson, language: AppLanguage = 'pl
 
   const curated = language === 'en' ? CURATED_BEGINNER_AIDS_EN[lesson.id] : CURATED_BEGINNER_AIDS[lesson.id];
 
-  let defaultAnalogyTitle =
-    language === 'en'
-      ? 'How to Understand This Topic in Plain English?'
-      : 'Jak zrozumieć ten temat na chłopski rozum?';
-  let defaultAnalogyText =
-    language === 'en'
-      ? 'Never force yourself to memorize syntax! Professional developers grasp the underlying concept first and check examples as needed. Read the sample below, then tweak one value inside the editor.'
-      : 'Nie próbuj uczyć się kodu na pamięć! Programiści w codziennej pracy rozumieją ogólną zasadę działania i zaglądają do przykładów. Przeczytaj najpierw prosty przykład poniżej, a potem zmień w nim jedną rzecz w edytorze.';
-
-  if (!curated) {
-    if (lesson.id.startsWith('html-')) {
-      defaultAnalogyTitle = language === 'en' ? 'HTML Works Like Labeled LEGO Bricks' : 'HTML jak klocki LEGO z etykietami';
-      defaultAnalogyText =
-        language === 'en'
-          ? 'Every element on screen is an HTML brick with an opening tag (e.g. <tag>) and closing tag (</tag>). The browser stacks those bricks top to bottom in the exact order you write them.'
-          : 'Każdy element na stronie to osobny klocek HTML z otwarciem (np. <znacznik>) i zamknięciem (</znacznik>). Przeglądarka układa te klocki od góry do dołu dokładnie w takiej kolejności, w jakiej je wpiszesz.';
-    } else if (lesson.id.startsWith('css-')) {
-      defaultAnalogyTitle = language === 'en' ? 'CSS Is the Interior Designer for Your Page' : 'CSS to stylista wnętrz Twojej strony';
-      defaultAnalogyText =
-        language === 'en'
-          ? 'In CSS you first point at the element to style (a selector like h1 or .card), then inside curly braces { } specify appearance rules: text color, backdrop, or padding spacing.'
-          : 'W CSS najpierw wskazujesz palcem element, który chcesz upiększyć (tzw. selektor, np. h1 albo .karta), a potem w nawiasach klamrowych { } wpisujesz cechy wyglądu: kolor tekstu (color), tło (background) lub odstępy (padding).';
-    } else if (lesson.id.startsWith('js-')) {
-      defaultAnalogyTitle = language === 'en' ? 'JavaScript Is the Brain and Reflexes of Your Site' : 'JavaScript to mózg i refleks strony';
-      defaultAnalogyText =
-        language === 'en'
-          ? 'HTML and CSS paint a static picture. JavaScript makes clicking buttons recalculate totals, open modals, or validate live form inputs.'
-          : 'HTML i CSS tworzą statyczny obrazek. Dopiero JavaScript sprawia, że po kliknięciu przycisku przelicza się koszyk, otwiera okienko lub sprawdza formularz.';
-    }
-  }
-
-  const defaultGlossary: GlossaryItem[] = lesson.objectives.slice(0, 3).map((obj, idx) => ({
-    term: language === 'en' ? `Key Concept #${idx + 1}` : `Kluczowy koncept #${idx + 1}`,
-    simpleDefinition: obj,
-  }));
+  const note = curated ?? lessonNote(lesson.id, language);
 
   const targetTab = detectPrimaryExerciseTab(lesson.interactiveExercise);
   const tabLabel =
@@ -742,10 +709,10 @@ export function getBeginnerLessonAid(lesson: Lesson, language: AppLanguage = 'pl
     difficultyLabel,
     displayDifficultyLabel,
     difficultySummary,
-    analogyTitle: curated?.analogyTitle || defaultAnalogyTitle,
-    analogyText: curated?.analogyText || defaultAnalogyText,
+    analogyTitle: note?.analogyTitle ?? lesson.title,
+    analogyText: note?.analogyText ?? lesson.summary,
     keyTakeaways: lesson.objectives,
-    glossary: curated?.glossary || defaultGlossary,
+    glossary: note?.glossary ?? [],
     exerciseWalkthrough,
   };
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { NativeRewardedAdButton } from './NativeRewardedAdButton';
+import { NativeRewardedAdButton, useRewardedAvailability } from './NativeRewardedAdButton';
 import { formatCountdown, XP_COST_ONE_HEART, XP_COST_FULL_REFILL, XP_COST_STREAK_FREEZE } from '../utils/gamification';
 import { 
   Heart, 
@@ -96,6 +96,7 @@ export const LivesModal: React.FC = () => {
     language,
   } = useApp();
   const isEn = language === 'en';
+  const { isEligible: showRewardedAd } = useRewardedAvailability();
   const practiceQuestions = isEn ? PRACTICE_QUESTIONS_EN : PRACTICE_QUESTIONS_PL;
 
   const [activeTab, setActiveTab] = useState<'overview' | 'practice' | 'shop'>('overview');
@@ -259,7 +260,7 @@ export const LivesModal: React.FC = () => {
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                <span>{isEn ? 'Review (+1 ❤️)' : 'Powtórka (+1 ❤️)'}</span>
+                <span>{isEn ? 'Review' : 'Powtórka'}</span>
               </button>
               <button
                 type="button"
@@ -348,6 +349,7 @@ export const LivesModal: React.FC = () => {
                 {isEn ? 'How to recover hearts for free:' : 'Jak odzyskać serca za darmo:'}
               </div>
 
+              {showRewardedAd && (
               <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-950 to-violet-950/80 border border-indigo-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 shrink-0 mt-0.5">
@@ -356,8 +358,8 @@ export const LivesModal: React.FC = () => {
                   <div>
                     <h4 className="text-xs font-bold text-white">
                       {isEn
-                        ? '1. Watch a short ad (+1 ❤️ Heart or +20 XP)'
-                        : '1. Obejrzyj krótką reklamę (+1 ❤️ Serce lub +20 XP)'}
+                        ? 'Watch a short ad (+1 ❤️ Heart or +20 XP)'
+                        : 'Obejrzyj krótką reklamę (+1 ❤️ Serce lub +20 XP)'}
                     </h4>
                     <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
                       {isFull
@@ -379,6 +381,7 @@ export const LivesModal: React.FC = () => {
                   />
                 </div>
               </div>
+              )}
 
               {/* Way 2: Practice */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-indigo-500/30 flex items-start justify-between gap-3">
@@ -388,12 +391,12 @@ export const LivesModal: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white">
-                      {isEn ? '2. Quick knowledge drill (+1 ❤️)' : '2. Szybka powtórka wiedzy (+1 ❤️)'}
+                      {isEn ? 'Quick knowledge drill' : 'Szybka powtórka wiedzy'}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                       {isEn
-                        ? 'Answer 3 quick theory questions. You never lose hearts in drills and earn 1 heart immediately!'
-                        : 'Odpowiedz na 3 szybkie pytania teoretyczne. Nie tracisz serc w powtórkach, a zyskujesz serce natychmiast!'}
+                        ? 'Answer 3 questions correctly. Once a day you can earn a heart or 15 XP if your hearts are full.'
+                        : 'Odpowiedz poprawnie na 3 pytania. Raz dziennie możesz zdobyć serce lub 15 XP przy pełnym zapasie serc.'}
                     </p>
                   </div>
                 </div>
@@ -416,7 +419,7 @@ export const LivesModal: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">
-                    {isEn ? '3. Automatic timed regeneration' : '3. Czasowa automatyczna regeneracja'}
+                    {isEn ? 'Automatic timed regeneration' : 'Czasowa automatyczna regeneracja'}
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                     {isEn
@@ -434,7 +437,7 @@ export const LivesModal: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white">
-                      {isEn ? '4. Developer Shop (XP Exchange)' : '4. Sklep Programisty (Wymiana XP)'}
+                      {isEn ? 'Developer Shop (XP Exchange)' : 'Sklep Programisty (Wymiana XP)'}
                     </h4>
                     <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
                       {isEn
@@ -461,8 +464,8 @@ export const LivesModal: React.FC = () => {
                   </div>
                   <p className="text-[11px] text-slate-300">
                     {isEn
-                      ? 'All modules and projects are currently 100% free thanks to Google AdSense. Ad-free PRO plan coming soon.'
-                      : 'Wszystkie moduły i projekty są obecnie w 100% darmowe dzięki Google AdSense. Plan PRO bez reklam pojawi się wkrótce.'}
+                      ? 'Read lessons for free in the knowledge base, even while your hearts recharge.'
+                      : 'W czasie regeneracji serc możesz bezpłatnie czytać lekcje w bazie wiedzy.'}
                   </p>
                 </div>
                 <button
@@ -508,7 +511,7 @@ export const LivesModal: React.FC = () => {
                       {isEn ? `Question ${currentPracticeIndex + 1} of 3` : `Pytanie ${currentPracticeIndex + 1} z 3`}
                     </span>
                     <span className="text-slate-400">
-                      {isEn ? 'Passing rewards +1 ❤️' : 'Zaliczenie nagradza +1 ❤️'}
+                      {isEn ? 'One reward per day' : 'Jedna nagroda dziennie'}
                     </span>
                   </div>
 

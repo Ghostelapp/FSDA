@@ -326,7 +326,7 @@ function main() {
     const glossaryHtml = aid.glossary
       .map((g) => `<dt><strong>${escapeHtml(g.term)}</strong></dt><dd>${escapeHtml(g.simpleDefinition)}</dd>`)
       .join('\n');
-    const takeawaysHtml = aid.keyTakeaways.map((k) => `<li>${escapeHtml(k)}</li>`).join('\n');
+
 
     const objectivesHtml = (lesson.objectives || [])
       .map((obj) => `<li>${escapeHtml(obj)}</li>`)
@@ -362,7 +362,8 @@ function main() {
         ${codeExamplesHtml ? `<section><h2>Przykłady kodu</h2>${codeExamplesHtml}</section>` : ''}
         ${stepsHtml ? `<section><h2>Instrukcja krok po kroku</h2><ol>${stepsHtml}</ol></section>` : ''}
         ${mistakesHtml ? `<section><h2>Najczęstsze błędy i dobre praktyki</h2>${mistakesHtml}</section>` : ''}
-        ${takeawaysHtml ? `<section><h2>Najważniejsze wnioski</h2><ul>${takeawaysHtml}</ul></section>` : ''}
+        ${lesson.interactiveExercise?.instructions ? `<section><h2>Zadanie praktyczne</h2><p>${escapeHtml(lesson.interactiveExercise.instructions)}</p></section>` : ''}
+        <p>Redakcja Full Stack Developer Academy · <a href="/o-nas">Metodyka</a> · <a href="/kontakt">Zgłoś błąd w lekcji</a></p>
       </article>
       <nav style="margin-top:32px">
         ${prev ? `<a href="/baza-wiedzy/${escapeHtml(prev.id)}">← ${escapeHtml(prev.title)}</a>` : ''}
@@ -388,6 +389,7 @@ function main() {
       h1: 'O Full Stack Developer Academy (fsda.tech)',
       content: `<section>
         <h2>Nasza misja i metodyka edukacyjna</h2>
+        <p>Materiały opracowuje redakcja Full Stack Developer Academy. W lekcji najpierw przeczytaj przykład i przewidź wynik. Potem uruchom kod, zmień jedną wartość i porównaj oba rezultaty. W poradnikach znajdziesz zadania z opisem środowiska oraz wynikiem do samodzielnego sprawdzenia.</p><p>Jeśli przykład działa inaczej, podaj w zgłoszeniu adres lekcji, wersję przeglądarki lub środowiska oraz wynik oczekiwany i otrzymany. Usuń z kodu hasła i klucze. <a href="/kontakt">Zgłoś błąd</a></p>
         <p>Full Stack Developer Academy (<strong>fsda.tech</strong>) to otwarta, dwujęzyczna platforma edukacyjna ucząca projektowania i programowania nowoczesnych aplikacji webowych od podstaw do poziomu Full Stack Developera. Program został stworzony specjalnie z myślą o osobach początkujących, które potrzebują przystępnych analogii zamiast suchej teorii akademickiej.</p>
         <p>Każda z ${allLessons.length} lekcji w ${MODULES_DATA.length} modułach zawiera podsumowanie celów nauki, prostą analogię z codziennego życia, słowniczek pojęć, przykłady kodu z komentarzem, instrukcję krok po kroku oraz sekcję najczęstszych błędów wraz z rozwiązaniami.</p>
       </section>
@@ -512,14 +514,14 @@ function main() {
   );
 
   // 5. Write sitemap.xml to both public/ and dist/
-  const today = new Date().toISOString().split('T')[0];
+  // A new build does not imply a change to every article.
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
     .map((url, idx) => {
       const isHome = idx === 0;
       const isHubOrGuide = idx < 4 || url.includes('/poradniki/');
       const changefreq = isHome ? 'daily' : isHubOrGuide ? 'weekly' : 'monthly';
       const priority = isHome ? '1.0' : idx < 8 || url.includes('/poradniki/') ? '0.9' : '0.8';
-      return `  <url>\n    <loc>${escapeHtml(url)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+      return `  <url>\n    <loc>${escapeHtml(url)}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
     })
     .join('\n')}\n</urlset>\n`;
 

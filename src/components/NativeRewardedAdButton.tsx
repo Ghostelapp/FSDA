@@ -13,15 +13,7 @@ interface NativeRewardedAdButtonProps {
   dataTestId?: string;
 }
 
-export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
-  rewardType,
-  lessonId,
-  labelPl,
-  labelEn,
-  onRewardEarned,
-  className = '',
-  dataTestId,
-}) => {
+export function useRewardedAvailability() {
   const {
     isAuthenticated,
     activeTab,
@@ -48,6 +40,19 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       adSenseConfig.placements.rewarded
   );
 
+  return { bridge, hasNativeAdmobBridge, isEligible, isEn };
+}
+
+export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
+  rewardType,
+  lessonId,
+  labelPl,
+  labelEn,
+  onRewardEarned,
+  className = '',
+  dataTestId,
+}) => {
+  const { bridge, hasNativeAdmobBridge, isEligible, isEn } = useRewardedAvailability();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [completedOnce, setCompletedOnce] = useState(false);

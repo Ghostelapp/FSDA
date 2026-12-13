@@ -11,7 +11,7 @@ export const GUIDES_PART_1: EditorialGuide[] = [
     category: 'Ścieżka Kariery',
     categoryEn: 'Career Path',
     publishedAt: '2026-10-12',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Inżynieria Oprogramowania i Metodyka Nauczania',
     level: 'Początkujący',
@@ -102,6 +102,19 @@ export const GUIDES_PART_1: EditorialGuide[] = [
           'Na koniec przećwicz głośne tłumaczenie własnego kodu. Podczas rozmowy technicznej rekruter rzadko szuka encyklopedycznej definicji — sprawdza, czy potrafisz logicznie zdiagnozować błąd, wyjaśnić dlaczego wybrałeś relacyjną bazę zamiast NoSQL oraz jak zabezpieczyłbyś endpoint przed nieautoryzowanym dostępem.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Plan nauki z rezerwą",
+        "paragraphs": [
+          "Podziel 18 godzin pracy na tygodnie po 5 godzin. Z każdego tygodnia zostaw godzinę na błędy. Uruchom przykład w konsoli przeglądarki."
+        ],
+        "codeSnippet": {
+          "title": "Plan nauki z rezerwą",
+          "language": "javascript",
+          "code": "const weeks = (hours, weekly, reserve) => {\n  if (weekly <= reserve) throw new RangeError('Brak czasu na naukę');\n  return Math.ceil(hours / (weekly - reserve));\n};\nconsole.log(weeks(18, 5, 1));",
+          "caption": "Wynik to 5 tygodni. Ustaw rezerwę na 5 i sprawdź komunikat zamiast nieskończonego wyniku."
+        }
+      },
     ],
     keyTakeaways: [
       'Ucz się w kolejności: HTML/CSS → czysty JS → TypeScript i React → Node.js/API → PostgreSQL i bezpieczeństwo → Docker i wdrożenie.',
@@ -140,7 +153,7 @@ export const GUIDES_PART_1: EditorialGuide[] = [
     category: 'Frontend',
     categoryEn: 'Frontend',
     publishedAt: '2026-10-16',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Frontend Architecture & Accessibility',
     level: 'Początkujący',
@@ -238,6 +251,19 @@ export const GUIDES_PART_1: EditorialGuide[] = [
           'W ciemnym i jasnym motywie kontrast tekstu podstawowego wynosi minimum 4.5:1, a obszary dotykowe na telefonie mają co najmniej 44×44 px.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Formularz dla użytkownika klawiatury",
+        "paragraphs": [
+          "Wklej fragment do pliku HTML. Kliknij etykietę i wyślij pusty formularz. Powtórz próbę, używając tylko klawiszy Tab i Enter."
+        ],
+        "codeSnippet": {
+          "title": "Formularz dla użytkownika klawiatury",
+          "language": "html",
+          "code": "<form>\n  <label for=\"course\">Nazwa kursu</label>\n  <input id=\"course\" name=\"course\" required>\n  <button type=\"submit\">Szukaj</button>\n</form>",
+          "caption": "Kliknięcie etykiety ustawia kursor w polu. Pusty formularz zatrzymuje walidacja przeglądarki. Po wpisaniu HTML adres zawiera course=HTML."
+        }
+      },
     ],
     keyTakeaways: [
       'Natywne znaczniki (<header>, <nav>, <main>, <article>, <button>, <a href>, <label>) zapewniają dostępność, obsługę klawiatury i czytelność dla Google bez dodatkowego kodu.',
@@ -276,7 +302,7 @@ export const GUIDES_PART_1: EditorialGuide[] = [
     category: 'Frontend',
     categoryEn: 'Frontend',
     publishedAt: '2026-10-20',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'CSS Architecture & UI Engineering',
     level: 'Początkujący',
@@ -365,6 +391,19 @@ export const GUIDES_PART_1: EditorialGuide[] = [
           'Projektuj mobile-first: bazowe style piszesz dla jednej kolumny, a szersze układy dokładasz dopiero od breakpointów md i lg.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Galeria bez poziomego przewijania",
+        "paragraphs": [
+          "Zapisz ten przykład w pliku HTML. Zmieniaj szerokość okna od 320 do 900 pikseli i sprawdź zachowanie kart."
+        ],
+        "codeSnippet": {
+          "title": "Galeria bez poziomego przewijania",
+          "language": "html",
+          "code": "<style>\n  section { display:grid; gap:12px;\n    grid-template-columns:repeat(auto-fit,minmax(min(100%, 220px),1fr)); }\n  article { padding:16px; background:#e0e7ff; }\n</style>\n<section><article>HTML</article><article>CSS</article><article>JS</article></section>",
+          "caption": "Przy 320 px karty stoją jedna pod drugą. Przy 900 px mieszczą się w jednym wierszu. Wstaw czwartą i sprawdź, kiedy przejdzie niżej."
+        }
+      },
     ],
     keyTakeaways: [
       'Flexbox wybierz do układów w jednej osi (paski nawigacji, przyciski, wyrównanie elementów w rzędzie); CSS Grid wybierz do dwuwymiarowych siatek i szkieletu strony.',
@@ -403,7 +442,7 @@ export const GUIDES_PART_1: EditorialGuide[] = [
     category: 'JavaScript & TypeScript',
     categoryEn: 'JavaScript & TypeScript',
     publishedAt: '2026-10-24',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'JavaScript Runtime & Performance',
     level: 'Średniozaawansowany',
@@ -511,6 +550,19 @@ console.log('4. Koniec kodu synchronicznego (Call Stack)');
           'W React zawsze podpinaj AbortController w funkcji czyszczącej useEffect dla zapytań wywoływanych przy zmianie filtrów.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Kolejność powiadomień",
+        "paragraphs": [
+          "Zanim wkleisz przykład do konsoli, zapisz kolejność trzech komunikatów. Który z nich pochodzi z mikrozadania?"
+        ],
+        "codeSnippet": {
+          "title": "Kolejność powiadomień",
+          "language": "javascript",
+          "code": "setTimeout(() => console.log('timer'), 0);\nPromise.resolve().then(() => console.log('obietnica'));\nconsole.log('start');",
+          "caption": "Najpierw start, potem obietnica i timer. Przenieś setTimeout na koniec. Kolejność pozostanie taka sama, bo mikrozadania mają pierwszeństwo przed następnym zadaniem."
+        }
+      },
     ],
     keyTakeaways: [
       'Event Loop opróżnia najpierw cały Call Stack, potem kompletną kolejkę mikrozadań (Promise/await), a dopiero później pobiera jedno zadanie z kolejki makrozadań (setTimeout).',
@@ -549,7 +601,7 @@ console.log('4. Koniec kodu synchronicznego (Call Stack)');
     category: 'JavaScript & TypeScript',
     categoryEn: 'JavaScript & TypeScript',
     publishedAt: '2026-10-28',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'TypeScript & Software Architecture',
     level: 'Średniozaawansowany',
@@ -671,6 +723,19 @@ export function loadPreferences(rawJson: string | null): SavedPreferences {
           'Używaj jednego źródła prawdy dla typów i wyprowadzaj warianty przez Pick, Omit oraz Partial.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Import punktów z pliku",
+        "paragraphs": [
+          "Uruchom kod w TypeScript Playground. Przyjmij tylko nieujemne liczby całkowite. Oddziel brak poprawnej wartości od zera."
+        ],
+        "codeSnippet": {
+          "title": "Import punktów z pliku",
+          "language": "typescript",
+          "code": "function score(value: unknown): number | null {\n  return typeof value === 'number' && Number.isInteger(value) && value >= 0\n    ? value : null;\n}\nconsole.log([0, '5', -2, 4.5, 8].map(score));",
+          "caption": "Oczekuj [0, null, null, null, 8]. Gdyby warunek sprawdzał tylko prawdziwość wartości, utraciłby poprawny wynik 0."
+        }
+      },
     ],
     keyTakeaways: [
       'TypeScript chroni w czasie kompilacji, ale na granicach systemu (API, localStorage, formularze) zawsze łącz go z walidacją runtime na typie unknown.',
@@ -709,7 +774,7 @@ export function loadPreferences(rawJson: string | null): SavedPreferences {
     category: 'Frontend',
     categoryEn: 'Frontend',
     publishedAt: '2026-11-01',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'React & Frontend Engineering',
     level: 'Średniozaawansowany',
@@ -796,6 +861,19 @@ function GoodLessonList({ lessons, query }: { lessons: Lesson[]; query: string }
           'Drugim często pomijanym elementem profesjonalnej architektury React są granice błędów (Error Boundaries). Domyślnie nieobsłużony wyjątek rzucony podczas renderowania jednego pobocznego widżetu (na przykład uszkodzonego wykresu analitycznego) wyłącza całe drzewo aplikacji i zostawia użytkownika przed pustym białym ekranem. Otoczenie niezależnych sekcji aplikacji (panelu głównego, edytora kodu, modułów ładowanych przez React.lazy) granicą błędów izoluje awarię: uszkodzony fragment pokazuje czytelny komunikat z przyciskiem ponowienia próby, podczas gdy reszta serwisu nadal działa bez zakłóceń.',
           'Warto także pamiętać o spójnym projektowaniu propsów komponentów. Zamiast tworzyć jeden monstrualny komponent Card przyjmujący dwadzieścia pięć flag sterujących (isCompact, hasHeaderBorder, showIconOnLeft, footerVariant), buduj mniejsze, składalne klocki i przekazuj treść przez children. Taka kompozycja dramatycznie upraszcza rozwój projektu, ponieważ nowy wariant karty nie wymaga dopisywania kolejnych warunków if w jednym przeładowanym pliku.',
         ],
+      },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Licznik dwóch szybkich zmian",
+        "paragraphs": [
+          "W projekcie React zastąp komponent App poniższym kodem. Porównaj dwa kolejne wywołania z przekazaniem gotowej wartości setN(n + 1)."
+        ],
+        "codeSnippet": {
+          "title": "Licznik dwóch szybkich zmian",
+          "language": "jsx",
+          "code": "import { useState } from 'react';\nexport default function App() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => {\n    setN(x => x + 1);\n    setN(x => x + 1);\n  }}>Wynik: {n}</button>;\n}",
+          "caption": "Kliknięcie daje 2, kolejne 4. Obie funkcje aktualizujące dostają wynik poprzedniego kroku. Dwa wywołania setN(n + 1) korzystałyby z tej samej wartości n."
+        }
       },
     ],
     keyTakeaways: [
