@@ -49,7 +49,8 @@ import {
 
 type MobileWorkspaceTab = 'brief' | 'code' | 'preview' | 'tests';
 type FileTab = 'html' | 'css' | 'js';
-type TopSectionTab = 'workspace' | 'portfolio' | 'career_path';
+const TeamReview = React.lazy(() => import('./TeamReview'));
+type TopSectionTab = 'review' | 'workspace' | 'portfolio' | 'career_path';
 
 export const DeveloperCareerView: React.FC = () => {
   const {
@@ -781,6 +782,10 @@ export const DeveloperCareerView: React.FC = () => {
           >
             {isEn ? 'Client Missions' : 'Zlecenia klientów'}
           </button>
+          <button type="button" onClick={() => setTopSection('review')} aria-pressed={topSection==='review'}
+            className={`min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold ${topSection==='review'?'bg-slate-800 text-white':'text-slate-400 hover:text-slate-200'}`}>
+            Code Review
+          </button>
           <button
             type="button"
             onClick={() => setTopSection('portfolio')}
@@ -806,6 +811,11 @@ export const DeveloperCareerView: React.FC = () => {
           </button>
         </div>
       </header>
+      {topSection === 'review' && (
+        <React.Suspense fallback={<p>…</p>}>
+          <TeamReview key={currentUser.id} en={isEn} uid={currentUser.id} />
+        </React.Suspense>
+      )}
 
       {/* =====================================================================
           SECTION 1: CLIENT MISSIONS WORKSPACE
