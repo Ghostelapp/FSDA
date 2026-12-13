@@ -1,3 +1,4 @@
+import { ProjectExam } from './ProjectExam';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getModuleExam } from '../data/moduleExams';
@@ -84,6 +85,7 @@ export const ModuleExamModal: React.FC<ModuleExamModalProps> = ({
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 space-y-4">
+          <ProjectExam key={moduleId} id={moduleId} en={isEn} />
           {isPassed ? (
             <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">

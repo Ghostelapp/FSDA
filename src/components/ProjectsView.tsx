@@ -1,3 +1,4 @@
+import { CourseStudio } from './CourseStudio';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { CodeEditor } from './CodeEditor';
@@ -206,6 +207,7 @@ export const ProjectsView: React.FC = () => {
         </p>
       </div>
 
+      <CourseStudio key={currentUser.id} uid={currentUser.id} en={isEn} />
       {/* Main Split: Projects Selector Grid & Active Project Detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
