@@ -8,3 +8,9 @@ web-build/
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+credentials.json

@@ -31,7 +31,7 @@ function resolveBannerUnitId(live: boolean): string {
 function resolveRewardedUnitId(live: boolean): string {
   if (!live) return TestIds.REWARDED;
   if (Platform.OS === 'android') {
-    return ANDROID_REWARDED_UNIT_ID || TestIds.REWARDED;
+    return ANDROID_REWARDED_UNIT_ID;
   }
   return IOS_REWARDED_UNIT_ID;
 }
@@ -160,6 +160,7 @@ export async function playHeartAd(token: string, live: boolean, stillRequested: 
   if (!ready || !stillRequested()) return 'unavailable';
 
   const unitId = resolveRewardedUnitId(live);
+  if (!unitId) return 'unavailable';
   return loadAndPlayRewardedUnit(unitId, token, live, stillRequested);
 }
 
