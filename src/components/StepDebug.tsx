@@ -2,8 +2,25 @@ import React, { useState } from 'react';
 import { traceCode, exampleLoop, type Frame } from '../utils/stepDebug';
 
 const btn = 'min-h-11 rounded-lg border border-slate-600 px-3 text-xs hover:bg-slate-800 disabled:opacity-40';
-export default function StepDebug({ js, en }: { js: string; en: boolean }) {
-  const [text, change] = useState(exampleLoop);
+const arrayExample = `function sum(prices) {
+  let total = 0;
+  for (let i = 0; i < prices.length; i++) {
+    total += prices[i];
+  }
+  return total;
+}
+const cart = [8, 15, 7];
+console.log(sum(cart));`;
+export default function StepDebug({
+  js,
+  en,
+  initial = exampleLoop,
+}: {
+  js: string;
+  en: boolean;
+  initial?: string;
+}) {
+  const [text, change] = useState(initial);
   const [frames, set] = useState<Frame[]>([]);
   const [error, warn] = useState('');
   const [at, move] = useState(0);
@@ -32,12 +49,15 @@ export default function StepDebug({ js, en }: { js: string; en: boolean }) {
     <div className="space-y-3 pt-3">
       <p>
         {en
-          ? 'Separate scratchpad for numbers, let/const, arithmetic, comparisons, if, for, while and console.log. No functions, arrays or DOM.'
-          : 'Osobny brudnopis do liczb, let/const, działań, porównań, if, for, while i console.log. Bez funkcji, tablic i DOM.'}
+          ? 'Separate scratchpad for numbers, let/const, arithmetic, comparisons, if, for, while and console.log. Use function declarations with local variables, numeric returns and read-only number arrays. No DOM.'
+          : 'Osobny brudnopis do liczb, let/const, działań, porównań, if, for, while i console.log. Możesz deklarować funkcje z lokalnymi zmiennymi i liczbowym wynikiem oraz odczytywać tablice liczb. Bez DOM.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <button className={btn} type="button" disabled={!js.trim()} onClick={() => reset(js)}>
           {en ? 'Copy from editor' : 'Skopiuj z edytora'}
+        </button>
+        <button className={btn} type="button" onClick={() => reset(arrayExample)}>
+          {en ? 'Cart and function' : 'Koszyk i funkcja'}
         </button>
         <button className={btn} type="button" onClick={() => reset(exampleLoop)}>
           {en ? 'Loop example' : 'Przykład pętli'}
@@ -83,9 +103,11 @@ export default function StepDebug({ js, en }: { js: string; en: boolean }) {
             <strong>
               {at + 1}/{frames.length} · L{current.line}
             </strong>
+            {current.stack && <span className="break-all">{current.stack.join(' → ')}</span>}
+            {current.returned !== undefined && <code>return {String(current.returned)}</code>}
             {current.vars.map(([k, v]) => (
               <code className={previous.get(k) !== v ? 'text-sky-300 break-all' : 'break-all'} key={k}>
-                {k} = {String(v)}
+                {k} = {Array.isArray(v) ? '[' + v.join(', ') + ']' : String(v)}
               </code>
             ))}
             {current.test !== undefined && (
