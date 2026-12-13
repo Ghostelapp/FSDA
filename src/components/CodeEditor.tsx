@@ -37,6 +37,9 @@ import {
   GraduationCap,
 } from 'lucide-react';
 
+import { feedbackHint } from '../utils/feedbackHint';
+const StepDebug = React.lazy(() => import('./StepDebug'));
+
 interface CodeEditorProps {
   practiceOnly?: boolean;
   mobileWorkshop?: boolean;
@@ -239,6 +242,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     if (onCodeChange) {
       onCodeChange(nextCode);
     }
+    if (validationResult && !validationResult.allPassed) setValidationResult(null);
     if (validationResult?.allPassed) {
       setValidationResult(null);
       if (onValidationChange) {
@@ -325,6 +329,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       js: effectiveExercise.solutionCode.js,
     };
     setCode(solution);
+    setValidationResult(null);
     if (onCodeChange) {
       onCodeChange(solution);
     }
@@ -369,6 +374,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       ? 'app.ts'
       : 'app.js';
 
+  const [debugLoaded, loadDebug] = useState(false);
+  const hint = validationResult && feedbackHint(effectiveExercise,validationResult,isEn,isIndependentMode);
   const currentCodeContent = code[activeFileTab];
   const langForTab = isSql ? 'sql' :
     activeFileTab === 'html'
@@ -738,6 +745,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         )}
       </div>
 
+      {!isIndependentMode && !isSql && runtimeMode === 'web' && activeFileTab === 'js' && (
+        <details className="p-3 text-sm text-slate-200 border-b border-slate-700" onToggle={e=>{if(e.currentTarget.open)loadDebug(true)}}>
+          <summary className="cursor-pointer text-sky-300">{isEn ? 'Step debugger · JS basics' : 'Debugger krokowy · Podstawy JS'}</summary>
+          {debugLoaded && <React.Suspense fallback={<p>…</p>}><StepDebug key={exercise.id} js={code.js} en={isEn}/></React.Suspense>}
+        </details>
+      )}
       {/* Hints Banner */}
       {!isIndependentMode && showHints && effectiveExercise.hints && effectiveExercise.hints.length > 0 && (
         <div className="border-b border-amber-500/20 bg-amber-950/20 p-4">
@@ -1079,6 +1092,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                     </div>
 
                     <div className="space-y-2 pt-1">
+                      {hint && <p role="status" className="rounded-xl bg-sky-950 p-3 text-sm text-sky-100">
+                        <strong>{isEn ? 'Next step · ' : 'Następny krok · '}</strong>{hint}
+                      </p>}
                       {validationResult.results.map((res) => (
                         <div
                           key={res.id}
