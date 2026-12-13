@@ -1,3 +1,4 @@
+import { CourseStudio } from './CourseStudio';
 import { schedule } from "../utils/lessonReview";
 import { LessonScene } from './LessonScene';
 import { FormRequirement } from './FormRequirement';
@@ -587,6 +588,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       {(stepFilter === 'all' || stepFilter === '1-teoria') && (
         <div className="space-y-4">
           <LessonScene key={currentUser.id + lesson.id + language} uid={currentUser.id} lesson={lesson} en={isEn} />
+          <CourseStudio key={currentUser.id + lesson.id} uid={currentUser.id} en={isEn} moduleId={lesson.moduleId} />
           {/* Unified Lesson Overview Panel (Analogy + Collapsible Objectives & Mini-Glossary) */}
           <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 overflow-hidden shadow-lg">
             {/* Top Banner: Simple Analogy + Toggle Button for Objectives/Glossary */}
