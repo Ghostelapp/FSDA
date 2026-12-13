@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { backup, backupLimit, readBackup, saveDraft, type Snapshot } from '../utils/studioBackup';
+import React, { useState, useRef, useEffect } from 'react';
 import { basics, basicKeys, basicOptions, milestones } from '../data/courseStudio';
 import {
   parseDraft,
@@ -29,12 +30,28 @@ export function CourseStudio({ uid, en, moduleId }: { uid: string; en: boolean; 
   const [visited, visit] = useState(false);
   const key = 'fsda.taskboard.v1.' + uid;
   const [initial] = useState(() => {
+    let raw: string | null = null;
     try {
-      return { draft: parseDraft(localStorage.getItem(key), en), error: false };
+      raw = localStorage.getItem(key);
+      return { raw, draft: parseDraft(raw, en), error: false };
     } catch {
-      return { draft: starter(en), error: true };
+      return { raw, draft: starter(en), error: true };
     }
   });
+  const last = useRef(initial.raw);
+  const blocked = useRef(initial.error);
+  const [conflict, alertConflict] = useState(false);
+  const [candidate, confirm] = useState<Snapshot>();
+  const [undo, remember] = useState<Snapshot>();
+  const [invalid, flag] = useState(false);
+  const [reading, loading] = useState(false);
+  useEffect(() => {
+    function changed(e: StorageEvent) {
+      if ((e.key === key || e.key === null) && e.newValue !== last.current) alertConflict(true);
+    }
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [key]);
   const [d, set] = useState(initial.draft);
   const [error, warn] = useState(initial.error);
   const [i, select] = useState(() => {
@@ -55,16 +72,59 @@ export function CourseStudio({ uid, en, moduleId }: { uid: string; en: boolean; 
   const l = Number(en);
   const m = milestones[i];
   if (!m) return null;
-  function update(part: Partial<Draft>) {
+  function restore(snapshot: Snapshot) {
+    remember({ draft: d, stage: i });
+    blocked.current = false;
+    update(snapshot.draft, true);
+    select(snapshot.stage);
+    choose(undefined);
+    next(
+      Math.max(
+        0,
+        basics.findIndex((_, j) => !snapshot.draft.basics.includes(j)),
+      ),
+    );
+    show({ html: '', version: run.version + 1 });
+    edit('html');
+    go('work');
+    confirm(undefined);
+  }
+  async function loadFile(file: File) {
+    loading(true);
+    flag(false);
+    confirm(undefined);
+    try {
+      if (file.size > backupLimit) throw Error('Size');
+      confirm(readBackup(await file.text()));
+    } catch {
+      flag(true);
+    } finally {
+      loading(false);
+    }
+  }
+  function update(part: Partial<Draft>, restoring = false) {
+    if (!restoring) remember(undefined);
     const value = { ...d, ...part };
     set(value);
-    if (initial.error) return;
+    if (blocked.current) return;
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const raw = saveDraft(localStorage, key, last.current, value);
+      if (raw === null) {
+        alertConflict(true);
+        return;
+      }
+      last.current = raw;
+      alertConflict(false);
       warn(false);
     } catch {
       warn(true);
     }
+  }
+  function downloadBackup() {
+    download(
+      'Taskboard-' + new Date().toISOString().slice(0, 10) + '.json',
+      new Blob([backup(d, i)], { type: 'application/json' }),
+    );
   }
   const intro = basics[n];
   return (
@@ -106,15 +166,29 @@ export function CourseStudio({ uid, en, moduleId }: { uid: string; en: boolean; 
               </button>
             ))}
           </nav>
-          <p className={error ? 'text-amber-300' : 'text-xs text-slate-400'}>
-            {error
-              ? en
-                ? 'Local save unavailable. Download your work before leaving.'
-                : 'Zapis lokalny niedostępny. Pobierz pracę przed wyjściem.'
-              : en
-                ? 'Optional · Saved in this browser · No XP or hearts'
-                : 'Opcjonalnie · Zapis w tej przeglądarce · Bez zmian XP i serc'}
-          </p>
+          {conflict && (
+            <div role="alert" className="space-y-2 text-amber-300">
+              <p>
+                {en
+                  ? 'Another tab changed this project. Saving paused. Download your copy before reloading.'
+                  : 'Inna karta zmieniła projekt. Zapis wstrzymany. Pobierz własną kopię przed odświeżeniem strony.'}
+              </p>
+              <button type="button" className={btn} onClick={() => downloadBackup()}>
+                {en ? 'Save my copy' : 'Zapisz moją kopię'}
+              </button>
+            </div>
+          )}
+          {!conflict && (
+            <p className={error ? 'text-amber-300' : 'text-xs text-slate-400'}>
+              {error
+                ? en
+                  ? 'Local save unavailable. Download your work before leaving.'
+                  : 'Zapis lokalny niedostępny. Pobierz pracę przed wyjściem.'
+                : en
+                  ? 'Optional · Saved in this browser · No XP or hearts'
+                  : 'Opcjonalnie · Zapis w tej przeglądarce · Bez zmian XP i serc'}
+            </p>
+          )}
           {page === 'intro' && (
             <div className="space-y-3">
               <div className="flex gap-2">
@@ -343,6 +417,71 @@ export function CourseStudio({ uid, en, moduleId }: { uid: string; en: boolean; 
               </button>
             </div>
           )}
+          <details className="border-t border-slate-700 pt-3 space-y-3">
+            <summary className="cursor-pointer text-sky-200 py-2">
+              {en ? 'Backup and transfer' : 'Kopia i przenoszenie postępów'}
+            </summary>
+            <p>
+              {en
+                ? 'Includes browser code, notes, portfolio and progress. Files edited outside the course are excluded. Only open your own backups.'
+                : 'Kopia zawiera kod z przeglądarki, notatki, portfolio i postęp. Pliki edytowane poza kursem przechowuj osobno. Wczytuj tylko własne kopie.'}
+            </p>
+            <button type="button" className={btn} onClick={downloadBackup}>
+              {en ? 'Download backup' : 'Pobierz kopię'} · JSON
+            </button>
+            <label className="block">
+              {en ? 'Choose backup (JSON, up to 12 MB)' : 'Wybierz kopię (JSON, do 12 MB)'}
+              <input
+                type="file"
+                disabled={reading}
+                accept=".json,application/json"
+                className="block max-w-full my-2"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void loadFile(file);
+                }}
+              />
+            </label>
+            {invalid && (
+              <p role="alert">
+                {en
+                  ? 'Invalid or oversized backup. Your work is unchanged.'
+                  : 'Nieprawidłowa lub zbyt duża kopia. Twoja praca pozostała bez zmian.'}
+              </p>
+            )}
+            {candidate && (
+              <div className="space-y-2 rounded-xl border border-slate-700 p-3">
+                <p>
+                  {en
+                    ? 'Replace your current project with this backup?'
+                    : 'Zastąpić bieżący projekt tą kopią?'}
+                </p>
+                <p>
+                  {milestones[candidate.stage].title[l]} · {candidate.draft.done.length}/15 ·{' '}
+                  {en ? 'Basics' : 'Podstawy'} {candidate.draft.basics.length}/4
+                </p>
+                <button type="button" className={main} onClick={() => restore(candidate)}>
+                  {en ? 'Restore backup' : 'Przywróć kopię'}
+                </button>
+                <button type="button" className={btn} onClick={() => confirm(undefined)}>
+                  {en ? 'Cancel' : 'Anuluj'}
+                </button>
+              </div>
+            )}
+            {undo && !candidate && (
+              <button
+                type="button"
+                className={btn}
+                onClick={() => {
+                  restore(undo);
+                  remember(undefined);
+                }}
+              >
+                {en ? 'Undo restore' : 'Cofnij przywrócenie'}
+              </button>
+            )}
+          </details>
           <div className="border-t border-slate-700 pt-3">
             <button
               type="button"
