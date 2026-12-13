@@ -119,14 +119,22 @@ service cloud.firestore {
         (!('bio' in data) || (data.bio is string && data.bio.size() <= 600));
     }
 
+    function validRelease(r) {
+      return r is map && r.keys().hasOnly(['kind','target','published','expires']) &&
+        r.kind in ['new','improved'] &&
+        r.target in ['terminal','sql_studio','api_studio','event_loop','editor','interview',
+          'modules','projects','developer_career','reviews','roblox_junior'] &&
+        r.published is int && r.expires is int && r.expires > r.published;
+    }
     function isValidAnnouncement(data) {
       return data.keys().hasAll(['id', 'title', 'content', 'date', 'category', 'author']) &&
-        data.keys().hasOnly(['id', 'title', 'content', 'date', 'category', 'author']) &&
+        data.keys().hasOnly(['id', 'title', 'content', 'date', 'category', 'author', 'release']) &&
+        (!('release' in data) || validRelease(data.release)) &&
         data.id is string && data.id.size() >= 1 && data.id.size() <= 100 &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
         data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
         data.date is string && data.date.size() >= 1 && data.date.size() <= 40 &&
-        data.category in ['update', 'tip', 'event'] &&
+        data.category in ['update', 'tip', 'event', 'Kurs', 'Wydarzenie', 'Aktualizacja', 'Porada'] &&
         data.author is string && data.author.size() >= 1 && data.author.size() <= 120;
     }
 
@@ -290,7 +298,14 @@ service cloud.firestore {
 
     match /announcements/{announcementId} {
       allow read: if isAuthenticated();
-      allow create, update: if isAdmin() && isValidAnnouncement(request.resource.data);
+      allow create, update: if isAdmin() && request.resource.data.id == announcementId && isValidAnnouncement(request.resource.data);
+      match /reads/{uid} {
+        allow get: if isOwner(uid) || isAdmin();
+        allow list: if isAdmin();
+        allow create, update: if isOwner(uid) && request.resource.data == {'seen': true} &&
+          (announcementId == 'terminal-20261213' ||
+           get(/databases/$(database)/documents/announcements/$(announcementId)).data.release.expires > request.time.toMillis());
+      }
       allow delete: if isAdmin();
     }
 

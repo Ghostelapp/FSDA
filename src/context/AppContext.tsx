@@ -322,7 +322,7 @@ interface AppContextType {
     repoIdentifier: string,
     token?: string
   ) => Promise<GithubProjectSubmitResult>;
-  addAnnouncement: (title: string, content: string, category: Announcement['category']) => void;
+  addAnnouncement: (title: string, content: string, category: Announcement['category'], release?: Announcement['release']) => Promise<boolean>;
   deleteAnnouncement: (id: string) => void;
   updateUserByAdmin: (userId: string, partial: Partial<User>) => void;
   dismissToast: () => void;
@@ -1135,9 +1135,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
 
           unsubAnnouncements = subscribeToCloudAnnouncements((remoteAnns) => {
-            if (remoteAnns.length > 0) {
-              setAnnouncements(remoteAnns);
-            }
+            setAnnouncements(remoteAnns.length ? remoteAnns : DEFAULT_ANNOUNCEMENTS);
           });
         } catch (err) {
           console.error('Failed to initialize cloud user profile:', err);
@@ -3450,11 +3448,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return result;
   };
 
-  const addAnnouncement = (title: string, content: string, category: Announcement['category']) => {
+  const addAnnouncement = async (title: string, content: string, category: Announcement['category'], release?: Announcement['release']) => {
     const isEn = languageRef.current === 'en';
     if (!isAuthenticated || currentUser.role !== 'admin') {
       showToast(isEn ? 'Administrator permission required.' : 'Brak uprawnień administratora.', 'danger');
-      return;
+      return false;
     }
     const newAnn: Announcement = {
       id: `ann-${Date.now()}`,
@@ -3463,25 +3461,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       date: new Date().toISOString().split('T')[0],
       category,
       author: currentUser.name,
+      ...(release ? {release} : {}),
     };
-    setAnnouncements((prev) => [newAnn, ...prev]);
-    if (isCloudConnected && currentUser.role === 'admin') {
-      void saveAnnouncementToCloud(newAnn);
+    if (!isCloudConnected || !await saveAnnouncementToCloud(newAnn)) {
+      showToast(isEn ? 'Could not publish. Try again.' : 'Nie udało się opublikować. Spróbuj ponownie.', 'danger');
+      return false;
     }
     showToast(isEn ? 'Published new announcement for students.' : 'Opublikowano nowe ogłoszenie dla kursantów.', 'info');
+    return true;
   };
 
-  const deleteAnnouncement = (id: string) => {
+  const deleteAnnouncement = async (id: string) => {
     const isEn = languageRef.current === 'en';
     if (!isAuthenticated || currentUser.role !== 'admin') {
       showToast(isEn ? 'Administrator permission required.' : 'Brak uprawnień administratora.', 'danger');
-      return;
+      return false;
     }
-    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
-    if (isCloudConnected && currentUser.role === 'admin') {
-      void deleteAnnouncementFromCloud(id);
+    if (!isCloudConnected || !await deleteAnnouncementFromCloud(id)) {
+      showToast(isEn ? 'Could not delete.' : 'Nie udało się usunąć.', 'danger');
+      return false;
     }
     showToast(isEn ? 'Announcement deleted.' : 'Ogłoszenie zostało usunięte.', 'info');
+    return true;
   };
 
   const updateUserByAdmin = (userId: string, partial: Partial<User>) => {

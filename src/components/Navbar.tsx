@@ -1,3 +1,4 @@
+import { JuniorLink, ReleaseBell, NewsBadge } from './ReleaseCenter';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { calculateLevel } from '../utils/gamification';
@@ -24,7 +25,7 @@ import {
   LogOut,
   LogIn,
   Briefcase,
-  Gamepad2,
+  Cpu, Send,
   LifeBuoy,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -214,6 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             </button>
           )}
 
+          {isAuthenticated && <ReleaseBell onOpen={() => {setMobileMenuOpen(false); setUserDropdownOpen(false)}} />}
           {/* Profile Switcher Dropdown */}
           <div className={`relative shrink-0 ${!isAuthenticated ? 'hidden sm:block' : ''}`}>
             <button
@@ -425,6 +427,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <BookOpen className="h-4 w-4 text-slate-400" />
               <span>{isEn ? 'Syllabus' : 'Program kursu'}</span>
+              <NewsBadge targets={['modules']} />
             </button>
             <button
               type="button"
@@ -436,19 +439,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Briefcase className="h-4 w-4 text-sky-400" />
               <span>Developer Career</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('roblox_junior');
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
-            >
-              <div className="flex items-center gap-2.5">
-                <Gamepad2 className="h-4 w-4 text-slate-400" />
-                <span>FSDA Junior · Roblox</span>
-              </div>
+              <NewsBadge targets={['developer_career']} />
             </button>
             <button
               type="button"
@@ -460,6 +451,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Trophy className="h-4 w-4 text-slate-400" />
               <span>{isEn ? 'Projects' : 'Projekty'}</span>
+              <NewsBadge targets={['projects']} />
             </button>
             <button
               type="button"
@@ -489,11 +481,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             </button>
           </div>
 
+          <JuniorLink close={() => setMobileMenuOpen(false)} />
           {/* Interactive Tools Group */}
           <div className="pt-2 border-t border-slate-800/80 space-y-1">
             <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {isEn ? 'Workshop & Simulators' : 'Warsztat & Narzędzia'}
             </div>
+            {(['api_studio','event_loop'] as const).map(id => (
+              <button key={id} type="button" onClick={()=>{setActiveTab(id); setMobileMenuOpen(false)}}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800">
+                {id==='api_studio'?<Send size={16}/>:<Cpu size={16}/>}
+                {id==='api_studio'?'REST API Studio':(isEn?'Event Loop':'Pętla zdarzeń')}
+                <NewsBadge targets={[id]} />
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => {
@@ -506,7 +507,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
                 <TerminalSquare className="h-4 w-4 text-emerald-400" />
                 <span>{isEn ? 'Bash & Git Terminal' : 'Terminal Bash & Git'}</span>
               </div>
-              <span className="text-[9px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-1.5 py-0.5 rounded font-bold">+XP</span>
+              <NewsBadge targets={['terminal']} />
             </button>
             <button
               type="button"
@@ -518,6 +519,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Database className="h-4 w-4 text-indigo-400" />
               <span>{isEn ? 'SQL Database Studio' : 'Studio Bazy SQL'}</span>
+              <NewsBadge targets={['sql_studio']} />
             </button>
             <button
               type="button"
@@ -531,7 +533,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
                 <Award className="h-4 w-4 text-amber-400" />
                 <span>{isEn ? 'Live Coding (Mock Exam)' : 'Live Coding (Egzamin)'}</span>
               </div>
-              <span className="text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded font-bold">Mock</span>
+              <NewsBadge targets={['interview']} />
             </button>
             <button
               type="button"
@@ -543,6 +545,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Terminal className="h-4 w-4 text-amber-400" />
               <span>{isEn ? 'Code Sandbox' : 'Piaskownica Kodu'}</span>
+              <NewsBadge targets={['editor']} />
             </button>
             <button
               type="button"
@@ -554,6 +557,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
             >
               <Sparkles className="h-4 w-4 text-rose-400" />
               <span>{isEn ? 'Review Center' : 'Centrum Powtórek'}</span>
+              <NewsBadge targets={['reviews']} />
             </button>
             {currentUser.role === 'admin' && isAuthenticated && (
               <button

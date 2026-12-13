@@ -1,3 +1,5 @@
+import { Readers } from './ReleaseCenter';
+import { destinations, fortnight, terminalUpdate, type Destination, type Release } from '../utils/releases';
 import { SupportDesk } from './SupportDesk';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
@@ -197,6 +199,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
     });
   }, [isEn]);
 
+  const [target, setTarget] = useState<Destination | ''>('');
+  const [kind, setKind] = useState<Release['kind']>('new');
+  const [until, setUntil] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const localDate = new Date();
+  const today = new Date(localDate.getTime()-localDate.getTimezoneOffset()*60000).toISOString().slice(0,10);
   // Announcement form state
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
@@ -273,10 +281,22 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
     setUserToDelete(null);
   };
 
-  const handleCreateAnnouncement = (e: React.FormEvent) => {
+  const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) return;
-    addAnnouncement(newTitle.trim(), newContent.trim(), newCategory);
+    if (publishing) return;
+    const published = Date.now();
+    const expires = until ? new Date(until+'T23:59:59.999').getTime() : published + fortnight;
+    if (target && !(expires > published)) return;
+    setPublishing(true);
+    try {
+      if (!await addAnnouncement(newTitle.trim(), newContent.trim(), newCategory,
+        target ? {target,kind,published,expires} : undefined)) return;
+    } finally {
+      setPublishing(false);
+    }
+    setTarget('');
+    setUntil('');
     setNewTitle('');
     setNewContent('');
   };
@@ -1005,7 +1025,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 {isEn ? 'Announcement Title:' : 'Tytuł ogłoszenia:'}
               </label>
               <input
-                id="ann-title"
+                id="ann-title" maxLength={200}
                 type="text"
                 required
                 value={newTitle}
@@ -1037,7 +1057,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 {isEn ? 'Message Body:' : 'Treść wiadomości:'}
               </label>
               <textarea
-                id="ann-content"
+                id="ann-content" maxLength={4000}
                 rows={4}
                 required
                 value={newContent}
@@ -1047,8 +1067,29 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
               />
             </div>
 
+            <label className="block text-xs text-slate-300">{isEn ? 'Navigation link' : 'Link w nawigacji'}
+              <select value={target} onChange={e=>setTarget(e.target.value as Destination | '')}
+                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 p-3">
+                <option value="">{isEn ? 'Dashboard only' : 'Tylko ogłoszenie na pulpicie'}</option>
+                {Object.entries(destinations).map(([id,label])=><option key={id} value={id}>{label[isEn?1:0]}</option>)}
+              </select>
+            </label>
+            {target && <div className="space-y-2 text-xs text-slate-300">
+              <label className="block">{isEn?'Label':'Etykieta'}
+                <select value={kind} onChange={e=>setKind(e.target.value as Release['kind'])}
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 p-3">
+                  <option value="new">{isEn?'New':'Nowe'}</option>
+                  <option value="improved">{isEn?'Updated':'Ulepszono'}</option>
+                </select>
+              </label>
+              <label className="block">{isEn?'Show in bell through':'Pokazuj pod dzwonkiem do'}
+                <input type="date" min={today} value={until} onChange={e=>setUntil(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 p-3"/>
+              </label>
+              <p>{isEn?'Defaults to 14 days. Labels disappear on visit or after 14 days.':'Domyślnie 14 dni. Etykieta znika po odwiedzeniu funkcji lub najpóźniej po 14 dniach.'}</p>
+            </div>}
             <button
-              type="submit"
+              type="submit" disabled={publishing}
               className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 text-xs font-bold transition-all shadow-md shadow-indigo-900/40"
             >
               {isEn ? 'Publish Announcement to All Students' : 'Opublikuj ogłoszenie dla wszystkich'}
@@ -1060,8 +1101,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {isEn ? `Published Announcements (${announcements.length}):` : `Opublikowane ogłoszenia (${announcements.length}):`}
             </h3>
+            <div className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+              {terminalUpdate(isEn).title} · <Readers id={terminalUpdate(isEn).id}/>
+            </div>
             {announcements.map((ann) => (
               <div key={ann.id} className="p-4 rounded-xl border border-slate-800 bg-slate-900/40 space-y-2">
+                {ann.release && <div className="text-xs text-slate-300">
+                  {destinations[ann.release.target]?.[isEn?1:0]} · {new Date(ann.release.expires).toLocaleDateString(isEn?'en-GB':'pl-PL')} · <Readers id={ann.id}/>
+                </div>}
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-indigo-400">{getAnnouncementCatLabel(ann.category)}</span>
                   <div className="flex items-center gap-2">

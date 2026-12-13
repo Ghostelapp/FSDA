@@ -718,8 +718,8 @@ workspace.GravityScale = ${merged.gravityScale}
       <div className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-7 shadow-2xl">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2.5 max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-300">
-              <Gamepad2 className="h-4 w-4 text-emerald-400" />
+            <div className="junior-link inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-bold">
+              <Gamepad2 className="h-4 w-4" />
               <span>
                 {isEn
                   ? 'FSDA Junior · Ages 7–16'
@@ -941,6 +941,8 @@ workspace.GravityScale = ${merged.gravityScale}
                     {/* Track Branch Header */}
                     <button
                       type="button"
+                      aria-current={activeMission.trackId === track.id ? 'true' : undefined}
+                      data-junior-track
                       onClick={() => toggleTrack(track.id)}
                       className="w-full flex items-center justify-between gap-2 p-3 text-left hover:bg-slate-900/80 transition-colors"
                     >
@@ -987,7 +989,7 @@ workspace.GravityScale = ${merged.gravityScale}
                               }}
                               className={`w-full flex items-center justify-between gap-2.5 rounded-xl border p-2.5 text-left transition-all ${
                                 isSelected
-                                  ? 'border-indigo-500 bg-indigo-500/15 text-white shadow-md'
+                                  ? 'junior-link shadow-md'
                                   : 'border-slate-800/90 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
                               }`}
                             >
@@ -997,7 +999,7 @@ workspace.GravityScale = ${merged.gravityScale}
                                     isDone
                                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                                       : isSelected
-                                      ? 'bg-indigo-500 text-white'
+                                      ? 'bg-violet-600 text-white'
                                       : 'bg-slate-800 text-slate-400'
                                   }`}
                                 >

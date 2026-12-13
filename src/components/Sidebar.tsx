@@ -1,3 +1,4 @@
+import { JuniorLink, NewsBadge } from './ReleaseCenter';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
@@ -28,7 +29,6 @@ import {
   FileText,
   GitBranch,
   Check,
-  Gamepad2,
   LifeBuoy,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -54,11 +54,6 @@ export const Sidebar: React.FC = () => {
         { id: 'dashboard', label: 'My learning', icon: LayoutDashboard },
         { id: 'modules', label: 'Syllabus', icon: Layers },
         { id: 'developer_career', label: 'Developer Career', icon: Briefcase },
-        {
-          id: 'roblox_junior',
-          label: 'FSDA Junior · Roblox',
-          icon: Gamepad2,
-        },
         { id: 'projects', label: 'Projects', icon: FolderGit2 },
         { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
         { id: 'certificate', label: 'Certificate', icon: Award },
@@ -68,11 +63,6 @@ export const Sidebar: React.FC = () => {
         { id: 'dashboard', label: 'Moja nauka', icon: LayoutDashboard },
         { id: 'modules', label: 'Program kursu', icon: Layers },
         { id: 'developer_career', label: 'Developer Career', icon: Briefcase },
-        {
-          id: 'roblox_junior',
-          label: 'FSDA Junior · Roblox',
-          icon: Gamepad2,
-        },
         { id: 'projects', label: 'Projekty', icon: FolderGit2 },
         { id: 'leaderboard', label: 'Ranking', icon: Trophy },
         { id: 'certificate', label: 'Certyfikat', icon: Award },
@@ -159,6 +149,7 @@ export const Sidebar: React.FC = () => {
             <span>
               {title} ({items.length})
             </span>
+            {!shouldShowItems && <NewsBadge targets={items.map(i=>i.id)} />}
             {shouldShowItems ? (
               <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
             ) : (
@@ -189,14 +180,15 @@ export const Sidebar: React.FC = () => {
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
                 }`}
               >
-                <div className="flex items-center gap-2.5 truncate">
+                <div className="flex items-center gap-2.5 min-w-0 text-left mr-1">
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
                       isActive ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-200'
                     }`}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="leading-tight">{item.label}</span>
                 </div>
+                <NewsBadge targets={[item.id]} />
                 {item.badge && (
                   <span
                     className={`text-[9px] px-1.5 py-0.2 rounded font-bold shrink-0 ${
@@ -251,6 +243,7 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {renderNavGroup(isEn ? 'Learning Path' : 'Ścieżka Nauki', primaryItems)}
+        <JuniorLink />
 
         {/* Quick Interactive Lesson Tree inside Sidebar (HTML5 -> CSS3 -> JS...) */}
         <div className="pt-1.5">
