@@ -1,3 +1,5 @@
+import {createLab,runLab,shortPath,root} from '../utils/terminalLab';
+import {BranchGraph,TerminalPractice} from './TerminalPractice';
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
@@ -32,13 +34,6 @@ interface Mission {
   hint: string;
 }
 
-interface VirtualFile {
-  name: string;
-  type: 'file' | 'dir';
-  content?: string;
-  children?: Record<string, VirtualFile>;
-}
-
 export const TerminalSimulator: React.FC = () => {
   const { currentUser, awardCustomXp, language } = useApp();
   const isEn = language === 'en';
@@ -46,11 +41,11 @@ export const TerminalSimulator: React.FC = () => {
   const [inputVal, setInputVal] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState<number>(-1);
-  const [currentPath, setCurrentPath] = useState<string>('~/app');
-  const [gitBranch, setGitBranch] = useState<string>('main');
-  const [isGitInitialized, setIsGitInitialized] = useState<boolean>(false);
-  const [gitStaged, setGitStaged] = useState<string[]>([]);
-  const [gitCommits, setGitCommits] = useState<{ hash: string; msg: string; date: string }[]>([]);
+  const [lab,setLab]=useState(()=>createLab(isEn));
+  const currentPath=shortPath(lab.cwd);
+  const isGitInitialized=lab.repo;
+  const gitBranch=lab.branch;
+  const insert=(cmd:string)=>{setInputVal(cmd);inputRef.current?.focus()};
   const [sessionCompletedIds, setSessionCompletedIds] = useState<string[]>([]);
 
   const missionsBase: Omit<Mission, 'completed'>[] = isEn
@@ -148,12 +143,12 @@ export const TerminalSimulator: React.FC = () => {
   const getBootLines = (english: boolean): TerminalLine[] =>
     english
       ? [
-          { id: 'boot-1', type: 'system', text: 'Full Stack Academy Cloud Terminal v2.5 (Linux x86_64 Ubuntu 24.04 LTS)' },
+          { id: 'boot-1', type: 'system', text: 'FSDA · Bash & Git · Sandbox' },
           { id: 'boot-2', type: 'system', text: 'Type "help" to list available commands or complete the missions on the right.' },
           { id: 'boot-3', type: 'output', text: 'Project loaded in ~/app (Node.js v22.14, TypeScript v5.5, Git v2.43)' },
         ]
       : [
-          { id: 'boot-1', type: 'system', text: 'Full Stack Academy Cloud Terminal v2.5 (Linux x86_64 Ubuntu 24.04 LTS)' },
+          { id: 'boot-1', type: 'system', text: 'FSDA · Bash & Git · Sandbox' },
           { id: 'boot-2', type: 'system', text: 'Wpisz "help" aby wyświetlić listę dostępnych komend lub wykonaj misje po prawej.' },
           { id: 'boot-3', type: 'output', text: 'Projekt załadowany w katalogu ~/app (Node.js v22.14, TypeScript v5.5, Git v2.43)' },
         ];
@@ -177,7 +172,7 @@ export const TerminalSimulator: React.FC = () => {
     if (!cmd) return;
 
     // Add to history
-    setHistory((prev) => [...prev, cmd]);
+    setHistory((prev) => [...prev, cmd].slice(-150));
     setHistoryIdx(-1);
 
     // Echo input
@@ -189,41 +184,27 @@ export const TerminalSimulator: React.FC = () => {
 
     const newOutputs: TerminalLine[] = [inputLine];
 
-    // Check Missions (enforce git state prerequisites so failed commands never award XP)
-    const matchedMissionIds: string[] = [];
-    missions.forEach((m) => {
-      const requiresGitRepo = m.id === 'm-2' || m.id === 'm-3' || m.id === 'm-4';
-      const requiresStagedFiles = m.id === 'm-3';
-      const prerequisitesMet =
-        (!requiresGitRepo || isGitInitialized) &&
-        (!requiresStagedFiles || gitStaged.length > 0);
-
-      if (!m.completed && prerequisitesMet && m.expectedCommandRegex.test(cmd)) {
-        matchedMissionIds.push(m.id);
-        soundManager.playSuccess();
-        const granted = awardCustomXp(
-          m.xpReward,
-          `${isEn ? 'Terminal Mission' : 'Misja terminalowa'}: ${m.title}`,
-          `terminal-mission-${m.id}`,
-          { command: cmd }
-        );
-        if (granted) {
-          newOutputs.push({
-            id: `succ-${Date.now()}-${m.id}`,
-            type: 'success',
-            text: isEn
-              ? `MISSION COMPLETE: "${m.title}"! +${m.xpReward} XP earned.`
-              : `MISJA ZALICZONA: "${m.title}"! Zdobywasz +${m.xpReward} XP.`,
-          });
+    const reward = () => {
+      const completed:string[]=[];
+      for(const mission of missions){
+        if(mission.completed||!mission.expectedCommandRegex.test(cmd))continue;
+        if(mission.id==='m-3'&&!missions.find(m=>m.id==='m-2')?.completed){
+          newOutputs.push({id:'missing-'+Date.now(),type:'system',text:isEn?'Commit saved. Complete mission 2 before collecting XP for a commit.':'Commit zapisany. Aby otrzymać XP za commit, najpierw zalicz misję 2.'});
+          continue;
+        }
+        const granted=awardCustomXp(mission.xpReward,
+          (isEn?'Terminal Mission · ':'Misja terminalowa · ')+mission.title,
+          'terminal-mission-'+mission.id,{command:cmd});
+        if(granted){
+          completed.push(mission.id);
+          soundManager.playSuccess();
+          newOutputs.push({id:'mission-'+mission.id,type:'success',text:'✓ '+mission.title+' +'+mission.xpReward+' XP'});
         }
       }
-    });
-    if (matchedMissionIds.length > 0) {
-      setSessionCompletedIds((prev) => Array.from(new Set([...prev, ...matchedMissionIds])));
-    }
-
+      if(completed.length)setSessionCompletedIds(prev=>[...prev,...completed]);
+    };
     // Process Command Logic
-    const parts = cmd.split(' ').filter(Boolean);
+    const parts = cmd.split(/\s+/);
     const mainCmd = parts[0]?.toLowerCase();
     const arg1 = parts[1];
     const arg2 = parts[2];
@@ -241,9 +222,12 @@ export const TerminalSimulator: React.FC = () => {
           type: 'output',
           text: isEn
             ? `Available commands:
-  git <init|status|add|commit|branch|checkout|log|push>  - Git version control CLI
+  git <init|status|add|commit|branch|checkout|switch|log|diff|merge|push>  - Git version control CLI
   npm <run dev|test|build|install>                       - Node.js package manager
   docker <ps|images|compose up>                          - Container management
+  mkdir [-p] dir · touch file · tree · cp file copy · mv file new
+  echo "abc" > file · echo "def" >> file · rm file · rm -r dir · rmdir dir
+  git switch -c feature/plan · git merge feature/plan · git merge --abort
   ls [-la]                                               - List directory contents
   cat <file>                                             - Print file contents (e.g. cat package.json)
   pwd                                                    - Print working directory
@@ -253,9 +237,12 @@ export const TerminalSimulator: React.FC = () => {
   date                                                   - Current server timestamp
   clear                                                  - Clear terminal output`
             : `Dostępne polecenia:
-  git <init|status|add|commit|branch|checkout|log|push>  - Narzędzie kontroli wersji Git
+  git <init|status|add|commit|branch|checkout|switch|log|diff|merge|push>  - Narzędzie kontroli wersji Git
   npm <run dev|test|build|install>                       - Menedżer pakietów Node.js
   docker <ps|images|compose up>                          - Zarządzanie kontenerami
+  mkdir [-p] dir · touch file · tree · cp file copy · mv file new
+  echo "abc" > file · echo "def" >> file · rm file · rm -r dir · rmdir dir
+  git switch -c feature/plan · git merge feature/plan · git merge --abort
   ls [-la]                                               - Wyświetl zawartość katalogu
   cat <plik>                                             - Pokaż treść pliku (np. cat package.json)
   pwd                                                    - Wyświetl bieżącą ścieżkę
@@ -265,10 +252,6 @@ export const TerminalSimulator: React.FC = () => {
   date                                                   - Aktualny czas serwera
   clear                                                  - Wyczyść ekran terminala`,
         });
-        break;
-
-      case 'pwd':
-        newOutputs.push({ id: `out-${Date.now()}`, type: 'output', text: `/home/student/app` });
         break;
 
       case 'whoami':
@@ -283,269 +266,23 @@ export const TerminalSimulator: React.FC = () => {
         newOutputs.push({ id: `out-${Date.now()}`, type: 'output', text: new Date().toUTCString() });
         break;
 
-      case 'ls':
-        if (parts.includes('-la') || parts.includes('-a')) {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `drwxr-xr-x 8 student student 4096 Oct 22 12:00 .
-drwxr-xr-x 3 student student 4096 Oct 22 11:30 ..
-${isGitInitialized ? 'drwxr-xr-x 8 student student 4096 Oct 22 12:00 .git\n' : ''}-rw-r--r-- 1 student student  342 Oct 22 11:45 .gitignore
-drwxr-xr-x 4 student student 4096 Oct 22 11:50 src
-drwxr-xr-x 2 student student 4096 Oct 22 11:50 public
--rw-r--r-- 1 student student 1420 Oct 22 11:55 package.json
--rw-r--r-- 1 student student 2800 Oct 22 11:50 README.md
--rw-r--r-- 1 student student  580 Oct 22 11:40 tsconfig.json
--rw-r--r-- 1 student student  490 Oct 22 11:40 vite.config.ts`,
-          });
-        } else {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `src/   public/   package.json   README.md   tsconfig.json   vite.config.ts`,
-          });
+      case 'pwd': case 'ls': case 'tree': case 'cat': case 'cd': case 'mkdir':
+      case 'touch': case 'echo': case 'cp': case 'mv': case 'rm': case 'rmdir': case 'git': {
+        const result=runLab(lab,cmd,isEn);
+        if(result.ok){
+          setLab(result.state);
+          if(mainCmd==='git' && (arg1!=='add'||result.state.index.size>0)) reward();
         }
+        if(result.text)newOutputs.push({id:'out-'+Date.now(),type:!result.ok?'error':result.state.merge?.conflicts.size?'system':'output',text:result.text});
         break;
-
-      case 'cat':
-        if (!arg1) {
-          newOutputs.push({ id: `err-${Date.now()}`, type: 'error', text: isEn ? 'Usage: cat <filename>' : 'Użycie: cat <nazwa_pliku>' });
-        } else if (arg1 === 'package.json') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `{
-  "name": "fullstack-academy-app",
-  "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "test": "node --test --import tsx src/utils/*.test.ts"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "express": "^4.19.2",
-    "@prisma/client": "^5.18.0"
-  }
-}`,
-          });
-        } else if (arg1 === 'README.md') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: isEn
-              ? `# Full Stack Academy Project
-Educational project combining React, Node.js, and PostgreSQL.
-Run unit tests: npm test
-Start dev server: npm run dev`
-              : `# 🎓 Full Stack Academy Project
-Projekt edukacyjny łączący React, Node.js i PostgreSQL.
-Wszystkie testy jednostkowe: npm test
-Uruchomienie serwera: npm run dev`,
-          });
-        } else if (arg1 === '.gitignore') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `node_modules/\ndist/\n.env\n.DS_Store`,
-          });
-        } else {
-          newOutputs.push({
-            id: `err-${Date.now()}`,
-            type: 'error',
-            text: isEn ? `cat: ${arg1}: No such file or directory` : `cat: ${arg1}: Nie znaleziono takiego pliku.`,
-          });
-        }
-        break;
-
-      case 'cd':
-        if (!arg1 || arg1 === '~' || arg1 === '~/app') {
-          setCurrentPath('~/app');
-        } else if (arg1 === 'src') {
-          setCurrentPath('~/app/src');
-        } else if (arg1 === '..') {
-          setCurrentPath('~');
-        } else {
-          newOutputs.push({
-            id: `err-${Date.now()}`,
-            type: 'error',
-            text: isEn ? `cd: no such directory: ${arg1}` : `cd: brak katalogu: ${arg1}`,
-          });
-        }
-        break;
-
-      // GIT COMMANDS
-      case 'git':
-        if (!arg1 || arg1 === '--help') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: isEn
-              ? 'Available git subcommands: init, status, add, commit, branch, checkout, switch, log, push, diff'
-              : 'Dostępne podkomendy git: init, status, add, commit, branch, checkout, switch, log, push, diff',
-          });
-        } else if (arg1 === 'init') {
-          setIsGitInitialized(true);
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'success',
-            text: isEn
-              ? 'Initialized empty Git repository in /home/student/app/.git/'
-              : 'Zainicjalizowano puste repozytorium Git w /home/student/app/.git/',
-          });
-        } else if (!isGitInitialized) {
-          newOutputs.push({
-            id: `err-${Date.now()}`,
-            type: 'error',
-            text: isEn
-              ? 'fatal: not a git repository (or any of the parent directories): .git\nRun first: git init'
-              : 'fatal: not a git repository (or any of the parent directories): .git\nWpisz najpierw: git init',
-          });
-        } else if (arg1 === 'status') {
-          if (gitStaged.length === 0 && gitCommits.length === 0) {
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'output',
-              text: isEn
-                ? `On branch ${gitBranch}
-No commits yet
-
-Untracked files:
-  (use "git add <file>..." to include in what will be committed)
-	README.md
-	package.json
-	src/
-	tsconfig.json
-	vite.config.ts
-
-nothing added to commit but untracked files present (use "git add" to track)`
-                : `Na gałęzi ${gitBranch}
-Brak commitów.
-
-Nieśledzone pliki (użyj "git add <plik>..." aby uwzględnić w commicie):
-	README.md
-	package.json
-	src/
-	tsconfig.json
-	vite.config.ts
-
-Brak dodanych zmian do commita (użyj "git add").`,
-            });
-          } else if (gitStaged.length > 0) {
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'output',
-              text: isEn
-                ? `On branch ${gitBranch}
-Changes to be committed:
-	new file:   README.md
-	new file:   package.json
-	new file:   src/App.tsx
-	new file:   tsconfig.json`
-                : `Na gałęzi ${gitBranch}
-Zmiany gotowe do zatwierdzenia (Staged for commit):
-	nowy plik:   README.md
-	nowy plik:   package.json
-	nowy plik:   src/App.tsx
-	nowy plik:   tsconfig.json`,
-            });
-          } else {
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'output',
-              text: isEn
-                ? `On branch ${gitBranch}\nnothing to commit, working tree clean`
-                : `Na gałęzi ${gitBranch}\nDrzewo robocze czyste (working tree clean), brak zmian.`,
-            });
-          }
-        } else if (arg1 === 'add') {
-          setGitStaged(['README.md', 'package.json', 'src/App.tsx', 'tsconfig.json']);
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: isEn
-              ? 'Files staged in the index. Ready to run git commit.'
-              : 'Pliki dodane do poczekalni (Staging Area). Gotowe do wykonania git commit.',
-          });
-        } else if (arg1 === 'commit') {
-          if (gitStaged.length === 0 && gitCommits.length > 0) {
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'output',
-              text: isEn ? 'No staged changes to commit (use git add).' : 'Brak zmian dodanych do poczekalni (użyj git add).',
-            });
-          } else {
-            const rawMsg = cmd.match(/["'](.*?)["']/)?.[1] || 'feat: initial commit';
-            const hash = Math.random().toString(16).substring(2, 9);
-            const newCommit = { hash, msg: rawMsg, date: new Date().toLocaleTimeString() };
-            setGitCommits((prev) => [newCommit, ...prev]);
-            setGitStaged([]);
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'success',
-              text: `[${gitBranch} ${hash}] ${rawMsg}\n 4 files changed, 280 insertions(+)`,
-            });
-          }
-        } else if (arg1 === 'branch') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `* ${gitBranch}\n  develop\n  feature/auth`,
-          });
-        } else if (arg1 === 'checkout' || arg1 === 'switch') {
-          const target = arg2 === '-b' || arg2 === '-c' ? parts[3] : arg2;
-          if (!target) {
-            newOutputs.push({
-              id: `err-${Date.now()}`,
-              type: 'error',
-              text: isEn ? 'Usage: git checkout -b <branch_name>' : 'Użycie: git checkout -b <nazwa_gałęzi>',
-            });
-          } else {
-            setGitBranch(target);
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'success',
-              text: isEn ? `Switched to a new branch '${target}'` : `Przełączono na nową gałąź '${target}'`,
-            });
-          }
-        } else if (arg1 === 'log') {
-          if (gitCommits.length === 0) {
-            newOutputs.push({
-              id: `out-${Date.now()}`,
-              type: 'output',
-              text: isEn ? 'No commits recorded in repository yet.' : 'Brak wykonanych commitów w repozytorium.',
-            });
-          } else {
-            const logs = gitCommits
-              .map(
-                (c) => `commit ${c.hash}7a38b29f (HEAD -> ${gitBranch})
-Author: ${currentUser.name} <${currentUser.email}>
-Date:   ${c.date}
-
-    ${c.msg}
-`
-              )
-              .join('\n');
-            newOutputs.push({ id: `out-${Date.now()}`, type: 'output', text: logs });
-          }
-        } else if (arg1 === 'push') {
-          newOutputs.push({
-            id: `out-${Date.now()}`,
-            type: 'output',
-            text: `Enumerating objects: 12, done.
-Counting objects: 100% (12/12), done.
-Writing objects: 100% (12/12), 3.24 KiB | 3.24 MiB/s, done.
-To github.com:fullstack-academy/app.git
- * [new branch]      ${gitBranch} -> ${gitBranch}`,
-          });
-        }
-        break;
+      }
 
       // NPM COMMANDS
       case 'npm':
-        if (arg1 === 'test') {
-          soundManager.playSuccess();
+        if(!lab.files.has(root+'/package.json')||!(lab.cwd===root||lab.cwd.startsWith(root+'/'))){
+          newOutputs.push({id:'err-'+Date.now(),type:'error',text:'npm · package.json ?'});
+        } else if (arg1 === 'test'||(arg1==='run'&&arg2==='test')) {
+          reward();
           newOutputs.push({
             id: `out-${Date.now()}`,
             type: 'success',
@@ -645,7 +382,7 @@ Content-Length: 48
         break;
     }
 
-    setLines((prev) => [...prev, ...newOutputs]);
+    setLines((prev) => [...prev, ...newOutputs].slice(-250));
     setInputVal('');
   };
 
@@ -670,7 +407,7 @@ Content-Length: 48
     } else if (e.key === 'Tab') {
       e.preventDefault();
       // Simple autocompletion
-      const cmds = ['git status', 'git init', 'git add .', 'git commit -m "', 'git branch', 'npm test', 'npm run dev', 'docker ps', 'clear', 'cat package.json'];
+      const cmds = ['mkdir ', 'touch ', 'echo ', 'cp ', 'mv ', 'rm ', 'rmdir ', 'tree', 'pwd', 'cd ', 'git switch ', 'git merge ', 'git diff', 'git log', 'git status', 'git init', 'git add .', 'git commit -m "', 'git branch', 'npm test', 'npm run dev', 'docker ps', 'clear', 'cat package.json'];
       const match = cmds.find((c) => c.startsWith(inputVal.trim()));
       if (match) {
         setInputVal(match);
@@ -695,8 +432,8 @@ Content-Length: 48
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">
             {isEn
-              ? 'Full developer command-line sandbox: practice Git workflows, run npm unit tests, inspect files, and earn XP for completed missions.'
-              : 'Prawdziwe środowisko wiersza poleceń dla programisty: wykonuj polecenia Gita, uruchamiaj testy jednostkowe npm, badaj pliki i zdobywaj punkty XP za ukończone misje.'}
+              ? 'Virtual session. Files and Git history reset when you leave. Commands do not affect your computer or GitHub.'
+              : 'Sesja wirtualna. Pliki i historia Git znikają po wyjściu. Polecenia nie zmieniają plików na komputerze ani na GitHubie.'}
           </p>
         </div>
 
@@ -711,6 +448,7 @@ Content-Length: 48
           <button
             type="button"
             onClick={() => {
+              if(!window.confirm(isEn?'Reset this virtual session? Files, commits and training badges will be lost. Earned XP stays.':'Zresetować sesję? Stracisz wirtualne pliki, commity i odznaki treningowe. Zdobyte XP zostanie.'))return;
               setLines([
                 {
                   id: `r-${Date.now()}`,
@@ -718,10 +456,10 @@ Content-Length: 48
                   text: isEn ? 'Terminal reset to initial state.' : 'Terminal zresetowany do stanu początkowego.',
                 },
               ]);
-              setIsGitInitialized(false);
-              setGitStaged([]);
-              setGitCommits([]);
-              setGitBranch('main');
+              setLab(createLab(isEn));
+              setInputVal('');
+              setHistory([]);
+              setHistoryIdx(-1);
             }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors"
           >
@@ -735,7 +473,8 @@ Content-Length: 48
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Terminal Window (2 cols) */}
-        <div className="fsda-keep-dark lg:col-span-2 rounded-2xl border border-slate-800 bg-[#0d1117] shadow-2xl overflow-hidden flex flex-col h-[440px] sm:h-[560px] max-w-full">
+        <div className="min-w-0 lg:col-span-2 space-y-3">
+        <div className="fsda-keep-dark rounded-2xl border border-slate-800 bg-[#0d1117] shadow-2xl overflow-hidden flex flex-col h-[440px] sm:h-[560px] max-w-full">
           
           {/* Terminal Window Top Bar */}
           <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#161b22] border-b border-slate-800 flex items-center justify-between">
@@ -819,8 +558,10 @@ Content-Length: 48
 
         </div>
 
+        <BranchGraph s={lab} en={isEn} insert={insert}/>
+        </div>
         {/* Missions & Guided Tasks Panel (1 col) */}
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
@@ -885,6 +626,7 @@ Content-Length: 48
             </div>
           </div>
 
+          <TerminalPractice s={lab} en={isEn} insert={insert}/>
           {/* Quick Cheat Sheet Card */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400 space-y-2">
             <div className="font-bold text-slate-200 flex items-center gap-1.5">
