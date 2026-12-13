@@ -1,3 +1,4 @@
+import { quizCases } from './quizCases';
 import { getLessonPractice } from './modules/lessonPractice';
 import { Module, Lesson } from '../types';
 import { MODULE_1 } from './modules/module1_fundamenty';
@@ -102,7 +103,7 @@ const FRIENDLY_LESSON_TITLES: Record<string, string> = {
   'js-10': 'Dzielenie kodu na pliki (import / export) i wyłapywanie błędów (try / catch)',
 };
 
-export function normalizeAndOrderModules(rawModules: Module[]): Module[] {
+export function normalizeAndOrderModules(rawModules: Module[], legacyQuiz = false): Module[] {
   return rawModules.map((mod, modIdx) => {
     const sourceModId = mod.id;
     const newModuleId = modIdx + 1;
@@ -181,7 +182,7 @@ export function normalizeAndOrderModules(rawModules: Module[]): Module[] {
         moduleTitle: mod.title,
         order: idx + 1,
         prerequisites: cleanPrerequisites,
-        quiz: mergedQuiz,
+        quiz: legacyQuiz ? mergedQuiz : [...mergedQuiz.slice(0, 2), ...quizCases(lesson.id, 'pl')],
         interactiveExercise: getLessonPractice(lesson.id, lesson.interactiveExercise, 'pl') ?? lesson.interactiveExercise,
       };
     });
@@ -226,3 +227,16 @@ const RAW_MODULES: Module[] = [
 
 export const MODULES_DATA: Module[] = normalizeAndOrderModules(RAW_MODULES);
 
+
+// During rollout the previous web bundle may still be open. Its exact three
+// question IDs and their original answer order must remain valid together.
+let previousQuizzes: Map<string, Lesson['quiz']> | undefined;
+export function quizForSubmission(lesson: Lesson, answers: Record<string, unknown>) {
+  if (Object.keys(answers).length !== 3) return lesson;
+  previousQuizzes ??= new Map(normalizeAndOrderModules(RAW_MODULES, true)
+    .flatMap(module => module.lessons.map(item => [item.id, item.quiz] as const)));
+  const previous = previousQuizzes.get(lesson.id);
+  return previous?.length === 3 && previous.every(q => Object.hasOwn(answers, q.id))
+    ? { ...lesson, quiz: previous }
+    : lesson;
+}

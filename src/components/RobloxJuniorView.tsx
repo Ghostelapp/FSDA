@@ -2173,6 +2173,11 @@ workspace.GravityScale = ${merged.gravityScale}
                           : 'Instrukcja Krok po Kroku w Prawdziwym Roblox Studio na PC / Mac:'}
                       </span>
                     </div>
+                    <p className="text-sm text-slate-300">
+                      {isEn
+                        ? 'The simulator checks selected settings. In Studio, follow the steps below and check Output after pressing Play. The simulation is not a complete Studio script.'
+                        : 'Symulator sprawdza wybrane ustawienia. W Studio wykonaj kroki poniżej i po kliknięciu Play sprawdź okno Output. Kod symulacji nie jest pełnym skryptem do Studio.'}
+                    </p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {(isEn
                         ? activeMission.robloxStudioStepsEn
@@ -2189,6 +2194,11 @@ workspace.GravityScale = ${merged.gravityScale}
                         </div>
                       ))}
                     </div>
+                    {activeMission.studioScript && (
+                      <pre className="max-w-full overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs text-cyan-100">
+                        <code>{activeMission.studioScript}</code>
+                      </pre>
+                    )}
                   </div>
                 </div>
               )}

@@ -2,7 +2,7 @@ import { validatePostgresInWorker } from './validatePostgres';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { MODULES_DATA } from '../src/data/modulesData';
+import { MODULES_DATA, quizForSubmission } from '../src/data/modulesData';
 import { PROJECTS_DATA } from '../src/data/projectsData';
 import {
   REQUIRED_QUIZ_SCORE,
@@ -98,7 +98,8 @@ function scoreAnswers(lesson: Lesson, answers: unknown): number {
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
     throw new HttpsError('invalid-argument', 'Odpowiedzi quizu są nieprawidłowe.');
   }
-  const evaluation = evaluateLessonQuiz(lesson, answers as Record<string, unknown>, REQUIRED_QUIZ_SCORE);
+  const submitted = answers as Record<string, unknown>;
+  const evaluation = evaluateLessonQuiz(quizForSubmission(lesson, submitted), submitted, REQUIRED_QUIZ_SCORE);
   if (!evaluation.valid) {
     throw new HttpsError('invalid-argument', 'Odpowiedz poprawnie na każde pytanie quizu.');
   }

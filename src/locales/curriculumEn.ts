@@ -1,3 +1,4 @@
+import { quizCases } from '../data/quizCases';
 import { LESSON_WORKED_EXAMPLES_EN } from './lessonWorkedExamplesEn';
 import { getLessonPractice } from '../data/modules/lessonPractice';
 import { Announcement, Badge, ExerciseRule, Lesson, Module, Project } from '../types';
@@ -1353,6 +1354,21 @@ export const DEFAULT_ANNOUNCEMENTS_EN: Record<
 };
 
 export const PROJECT_SOURCE_DESCRIPTIONS_EN: Record<string, string> = {
+  'proj-12::package-lock.json': 'Locked npm dependencies for Docker and CI.',
+  'proj-12::prisma/migrations/0001_init/migration.sql': 'Initial PostgreSQL schema for Prisma deploy.',
+  'proj-12::vite.config.ts': 'Separate client output and local API proxy.',
+  'proj-12::client/src/main.tsx': 'React entry point for the browser.',
+  'proj-12::index.html': 'Application document and React mount point.',
+  'proj-11::vite.config.ts': 'Separate client output and local API proxy.',
+  'proj-11::client/src/main.tsx': 'React entry point for the browser.',
+  'proj-11::index.html': 'Application document and React mount point.',
+  'proj-10::vite.config.ts': 'Separate client output and local API proxy.',
+  'proj-10::client/src/main.tsx': 'React entry point for the browser.',
+  'proj-10::database/demo.sql': 'Local sample workspace and owner membership.',
+  'proj-10::index.html': 'Application document and React mount point.',
+  'proj-9::vite.config.ts': 'Separate client output and local API proxy.',
+  'proj-9::client/src/main.tsx': 'React entry point for the browser.',
+  'proj-9::index.html': 'Application document and React mount point.',
   // Project 1: Developer Portfolio
   'proj-1::index.html': 'Complete semantic HTML5 document featuring navigation, Hero showcase, portfolio projects, and an accessible contact form.',
   'proj-1::styles/reset.css': 'Modern CSS reset normalizing box-sizing, typography defaults, media elements, and reduced-motion accessibility.',
@@ -1588,7 +1604,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
     quiz: details?.quiz
       ? lesson.quiz.map((q) => {
           const tq = details.quiz?.find((item) => item.id === q.id);
-          if (!tq) return q;
+          if (!tq) return quizCases(lesson.id, 'en').find(item => item.id === q.id) ?? q;
           let localizedOptions = [...tq.options];
           const wasSwappedFromZero = Boolean(
             (q as typeof q & { _swappedFromZero?: boolean })._swappedFromZero
