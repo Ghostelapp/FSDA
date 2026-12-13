@@ -59,7 +59,7 @@ export function parseDraft(raw: string | null, en: boolean): Draft {
     )
       throw Error('Invalid project');
   }
-  return obj;
+  return Object.fromEntries(Object.keys(seed).map(key => [key, obj[key]])) as Draft;
 }
 export function preview(d: Draft) {
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${STRICT_SANDBOX_CSP}"><style>body{background:white}${d.css}</style><body>${d.html}<script>${d.js}</script></body>`;
