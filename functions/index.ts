@@ -1,8 +1,9 @@
+import { QUIZ_VERSION } from '../src/utils/quizRollout';
 import { validatePostgresInWorker } from './validatePostgres';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { MODULES_DATA } from '../src/data/modulesData';
+import { MODULES_DATA, quizForSubmission } from '../src/data/modulesData';
 import { PROJECTS_DATA } from '../src/data/projectsData';
 import {
   REQUIRED_QUIZ_SCORE,
@@ -98,7 +99,8 @@ function scoreAnswers(lesson: Lesson, answers: unknown): number {
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
     throw new HttpsError('invalid-argument', 'Odpowiedzi quizu są nieprawidłowe.');
   }
-  const evaluation = evaluateLessonQuiz(lesson, answers as Record<string, unknown>, REQUIRED_QUIZ_SCORE);
+  const submitted = answers as Record<string, unknown>;
+  const evaluation = evaluateLessonQuiz(quizForSubmission(lesson, submitted), submitted, REQUIRED_QUIZ_SCORE);
   if (!evaluation.valid) {
     throw new HttpsError('invalid-argument', 'Odpowiedz poprawnie na każde pytanie quizu.');
   }
@@ -151,6 +153,8 @@ export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances
 });
 
 export const submitQuizAnswers = onCall({ region: 'us-central1', maxInstances: 20 }, async (request) => {
+  // Read-only compatibility check. Never include a lesson, score or user data.
+  if (request.data?.checkQuizVersion === true) return { quizVersion: QUIZ_VERSION };
   const uid = requireUserId(request.auth?.uid);
   const lesson = getLesson(request.data?.lessonId);
   const scorePercent = scoreAnswers(lesson, request.data?.answers);
@@ -171,6 +175,8 @@ export const submitQuizAnswers = onCall({ region: 'us-central1', maxInstances: 2
 });
 
 export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }, async (request) => {
+  // Read-only compatibility check. Never include a lesson, score or user data.
+  if (request.data?.checkQuizVersion === true) return { quizVersion: QUIZ_VERSION };
   const uid = requireUserId(request.auth?.uid);
   const lesson = getLesson(request.data?.lessonId);
   const ref = getUserRef(uid);

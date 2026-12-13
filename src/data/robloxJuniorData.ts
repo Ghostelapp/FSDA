@@ -70,6 +70,7 @@ export interface JuniorMission {
     hintEn: string;
   };
   videoSlides: VideoTutorialSlide[];
+  studioScript?: string;
   robloxStudioStepsPl: string[];
   robloxStudioStepsEn: string[];
   quiz: {
@@ -367,17 +368,18 @@ workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")`,
         highlightCode: 'humanoid.JumpPower = 95\nhumanoid.WalkSpeed = 24',
       },
     ],
+    studioScript: `local humanoid = script.Parent:WaitForChild("Humanoid")
+humanoid.UseJumpPower = true
+humanoid.JumpPower = 95`,
     robloxStudioStepsPl: [
-      'Otwórz darmowy program Roblox Studio i wybierz planszę „Baseplate” lub „Obby”.',
-      'Po prawej stronie w okienku Explorer rozwiń folder StarterPlayer -> StarterCharacterScripts.',
-      'Kliknij mały plusik (+) i wybierz LocalScript, a potem wpisz: script.Parent:WaitForChild("Humanoid").JumpPower = 95.',
-      'Kliknij niebieski przycisk Play (F5) — Twoja postać skacze teraz niemal dwa razy wyżej!',
+      "Wybierz Baseplate. W Explorer otwórz StarterPlayer → StarterCharacterScripts.",
+      "Dodaj LocalScript i zastąp jego treść kodem poniżej. UseJumpPower włącza sterowanie siłą skoku.",
+      "Włącz Play i skocz. Zatrzymaj grę, zamień 95 na 55 i porównaj wysokości."
     ],
     robloxStudioStepsEn: [
-      'Open the free Roblox Studio app and choose the "Baseplate" or "Obby" template.',
-      'In the Explorer window on the right, expand StarterPlayer -> StarterCharacterScripts.',
-      'Click the small plus (+) icon to add a LocalScript and write: script.Parent:WaitForChild("Humanoid").JumpPower = 95.',
-      'Click the blue Play button (F5) — your character now jumps almost twice as high!',
+      "Open Baseplate and find StarterPlayer \u2192 StarterCharacterScripts in Explorer.",
+      "Add a LocalScript and replace its contents with the script below. UseJumpPower enables power-based jumps.",
+      "Press Play and jump. Stop, change 95 to 55 and compare the heights."
     ],
     quiz: {
       questionPl:
@@ -508,15 +510,33 @@ workspace.GameRules.CoinsGoal = 5`,
         highlightCode: 'workspace.GameRules.CoinsGoal = 5',
       },
     ],
+    studioScript: `local Players = game:GetService("Players")
+local CoinsGoal = 5
+local count = 0
+
+for _, coin in workspace:WaitForChild("Coins"):GetChildren() do
+    if not coin:IsA("BasePart") then continue end
+    local collected = false
+    coin.Touched:Connect(function(hit)
+        if collected or not Players:GetPlayerFromCharacter(hit.Parent) then return end
+        collected = true
+        count += 1
+        coin:Destroy()
+        print(count, "/", CoinsGoal)
+        if count == CoinsGoal then print("🏆") end
+    end)
+end`,
     robloxStudioStepsPl: [
-      'W Roblox Studio kliknij folder StarterPlayer w oknie Explorer.',
-      'W oknie Properties (Właściwości) znajdź pole CharacterWalkSpeed (domyślnie jest tam 16).',
-      'Wpisz 32 i naciśnij Enter — po uruchomieniu gry Twoja postać biega jak superbohater!',
+      "Otwórz Baseplate. W StarterPlayer ustaw CharacterWalkSpeed na 32. W Workspace utwórz Folder o nazwie Coins.",
+      "Dodaj do Coins pięć klocków Part. Rozstaw je nad podłożem w zasięgu postaci. Włącz Anchored i CanTouch, wyłącz CanCollide.",
+      "W ServerScriptService dodaj Script i wklej poniższy kod. CoinsGoal to cel tej gry, a nie wbudowana właściwość Studio.",
+      "Włącz Play w trybie solo. Dotknij klocków i sprawdź w Output licznik od 1 do 5. Każda moneta znika po zebraniu."
     ],
     robloxStudioStepsEn: [
-      'In Roblox Studio, click StarterPlayer in the Explorer window.',
-      'In the Properties window, find CharacterWalkSpeed (default is 16).',
-      'Type 32 and press Enter — your character now runs at superhero speed!',
+      "Open Baseplate. Set CharacterWalkSpeed in StarterPlayer to 32. Create a Folder named Coins in Workspace.",
+      "Add five Parts inside Coins within walking reach. Enable Anchored and CanTouch, disable CanCollide.",
+      "Add a Script in ServerScriptService and paste this code. CoinsGoal is our game target, not a built-in Studio property.",
+      "Press Play in solo mode. Touch each part and check Output for counts from 1 to 5. Each coin disappears once collected."
     ],
     quiz: {
       questionPl:
@@ -778,15 +798,22 @@ workspace.ObbyPart.BrickColor = BrickColor.new("Bright green")`,
         highlightCode: 'humanoid.JumpPower = 115\npart.BrickColor = BrickColor.new("Bright green")',
       },
     ],
+    studioScript: `script.Parent.Touched:Connect(function(hit)
+    local humanoid = hit.Parent:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = 115
+    end
+end)`,
     robloxStudioStepsPl: [
-      'W Roblox Studio w zakładce Model kliknij przycisk „Spawn”, aby postawić płytkę startową.',
-      'Postaw obok zielony klocek trampoliny i dodaj do niego Script.',
-      'Wpisz: hit.Parent.Humanoid.JumpPower = 115, aby każdy gracz po wejściu na zielony klocek skakał super-wysoko!',
+      "Wstaw do Workspace zielony Part. Włącz Anchored i CanTouch.",
+      "Dodaj wewnątrz klocka Script. Kod poniżej sprawdza, czy klocka dotknęła postać.",
+      "Włącz Play. Skocz przed wejściem na klocek i po dotknięciu go. Porównaj skoki."
     ],
     robloxStudioStepsEn: [
-      'In Roblox Studio under the Model tab, click "Spawn" to place a starting pad.',
-      'Place a green trampoline block next to it and add a Script.',
-      'Write: hit.Parent.Humanoid.JumpPower = 115 so any player stepping on the green pad gets a super jump!',
+      "Insert a green Part in Workspace. Enable Anchored and CanTouch.",
+      "Insert a Script inside the part. The code below checks for a character on contact.",
+      "Press Play. Compare your jumps before and after touching the part."
     ],
     quiz: {
       questionPl:
@@ -5147,28 +5174,15 @@ export function parseLuauCodeIntoSimConfig(
   const next: RobloxSimulatorConfig = { ...fallback };
   code = withoutLuauComments(code);
 
-  const jumpMatch = code.match(/JumpPower\s*=\s*(\d+)/i);
-  if (jumpMatch) {
-    const val = Number(jumpMatch[1]);
-    if (Number.isFinite(val)) {
-      next.jumpPower = Math.max(40, Math.min(125, val));
-    }
-  }
-
-  const speedMatch = code.match(/WalkSpeed\s*=\s*(\d+)/i);
-  if (speedMatch) {
-    const val = Number(speedMatch[1]);
-    if (Number.isFinite(val)) {
-      next.walkSpeed = Math.max(12, Math.min(48, val));
-    }
-  }
-
-  const coinsMatch = code.match(/CoinsGoal\s*=\s*(\d+)/i);
-  if (coinsMatch) {
-    const val = Number(coinsMatch[1]);
-    if (Number.isFinite(val)) {
-      next.coinsGoal = Math.max(1, Math.min(5, val));
-    }
+  // Only literal assignments, never numbers printed inside a string.
+  const statements = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\[\[[\s\S]*?\]\]/g, ' ');
+  const assignments = statements.matchAll(/\b(JumpPower|WalkSpeed|CoinsGoal)\s*=\s*(\d+)(?=\s*(?:;|$))/gm);
+  for (const [, key, raw] of assignments) {
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value)) continue;
+    if (key === 'JumpPower') next.jumpPower = Math.max(40, Math.min(125, value));
+    if (key === 'WalkSpeed') next.walkSpeed = Math.max(12, Math.min(48, value));
+    if (key === 'CoinsGoal') next.coinsGoal = Math.max(1, Math.min(5, value));
   }
 
   const gravMatch = code.match(/GravityScale\s*=\s*([0-9.]+)/i);

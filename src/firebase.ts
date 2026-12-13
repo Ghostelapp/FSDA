@@ -1,3 +1,4 @@
+import { supportsFiveQuestions } from './utils/quizRollout';
 import { sendProgress, retryProgress } from './utils/progressQueue';
 import { initializeApp } from 'firebase/app';
 import {
@@ -214,6 +215,15 @@ export const appleProvider = new OAuthProvider('apple.com');
 appleProvider.addScope('email');
 appleProvider.addScope('name');
 const cloudFunctions = getFunctions(app, 'us-central1');
+
+export function checkQuizSupport() {
+  return supportsFiveQuestions(async name => {
+    const check = httpsCallable<{ checkQuizVersion: true }, { quizVersion?: string }>(
+      cloudFunctions, name, { timeout: 8000 }
+    );
+    return (await check({ checkQuizVersion: true })).data.quizVersion;
+  });
+}
 
 type CodeBundle = { html: string; css: string; js: string };
 

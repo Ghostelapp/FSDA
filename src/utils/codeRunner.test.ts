@@ -127,13 +127,13 @@ test('validateExerciseCode anti-cheat: blocks unclosed tags, plain-text attribut
 
 test('evaluateLessonQuiz strictly validates question IDs, option index bounds, and 80% pass threshold', () => {
   const sampleLesson = MODULES_DATA[0].lessons[0];
-  assert.equal(sampleLesson.quiz.length, 3);
+  assert.equal(sampleLesson.quiz.length, 5);
 
   // Missing or empty answers fail validation
   assert.equal(evaluateLessonQuiz(sampleLesson, null).valid, false);
   assert.equal(evaluateLessonQuiz(sampleLesson, {}).valid, false);
 
-  // Partial answers (only 2 of 3 answered) fail validation
+  // Partial answers (only 2 of 5 answered) fail validation
   const partial: Record<string, number> = {
     [sampleLesson.quiz[0].id]: sampleLesson.quiz[0].correctAnswer,
     [sampleLesson.quiz[1].id]: sampleLesson.quiz[1].correctAnswer,
@@ -143,38 +143,18 @@ test('evaluateLessonQuiz strictly validates question IDs, option index bounds, a
   assert.equal(partialEval.passed, false);
 
   // Out-of-bounds option index (e.g. 99 or -1) or extra unknown question key fails validation
-  const outOfBounds: Record<string, number> = {
-    [sampleLesson.quiz[0].id]: 99,
-    [sampleLesson.quiz[1].id]: sampleLesson.quiz[1].correctAnswer,
-    [sampleLesson.quiz[2].id]: sampleLesson.quiz[2].correctAnswer,
-  };
-  assert.equal(evaluateLessonQuiz(sampleLesson, outOfBounds).valid, false);
-
-  const extraKey: Record<string, number> = {
-    [sampleLesson.quiz[0].id]: sampleLesson.quiz[0].correctAnswer,
-    [sampleLesson.quiz[1].id]: sampleLesson.quiz[1].correctAnswer,
-    [sampleLesson.quiz[2].id]: sampleLesson.quiz[2].correctAnswer,
-    'fake-question-id': 0,
-  };
-  assert.equal(evaluateLessonQuiz(sampleLesson, extraKey).valid, false);
-
-  // 2/3 correct = 67% -> valid submission, but does NOT pass 80% threshold
-  const twoOfThree: Record<string, number> = {
-    [sampleLesson.quiz[0].id]: sampleLesson.quiz[0].correctAnswer,
-    [sampleLesson.quiz[1].id]: sampleLesson.quiz[1].correctAnswer,
-    [sampleLesson.quiz[2].id]: (sampleLesson.quiz[2].correctAnswer + 1) % sampleLesson.quiz[2].options.length,
-  };
-  const twoEval = evaluateLessonQuiz(sampleLesson, twoOfThree);
-  assert.equal(twoEval.valid, true);
-  assert.equal(twoEval.scorePercent, 67);
-  assert.equal(twoEval.passed, false);
-
-  // 3/3 correct = 100% -> valid submission and passes 80% threshold
-  const allCorrect: Record<string, number> = {
-    [sampleLesson.quiz[0].id]: sampleLesson.quiz[0].correctAnswer,
-    [sampleLesson.quiz[1].id]: sampleLesson.quiz[1].correctAnswer,
-    [sampleLesson.quiz[2].id]: sampleLesson.quiz[2].correctAnswer,
-  };
+  const allCorrect = Object.fromEntries(sampleLesson.quiz.map(q => [q.id, q.correctAnswer]));
+  const [first, second] = sampleLesson.quiz;
+  for (const invalid of [99, -1, 0.5]) {
+    assert.equal(evaluateLessonQuiz(sampleLesson, { ...allCorrect, [first.id]: invalid }).valid, false);
+  }
+  assert.equal(evaluateLessonQuiz(sampleLesson, { ...allCorrect, fake: 0 }).valid, false);
+  const four = { ...allCorrect, [first.id]: (first.correctAnswer + 1) % first.options.length };
+  assert.equal(evaluateLessonQuiz(sampleLesson, four).scorePercent, 80);
+  assert.equal(evaluateLessonQuiz(sampleLesson, four).passed, true);
+  const three = { ...four, [second.id]: (second.correctAnswer + 1) % second.options.length };
+  assert.equal(evaluateLessonQuiz(sampleLesson, three).scorePercent, 60);
+  assert.equal(evaluateLessonQuiz(sampleLesson, three).passed, false);
   const fullEval = evaluateLessonQuiz(sampleLesson, allCorrect);
   assert.equal(fullEval.valid, true);
   assert.equal(fullEval.scorePercent, 100);

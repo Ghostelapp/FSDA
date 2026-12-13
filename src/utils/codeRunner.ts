@@ -1,4 +1,4 @@
-import { hasLessonTableStructure, hasResponsiveStack } from './structuralExerciseChecks';
+import { checkLessonMarkup, hasLessonTableStructure, hasResponsiveStack } from './structuralExerciseChecks';
 import type { PostgresExerciseResult } from './postgresExercise';
 import { ExerciseRuntimeMode, InteractiveExercise, Lesson, Project } from '../types';
 import type { AppLanguage } from './i18n';
@@ -503,6 +503,10 @@ export function validateExerciseCode(
     });
   }
 
+  if (exercise.id.startsWith("ex-html") && results.every(r => r.passed)) {
+    const message = checkLessonMarkup(exercise.id, cleanHtml, isEn);
+    if (message) results.push({ id: exercise.id + "-structure", description: message, passed: false, message });
+  }
   const passedCount = results.filter((r) => r.passed).length;
   const totalCount = results.length;
   const allPassed = totalCount > 0 && passedCount === totalCount;

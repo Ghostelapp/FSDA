@@ -103,6 +103,16 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
 
   const formPilot = lesson.id === formLessonId;
   const prefersReducedMotion = Boolean(useReducedMotion());
+  // Keep the original indices for Firebase even when choices move on screen.
+  const [attempt, setAttempt] = useState(0);
+  const optionOrder = useMemo(() => lesson.quiz.map(q => {
+    const order = q.options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  }), [lesson.id, attempt]);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
@@ -300,6 +310,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     }
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setAttempt(n => n + 1);
   };
 
   const eligibility = checkLessonCompletionEligibility({
@@ -1469,8 +1480,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                       {isEn
-                        ? `Knowledge verification • Min. ${REQUIRED_QUIZ_SCORE}% required`
-                        : `Weryfikacja wiedzy • Wymagane min. ${REQUIRED_QUIZ_SCORE}%`}
+                        ? `Knowledge verification • ${Math.ceil(lesson.quiz.length * REQUIRED_QUIZ_SCORE / 100)} of ${lesson.quiz.length} required (${REQUIRED_QUIZ_SCORE}%)`
+                        : `Weryfikacja wiedzy • Wymagane ${Math.ceil(lesson.quiz.length * REQUIRED_QUIZ_SCORE / 100)} z ${lesson.quiz.length} (${REQUIRED_QUIZ_SCORE}%)`}
                     </span>
                     <h2 className="text-lg sm:text-xl font-bold text-white">
                       {isEn
@@ -1511,7 +1522,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                       </p>
 
                       <div className="grid grid-cols-1 gap-2.5">
-                        {q.options.map((opt, oIdx) => {
+                        {optionOrder[qIdx].map(oIdx => {
+                          const opt = q.options[oIdx];
                           const isSelected = selected === oIdx;
                           const isCorrectOption = q.correctAnswer === oIdx;
 

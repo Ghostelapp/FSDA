@@ -14,7 +14,7 @@ import {
   AdSenseConfig,
   GitHubIntegrationState,
 } from '../types';
-import { MODULES_DATA } from '../data/modulesData';
+import { MODULES_DATA, getLegacyModules } from '../data/modulesData';
 import { PROJECTS_DATA } from '../data/projectsData';
 import { BADGES_DATA } from '../data/badgesData';
 import { DEFAULT_ANNOUNCEMENTS } from '../data/defaultAnnouncements';
@@ -151,6 +151,7 @@ import {
   saveUserProfileToCloud,
   retryPendingProgress,
   verifyLessonExerciseInCloud,
+  checkQuizSupport,
   submitQuizAnswersToCloud,
   completeLessonInCloud,
   completeProjectInCloud,
@@ -838,10 +839,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => clearInterval(interval);
   }, [currentUser, firebaseUid, isCloudConnected]);
 
+  // Never replace a quiz while the learner is answering it. Keep the
+  // previous format on timeouts and retry after leaving a lesson.
+  const [quizReady, setQuizReady] = useState(false);
+  const inLesson = activeTab === 'lesson';
+  useEffect(() => {
+    if (!isAuthenticated || quizReady || inLesson) return;
+    let cancelled = false;
+    const check = () => {
+      void checkQuizSupport().then(ready => {
+        if (ready && !cancelled && activeTabRef.current !== 'lesson') setQuizReady(true);
+      });
+    };
+    check();
+    window.addEventListener('online', check);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', check);
+    };
+  }, [isAuthenticated, quizReady, inLesson]);
+
   // Localized curriculum & catalog selectors
   const allModules: Module[] = useMemo(
-    () => MODULES_DATA.map((m) => localizeModule(m, language)),
-    [language]
+    () => (quizReady ? MODULES_DATA : getLegacyModules()).map((m) => localizeModule(m, language)),
+    [language, quizReady]
   );
   const allLessons: Lesson[] = useMemo(
     () => allModules.flatMap((m) => m.lessons),
