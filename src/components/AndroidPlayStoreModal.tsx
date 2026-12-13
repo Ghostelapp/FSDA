@@ -271,8 +271,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
         passed: twaRes.valid,
         details: twaRes.valid
           ? isEn
-            ? 'Configured com.fullstackacademy.app v3.2.1 (versionCode 11, Target SDK 36), android.keystore signature, and 4 launcher shortcuts.'
-            : 'Skonfigurowano com.fullstackacademy.app v3.2.1 (versionCode 11, Target SDK 36), podpis android.keystore i 4 skróty ekranu głównego.'
+            ? 'Configured com.fullstackacademy.app v3.2.1 (versionCode 11, Target SDK 36), and 4 launcher shortcuts.'
+            : 'Skonfigurowano com.fullstackacademy.app v3.2.1 (versionCode 11, Target SDK 36), 4 skróty ekranu głównego.'
           : twaRes.errors.join(' '),
       },
       {
@@ -549,7 +549,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
 
                 {/* Included Expo Files Summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-800/80 text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-800/80 text-[11px]">
                   <div className="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-300">
                     <span className="font-mono font-bold text-cyan-300 block">eas.json</span>
                     <span className="text-[10px] text-slate-400">buildType: "apk" & "aab"</span>
@@ -711,7 +711,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
 
                 {/* Quick single iOS downloads */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-800/80">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-800/80">
                   <button
                     type="button"
                     onClick={() =>
@@ -1237,11 +1237,11 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                     <p className="text-xs text-slate-300 leading-relaxed">
                       {isEn ? (
                         <>
-                          Includes both the <code>expo-mobile-app/</code> project and native Android Studio <code>android/</code> (<code>targetSdk 36</code>), signing key <code>android.keystore</code>, <code>assetlinks.json</code>, 1024x500 feature graphic, and 9:16 screenshots.
+                          Includes both the <code>expo-mobile-app/</code> project and native Android Studio <code>android/</code> (<code>targetSdk 36</code>), <code>assetlinks.json</code>, 1024x500 feature graphic, and 9:16 screenshots.
                         </>
                       ) : (
                         <>
-                          Zawiera zarówno projekt <code>expo-mobile-app/</code>, jak i natywny projekt Android Studio <code>android/</code> (<code>targetSdk 36</code>), klucz podpisu <code>android.keystore</code>, <code>assetlinks.json</code>, grafikę 1024x500 oraz zrzuty ekranu 9:16.
+                          Zawiera zarówno projekt <code>expo-mobile-app/</code>, jak i natywny projekt Android Studio <code>android/</code> (<code>targetSdk 36</code>), <code>assetlinks.json</code>, grafikę 1024x500 oraz zrzuty ekranu 9:16.
                         </>
                       )}
                     </p>
@@ -1276,27 +1276,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
 
                 {/* Individual Verified Quick Downloads */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-800/80">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleDownloadSingle(
-                        'keystore',
-                        '/play-store/android.keystore',
-                        'android.keystore',
-                        'application/octet-stream'
-                      )
-                    }
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-amber-300 transition-colors cursor-pointer"
-                  >
-                    {downloadedSuccessId === 'keystore' ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    ) : (
-                      <KeyRound className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span className="truncate">android.keystore</span>
-                  </button>
-
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3 border-t border-slate-800/80">
                   <button
                     type="button"
                     onClick={() =>
@@ -1362,35 +1342,7 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
               </div>
 
-              {/* Generated Signing Credentials Box */}
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5" />
-                    {isEn ? 'Generated Production Signing Key (Keystore)' : 'Wygenerowany Klucz Podpisu Produkcyjnego (Keystore)'}
-                  </span>
-                  <span className="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold">
-                    {isEn ? 'Linked to assetlinks.json' : 'Podpięty do assetlinks.json'}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Key alias:' : 'Alias klucza:'}</span>
-                    <span className="font-mono font-bold text-white">android</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Keystore / Key Password:' : 'Hasło Keystore / Klucza:'}</span>
-                    <span className="font-mono font-bold text-amber-300">fullstack2026</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">{isEn ? 'Certificate validity:' : 'Ważność certyfikatu:'}</span>
-                    <span className="font-mono font-bold text-emerald-400">
-                      {isEn ? '10,000 days (RSA 2048)' : '10 000 dni (RSA 2048)'}
-                    </span>
-                  </div>
-                </div>
-
+              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
                 <div>
                   <span className="text-[11px] text-slate-400 block mb-1">
                     {isEn ? (

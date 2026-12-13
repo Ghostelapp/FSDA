@@ -1,41 +1,17 @@
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
-import { execSync } from 'child_process';
 
 const playStoreDir = path.resolve('public/play-store');
 if (!fs.existsSync(playStoreDir)) {
   fs.mkdirSync(playStoreDir, { recursive: true });
 }
 
-// 1. Generate real RSA-2048 certificate & PKCS12 keystore via OpenSSL
-const keyPemPath = path.join(playStoreDir, 'release-key.pem');
-const certPemPath = path.join(playStoreDir, 'release-cert.pem');
-const keystorePath = path.join(playStoreDir, 'android.keystore');
-const androidKeystoreCopy = path.resolve('android/android.keystore');
-
-execSync(
-  `openssl req -x509 -newkey rsa:2048 -nodes -keyout "${keyPemPath}" -out "${certPemPath}" -days 10000 -subj "/CN=Full Stack Academy/OU=Mobile/O=FullStackAcademy/L=Warsaw/ST=Mazowieckie/C=PL"`,
-  { stdio: 'ignore' }
-);
-
-execSync(
-  `openssl pkcs12 -export -in "${certPemPath}" -inkey "${keyPemPath}" -out "${keystorePath}" -name "android" -passout pass:fullstack2026`,
-  { stdio: 'ignore' }
-);
-
-fs.copyFileSync(keystorePath, androidKeystoreCopy);
-
-// Extract real SHA-256 fingerprint
-const fingerprintOutput = execSync(`openssl x509 -in "${certPemPath}" -noout -fingerprint -sha256`).toString().trim();
-// e.g. sha256 Fingerprint=AA:BB:CC...
-const sha256Fingerprint = fingerprintOutput.split('=')[1].trim();
-
-// Clean up temporary PEM files so only keystore remains
-fs.unlinkSync(keyPemPath);
-fs.unlinkSync(certPemPath);
-
-console.log('Generated real Android Keystore with SHA-256:', sha256Fingerprint);
+// Only a public certificate fingerprint belongs in web assets.
+const sha256Fingerprint = process.env.PLAY_CERT_SHA256;
+if (!sha256Fingerprint || !/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(sha256Fingerprint)) {
+  throw new Error('Provide PLAY_CERT_SHA256 from Play App Signing');
+}
 
 // 2. Update public/.well-known/assetlinks.json with real SHA-256
 const assetLinks = [
@@ -234,13 +210,7 @@ Kurs został zaprojektowany zarówno dla osób stawiających pierwsze kroki w br
   contactEmail: 'zordonzordon1@gmail.com',
   privacyPolicyUrl: 'https://fsda.tech/privacy-policy.html',
   productionAppUrl: 'https://fsda.tech',
-  keystoreInfo: {
-    file: 'play-store/android.keystore',
-    alias: 'android',
-    storePassword: 'fullstack2026',
-    keyPassword: 'fullstack2026',
-    sha256Fingerprint,
-  },
+  keystoreInfo: { sha256Fingerprint },
   assets: {
     icon512: '/pwa-512x512.png',
     maskable512: '/pwa-maskable-512x512.png',

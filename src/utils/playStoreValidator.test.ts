@@ -97,7 +97,7 @@ test('validateTwaManifest rejects invalid packageId and HTTP URLs', () => {
   assert.ok(res.errors.length >= 5);
 });
 
-test('buildZipArchive produces valid PKZIP and public/fullstack-academy-google-play-pack.zip is intact', () => {
+test('buildZipArchive produces valid PKZIP and release files exclude private keys', () => {
   const sampleZip = buildZipArchive([
     { path: 'README.txt', data: 'Full Stack Academy Google Play Pack' },
     { path: 'android/build.gradle', data: 'apply plugin: "com.android.application"' },
@@ -109,11 +109,9 @@ test('buildZipArchive produces valid PKZIP and public/fullstack-academy-google-p
   assert.equal(isValidZipBuffer(htmlFallback), false);
   assert.equal(isNotHtmlFallback(htmlFallback), false);
 
-  const diskZip = new Uint8Array(
-    fs.readFileSync(path.resolve('public/fullstack-academy-google-play-pack.zip'))
-  );
-  assert.equal(isValidZipBuffer(diskZip), true, 'public/fullstack-academy-google-play-pack.zip must be a valid PKZIP archive');
-  assert.ok(diskZip.length > 500_000, 'ZIP archive should include all Play Store graphics, keystore, and Android project');
+  for (const name of ['public/play-store/android.keystore','public/fullstack-academy-google-play-pack.zip']) {
+    assert.equal(fs.existsSync(path.resolve(name)), false, name);
+  }
 
   const expoZip = new Uint8Array(
     fs.readFileSync(path.resolve('public/fullstack-academy-expo-apk.zip'))

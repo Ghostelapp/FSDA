@@ -8,3 +8,11 @@ coverage/
 .env*
 !.env.example
 !expo-mobile-app/.env
+
+*.keystore
+*.jks
+*.p12
+*.p8
+*.key
+**/credentials.json
+public/fullstack-academy-google-play-pack.zip
