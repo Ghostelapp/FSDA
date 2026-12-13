@@ -312,6 +312,7 @@ export interface Badge {
 }
 
 export interface Announcement {
+  release?: import("../utils/releases").Release;
   id: string;
   title: string;
   content: string;

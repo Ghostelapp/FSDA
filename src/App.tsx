@@ -1,3 +1,4 @@
+import { ReleaseProvider } from './components/ReleaseCenter';
 import React, { useState } from 'react';
 import { isNativeBannerPlacementTab, shouldShowAdsForUser } from './utils/adsense';
 import { AppProvider, useApp } from './context/AppContext';
@@ -495,7 +496,7 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <AppProvider>
-        <MainContent />
+        <ReleaseProvider><MainContent /></ReleaseProvider>
       </AppProvider>
     </AppErrorBoundary>
   );

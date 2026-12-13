@@ -852,3 +852,18 @@ html.light .fsda-keep-dark .bg-\[\#161b22\]\/80 {
     transition: none !important;
   }
 }
+
+.junior-link, [data-junior-track][aria-current="true"] {
+  color: #ddd6fe;
+  background-color: rgb(139 92 246 / 15%);
+  border-color: rgb(167 139 250 / 42%);
+}
+.junior-link:hover { background-color: rgb(139 92 246 / 24%); }
+.news-new { background: #064e3b; color: #a7f3d0; }
+.news-improved { background: #1e3a8a; color: #bfdbfe; }
+html.light .junior-link, html.light [data-junior-track][aria-current="true"] {
+  color: #5b21b6;
+  background-color: #ede9fe;
+  border-color: #c4b5fd;
+}
+html.light .junior-link:hover { background-color: #ddd6fe; }

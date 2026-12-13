@@ -841,7 +841,9 @@ export function subscribeToCloudAnnouncements(
   return onSnapshot(
     collection(db, 'announcements'),
     (snap) => {
-      if (!snap.empty) {
+      if (snap.empty) {
+        if (!snap.metadata.fromCache) onUpdate([]);
+      } else {
         const list: Announcement[] = [];
         snap.forEach((docSnap) => {
           list.push(docSnap.data() as Announcement);
@@ -866,6 +868,7 @@ export async function saveAnnouncementToCloud(announcement: Announcement): Promi
       date: announcement.date.slice(0, 40),
       category: announcement.category,
       author: announcement.author.slice(0, 120),
+      ...(announcement.release ? {release: announcement.release} : {}),
     });
     return true;
   } catch (error) {
