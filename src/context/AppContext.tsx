@@ -172,34 +172,8 @@ import {
   isFirestoreQuotaCircuitOpen,
 } from '../firebase';
 
-export type AppTab = 
-  | 'landing'
-  | 'knowledge_base'
-  | 'public_lesson'
-  | 'guides'
-  | 'guide_detail'
-  | 'about'
-  | 'contact'
-  | 'terms'
-  | 'privacy'
-  | 'dashboard' 
-  | 'modules' 
-  | 'lesson' 
-  | 'editor' 
-  | 'projects' 
-  | 'reviews' 
-  | 'certificate' 
-  | 'admin'
-  | 'terminal'
-  | 'sql_studio'
-  | 'interview'
-  | 'api_studio'
-  | 'event_loop'
-  | 'leaderboard'
-  | 'flashcards'
-  | 'career'
-  | 'developer_career'
-  | 'roblox_junior';
+import type { AppTab } from '../types/navigation';
+export type { AppTab } from '../types/navigation';
 
 interface AppContextType {
   currentUser: User;
@@ -602,7 +576,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         'projects',
         'reviews',
         'certificate',
-        'terminal',
+        'debug_lab', 'terminal',
         'sql_studio',
         'interview',
         'api_studio',
@@ -1739,7 +1713,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           'projects',
           'reviews',
           'certificate',
-          'terminal',
+          'debug_lab', 'terminal',
           'sql_studio',
           'interview',
           'api_studio',

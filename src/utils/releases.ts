@@ -1,7 +1,8 @@
 import type { Announcement } from '../types';
-import type { AppTab } from '../context/AppContext';
+import type { AppTab } from '../types/navigation';
 
 export const destinations = {
+  debug_lab: ['Debug Lab', 'Debug Lab'],
   terminal: ['Terminal Bash / Git', 'Bash / Git Terminal'],
   sql_studio: ['Studio SQL', 'SQL Studio'],
   api_studio: ['Studio REST API', 'REST API Studio'],
@@ -18,6 +19,15 @@ export type Destination = keyof typeof destinations;
 export type Release = { target: Destination; kind: 'new' | 'improved'; published: number; expires: number };
 export type News = Announcement & { release: Release };
 export const fortnight = 14 * 86400000;
+export function debugUpdate(en: boolean): News {
+  const published = Date.UTC(2026, 11, 13);
+  return {
+    ...terminalUpdate(en), id: 'debug-20261213',
+    title: en ? 'Find the bug in Debug Lab' : 'Znajdź błąd w Debug Lab',
+    content: en ? 'Fix 30 bugs and check your solutions.' : 'Napraw 30 błędów i sprawdź rozwiązania w testach.',
+    release: { target: 'debug_lab', kind: 'new', published, expires: published + fortnight },
+  };
+}
 export function terminalUpdate(en: boolean): News {
   const published = Date.UTC(2026, 11, 13);
   return {

@@ -3,7 +3,7 @@ import { Bell, Check, Gamepad2, X } from 'lucide-react';
 import { collection, doc, getCountFromServer, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useApp } from '../context/AppContext';
-import { activeNews, badgeFor, terminalUpdate, type News } from '../utils/releases';
+import { activeNews, badgeFor, debugUpdate, terminalUpdate, type News } from '../utils/releases';
 
 const Context = createContext<{ items: News[]; unread: News[]; mark: (ids: string[]) => void; now: number }>({
   items: [],
@@ -70,7 +70,7 @@ export function ReleaseProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, []);
   const items = useMemo(
-    () => activeNews([terminalUpdate(language === 'en'), ...announcements], Math.max(Date.now(), now)),
+    () => activeNews([debugUpdate(language === 'en'), terminalUpdate(language === 'en'), ...announcements], Math.max(Date.now(), now)),
     [announcements, language, now],
   );
   const key = 'fsda:news:' + uid;

@@ -147,9 +147,10 @@ export function admobHearts(db: Firestore) {
       const limits = (await tx.get(limit)).data();
       const day = new Date().toISOString().slice(0, 10);
       const count = limits?.day === day ? limits.count ?? 0 : 0;
-      tx.update(ref, { redeemed: true });
+
       tx.create(receipt, { token: normalizedToken });
       if (!profile || profile.status !== 'active' || profile.isPro || profile.role === 'admin' || count >= 5) {
+        tx.update(ref, { redeemed: true, outcome: count >= 5 ? 'limit' : 'ineligible' });
         console.info('[verifyAdmobHeart] Profile ineligible or daily limit reached', {
           active: profile?.status === 'active',
           isPro: Boolean(profile?.isPro),
@@ -160,7 +161,12 @@ export function admobHearts(db: Firestore) {
       }
 
       const rewardType = normalizeAdmobRewardType(session.rewardType);
-      tx.update(user, computeAdmobRewardUpdate(profile, rewardType));
+      const update = computeAdmobRewardUpdate(profile, rewardType);
+      const award = 'lives' in update ? { unit: 'heart', amount: 1 }
+        : 'streakFreezes' in update ? { unit: 'freeze', amount: 1 }
+        : { unit: 'xp', amount: Number(update.xp) - Math.max(0, Number(profile.xp) || 0) };
+      tx.update(user, update);
+      tx.update(ref, { redeemed: true, outcome: 'granted', award });
       tx.set(limit, { day, count: count + 1 }, { merge: true });
       console.info('[verifyAdmobHeart] Granted reward', {
         adUnit,

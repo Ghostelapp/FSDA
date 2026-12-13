@@ -2,6 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ===============================================================
+    match /admobHeartSessions/{sessionId} {
+      allow get: if request.auth != null && request.auth.uid == resource.data.uid;
+    }
+
     // Assumed Data Model
     // ===============================================================
     //
@@ -122,7 +126,7 @@ service cloud.firestore {
     function validRelease(r) {
       return r is map && r.keys().hasOnly(['kind','target','published','expires']) &&
         r.kind in ['new','improved'] &&
-        r.target in ['terminal','sql_studio','api_studio','event_loop','editor','interview',
+        r.target in ['debug_lab','terminal','sql_studio','api_studio','event_loop','editor','interview',
           'modules','projects','developer_career','reviews','roblox_junior'] &&
         r.published is int && r.expires is int && r.expires > r.published;
     }
@@ -303,7 +307,7 @@ service cloud.firestore {
         allow get: if isOwner(uid) || isAdmin();
         allow list: if isAdmin();
         allow create, update: if isOwner(uid) && request.resource.data == {'seen': true} &&
-          (announcementId == 'terminal-20261213' ||
+          (announcementId in ['debug-20261213', 'terminal-20261213'] ||
            get(/databases/$(database)/documents/announcements/$(announcementId)).data.release.expires > request.time.toMillis());
       }
       allow delete: if isAdmin();
