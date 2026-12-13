@@ -461,15 +461,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     }
   };
 
-  // Normalized salary visualization ratio (out of 24k PLN cap for visual proportional bars)
-  const trackBarRatios = useMemo(() => {
-    const scaleByTrack: Record<CareerTrackId, { junior: number; mid: number }> = {
-      frontend: { junior: 0.44, mid: 0.72 },
-      backend: { junior: 0.48, mid: 0.78 },
-      fullstack: { junior: 0.52, mid: 0.88 },
-    };
-    return scaleByTrack[selectedTrackId];
-  }, [selectedTrackId]);
+  const [passMark, setPassMark] = useState(80);
 
   const activeAnalogy = analogyExamples[activeAnalogyIndex];
   const activeFlashcard = flashcardPreview[flashcardIndex];
@@ -702,27 +694,21 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <span>{isEn ? 'No credit card required' : 'Bez karty płatniczej'}</span>
                 </div>
 
-                {/* Developer Career Simulator 1.0 Hero Callout */}
-                <div className="rounded-2xl border border-sky-500/35 bg-[#0B111E] p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-sky-300">
-                    <span className="font-bold">FSDA — Developer Career Simulator 1.0</span>
-                    <span className="font-mono text-[11px] text-slate-400">3 Client Missions</span>
-                  </div>
-                  <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                    {isEn
-                      ? 'Don’t just learn to code. Experience being a developer. Solve real client tickets (Fix the Bug, Build a Feature, Mobile Emergency) with automated tests and portfolio sync.'
-                      : 'Don’t just learn to code. Experience being a developer. Rozwiązuj realistyczne zlecenia od klientów (Fix the Bug, Build a Feature, Mobile Emergency) z testami automatycznymi i portfolio.'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('developer_career')}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition-colors cursor-pointer"
-                  >
-                    <span>
-                      {isEn ? 'Open Developer Career Simulator →' : 'Otwórz Developer Career Simulator →'}
-                    </span>
-                  </button>
-                </div>
+                <section className="rounded-2xl border border-indigo-400/30 bg-[#0B111E] p-4 space-y-3 text-sm text-slate-200">
+                  <h2 className="font-bold text-white">{isEn ? 'Try JavaScript · Count passing scores' : 'Spróbuj JavaScriptu · Policz zaliczenia'}</h2>
+                  <p>{isEn ? 'A passing score starts at 80. Predict the result, then change the threshold.' : 'Próg zaliczenia to 80 punktów. Przewidź wynik i zmień próg.'}</p>
+                  <code className="block rounded-lg bg-slate-950 p-3 text-indigo-200 break-words">[65, 80, 95].filter(x =&gt; x &gt;= {passMark}).length</code>
+                  <label className="flex items-center gap-3">
+                    {isEn ? 'Threshold' : 'Próg'} {passMark}
+                    <input type="range" min="60" max="100" step="5" value={passMark}
+                      onChange={e => setPassMark(Number(e.target.value))} className="min-w-0 flex-1 accent-indigo-400" />
+                  </label>
+                  <output className="block text-emerald-300" aria-live="polite">
+                    {isEn ? 'Passed' : 'Zaliczenia'}: {[65, 80, 95].filter(x => x >= passMark).length}/3
+                  </output>
+                  <p>{isEn ? 'The >= operator includes the threshold itself. Try 85 to exclude 80.' : 'Operator >= uwzględnia też wynik równy progowi. Ustaw 85, żeby wykluczyć 80.'}</p>
+                  <a className="inline-block text-indigo-300 underline underline-offset-4" href="/baza-wiedzy/js-2">{isEn ? 'Explore filter, map and reduce →' : 'Zobacz, jak działają filter, map i reduce →'}</a>
+                </section>
 
                 {/* Kids & Teens (7-16) Roblox & Game Dev Hero Callout */}
                 <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-emerald-950/40 via-[#0C1424] to-[#0B101B] p-4 space-y-3 shadow-lg">
@@ -1155,7 +1141,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 },
                 {
                   id: 'kalkulator-sciezki',
-                  label: isEn ? '6. Pace & Salary Calculator' : '6. Kalkulator Tempa i Zarobków',
+                  label: isEn ? '6. Study planner' : '6. Plan nauki',
                 },
                 {
                   id: 'plany-dostepu',
@@ -2604,7 +2590,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                     {isEn ? 'Study Path Calculator' : 'Kalkulator Ścieżki Nauki'}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>{isEn ? 'EU & Poland market data 2026' : 'Dane rynkowe Polska 2026'}</span>
+                  <span>{isEn ? 'Estimated study time' : 'Orientacyjny czas nauki'}</span>
                 </div>
                 <h2
                   style={{ textWrap: 'balance' }}
@@ -2616,8 +2602,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </h2>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? 'Pick a specialization and weekly study hours to see exact milestones and compare market compensation ranges.'
-                    : 'Wybierz specjalizację oraz liczbę godzin w tygodniu, aby zobaczyć dokładne kamienie milowe i porównanie rynkowych widełek wynagrodzeń.'}
+                    ? 'Choose a track and hours per week to estimate the time for each stage.'
+                    : 'Wybierz ścieżkę i liczbę godzin tygodniowo, aby oszacować czas na każdy etap. Uwzględnij też powtórki.'}
                 </p>
               </div>
 
@@ -2639,9 +2625,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                     >
                       <span className="block text-xs font-bold text-[#F8FAFC] truncate">
                         {spec.roleLabel}
-                      </span>
-                      <span className="block mt-1 text-[11px] font-mono tabular-nums text-emerald-400 font-semibold">
-                        Junior: {spec.juniorSalaryRangePln}
                       </span>
                     </button>
                   );
@@ -2673,7 +2656,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                   <span>{isEn ? '25h (Intensive)' : '25h (Intensywnie)'}</span>
                 </div>
 
-                <div className="pt-4 border-t border-white/[0.08] grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="pt-4 border-t border-white/[0.08] grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-[11px] text-[#94A3B8]">
                       {isEn ? 'Time to certificate' : 'Czas do certyfikatu'}
@@ -2691,42 +2674,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                     <p className="text-base sm:text-lg font-extrabold text-emerald-400 font-mono tabular-nums">
                       ~{studyPlanEstimate.dailyMinutes} {isEn ? 'min / day' : 'min / dzień'}
                     </p>
-                  </div>
-                  <div className="col-span-2 sm:col-span-1">
-                    <p className="text-[11px] text-[#94A3B8]">
-                      {isEn ? 'Mid / Regular range' : 'Widełki Mid / Regular'}
-                    </p>
-                    <p className="text-base sm:text-lg font-extrabold text-indigo-400 font-mono tabular-nums">
-                      {activeTrackSpec.midSalaryRangePln}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Animated GPU-composited Market Benchmark Bars */}
-                <div className="pt-4 border-t border-white/[0.08] space-y-2.5 text-xs">
-                  <div className="space-y-1">
-                    <div className="flex justify-between font-mono tabular-nums text-[11px] text-[#94A3B8]">
-                      <span>{isEn ? 'Junior Level' : 'Poziom Junior'}</span>
-                      <span className="text-emerald-400">{activeTrackSpec.juniorSalaryRangePln}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-emerald-500 origin-left transition-transform duration-300"
-                        style={{ transform: `scaleX(${trackBarRatios.junior})` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between font-mono tabular-nums text-[11px] text-[#94A3B8]">
-                      <span>{isEn ? 'Mid / Regular Level' : 'Poziom Mid / Regular'}</span>
-                      <span className="text-indigo-400">{activeTrackSpec.midSalaryRangePln}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-indigo-500 origin-left transition-transform duration-300"
-                        style={{ transform: `scaleX(${trackBarRatios.mid})` }}
-                      />
-                    </div>
                   </div>
                 </div>
 

@@ -561,6 +561,8 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
               <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
                 {isEn ? 'Our teaching methodology' : 'Nasza metodyka nauczania'}
               </h2>
+              <p>{isEn ? 'The Full Stack Developer Academy editorial team prepares these materials. Predict the result, run the example and change one value. Compare your results with the expected output in each Polish guide.' : 'Materiały opracowuje redakcja Full Stack Developer Academy. W lekcji najpierw przeczytaj przykład i przewidź wynik. Potem uruchom kod, zmień jedną wartość i porównaj oba rezultaty. W poradnikach znajdziesz zadania z opisem środowiska oraz wynikiem do samodzielnego sprawdzenia.'}</p>
+              <p>{isEn ? 'To report an issue, include the lesson URL, runtime version and expected and actual output. Remove secrets first.' : 'Jeśli przykład działa inaczej, podaj w zgłoszeniu adres lekcji, wersję przeglądarki lub środowiska oraz wynik oczekiwany i otrzymany. Usuń z kodu hasła i klucze.'} <a href="/kontakt" className="underline text-indigo-300">{isEn ? 'Report an issue' : 'Zgłoś błąd'}</a></p>
               <p>
                 {isEn ? (
                   <>
@@ -1438,7 +1440,7 @@ export const PublicInfoPageView: React.FC<PublicInfoPageViewProps> = ({
                 <p>
                   {isEn
                     ? 'The Open Knowledge Base and Engineering Guides are free and require no login. Creating a free student account enables cloud progress sync, the live code editor, 7 simulators (including Developer Career Simulator 1.0), 12 hands-on projects, GitHub sync, and verified completion certificates — free access is supported by Google AdSense.'
-                    : 'Otwarta Baza Wiedzy oraz Poradniki Eksperckie są dostępne bez logowania i bezpłatnie. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, 7 symulatorów (w tym Developer Career Simulator 1.0), 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu ukończenia — dostęp wspierany jest przez reklamy Google AdSense.'}
+                    : 'Otwarta Baza Wiedzy oraz Poradniki Eksperckie są dostępne bez logowania i bezpłatnie. Założenie bezpłatnego konta kursanta umożliwia zapis postępów w chmurze, korzystanie z edytora kodu, 7 symulatorów (w tym Developer Career Simulator 1.0), 12 projektów praktycznych, integracji GitHub oraz uzyskanie certyfikatu ukończenia.'}
                 </p>
               </section>
 

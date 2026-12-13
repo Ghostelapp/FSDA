@@ -91,6 +91,10 @@
         color: #0f172a;
         margin: 0;
       }
+      .fsda-seo-fallback { overflow-wrap: anywhere; }
+      .fsda-seo-fallback pre { white-space: pre-wrap; }
+      .fsda-seo-fallback table { display: block; overflow-x: auto; }
+      .fsda-seo-fallback a { color: inherit; text-decoration: underline; }
       .fsda-preloader {
         display: none;
       }
@@ -179,6 +183,13 @@
           <header>
             <h1>Full Stack Developer Academy (fsda.tech) — Interaktywna Akademia Programowania i Otwarta Baza Wiedzy</h1>
             <p>Darmowa platforma edukacyjna do nauki tworzenia aplikacji webowych od zera aż do poziomu Junior / Regular Full Stack Developera. Program obejmuje 15 modułów tematycznych i 96 rozbudowanych lekcji z przykładami kodu HTML5, CSS3, JavaScript ES2025, TypeScript, React 19, Next.js, Node.js, PostgreSQL, testami automatycznymi, bezpieczeństwem aplikacji webowych (OWASP) oraz konteneryzacją Docker i CI/CD.</p>
+            <section>
+              <h2>Spróbuj JavaScriptu · Policz zaliczenia</h2>
+              <p>Wyniki trzech osób to 65, 80 i 95. Ile osób osiągnęło próg 80 punktów?</p>
+              <pre><code>[65, 80, 95].filter(x =&gt; x &gt;= 80).length</code></pre>
+              <p>Wynik to 2. Operator &gt;= uwzględnia też wynik równy progowi. Gdy podniesiesz próg do 85, zostanie tylko 95.</p>
+              <a href="/baza-wiedzy/js-2">Zobacz, jak działają filter, map i reduce</a>
+            </section>
             <nav aria-label="Nawigacja główna">
               <a href="/poradniki">Poradniki Eksperckie (13 długich artykułów)</a> ·
               <a href="/baza-wiedzy">Otwarta Baza Wiedzy (96 lekcji bez logowania)</a> ·
@@ -213,15 +224,15 @@
             <section>
               <h2>Wybrane otwarte lekcje programowania (dostępne za darmo bez rejestracji)</h2>
               <ul>
-                <li><a href="/baza-wiedzy/html-7">Moduł 1 — Pierwsze znaczniki HTML: Nagłówki (&lt;h1&gt;–&lt;h6&gt;), akapity (&lt;p&gt;) i pogrubienie (&lt;strong&gt;)</a></li>
-                <li><a href="/baza-wiedzy/html-10">Moduł 1 — Formatowanie tekstu, cytaty i kod: Kursywa (&lt;em&gt;), zakreślacz (&lt;mark&gt;), cytaty (&lt;blockquote&gt;) i podziały (&lt;br&gt;, &lt;hr&gt;)</a></li>
-                <li><a href="/baza-wiedzy/html-12">Moduł 1 — Tabele danych od A do Z (&lt;table&gt;): Nagłówki (&lt;thead&gt;, &lt;th&gt;), ciało (&lt;tbody&gt;), podsumowanie (&lt;tfoot&gt;) i colspan</a></li>
-                <li><a href="/baza-wiedzy/html-13">Moduł 1 — Formularze HTML5: Listy wyboru (&lt;select&gt;), &lt;textarea&gt;, checkbox, radio i walidacja</a></li>
-                <li><a href="/baza-wiedzy/css-2">Moduł 2 — Flexbox od podstaw: łatwe układanie elementów obok siebie i wyśrodkowanie</a></li>
-                <li><a href="/baza-wiedzy/js-1">Moduł 3 — Pierwsze kroki w JavaScript: Zmienne (const, let), tekst i liczby</a></li>
-                <li><a href="/baza-wiedzy/react-1">Moduł 7 — Wprowadzenie do React i komponentów funkcyjnych JSX</a></li>
-                <li><a href="/baza-wiedzy/node-1">Moduł 8 — Wprowadzenie do Node.js i serwera HTTP Express</a></li>
-                <li><a href="/baza-wiedzy/db-1">Moduł 9 — Relacyjne bazy danych SQL i PostgreSQL od podstaw</a></li>
+                <li><a href="/baza-wiedzy/html-7">Pierwsze znaczniki HTML: Nagłówki (&lt;h1&gt;–&lt;h6&gt;), akapity (&lt;p&gt;) i pogrubienie (&lt;strong&gt;)</a></li>
+                <li><a href="/baza-wiedzy/html-10">Formatowanie tekstu, cytaty i kod: Kursywa (&lt;em&gt;), zakreślacz (&lt;mark&gt;), cytaty (&lt;blockquote&gt;) i podziały (&lt;br&gt;, &lt;hr&gt;)</a></li>
+                <li><a href="/baza-wiedzy/html-12">Tabele danych od A do Z (&lt;table&gt;): Nagłówki (&lt;thead&gt;, &lt;th&gt;), ciało (&lt;tbody&gt;), podsumowanie (&lt;tfoot&gt;) i colspan</a></li>
+                <li><a href="/baza-wiedzy/html-13">Formularze HTML5: Listy wyboru (&lt;select&gt;), &lt;textarea&gt;, checkbox, radio i walidacja</a></li>
+                <li><a href="/baza-wiedzy/css-2">Flexbox od podstaw: łatwe układanie elementów obok siebie i wyśrodkowanie</a></li>
+                <li><a href="/baza-wiedzy/js-1">Pierwsze kroki w JavaScript: Zmienne (const, let), tekst i liczby</a></li>
+                <li><a href="/baza-wiedzy/react-1">Wprowadzenie do React i komponentów funkcyjnych JSX</a></li>
+                <li><a href="/baza-wiedzy/node-1">Wprowadzenie do Node.js i serwera HTTP Express</a></li>
+                <li><a href="/baza-wiedzy/db-1">Relacyjne bazy danych SQL i PostgreSQL od podstaw</a></li>
               </ul>
             </section>
           </main>

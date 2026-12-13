@@ -11,7 +11,7 @@ export const GUIDES_PART_2: EditorialGuide[] = [
     category: 'Backend & Bazy Danych',
     categoryEn: 'Backend & Databases',
     publishedAt: '2026-11-05',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Backend & API Engineering',
     level: 'Średniozaawansowany',
@@ -103,6 +103,19 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
           'Udostępnij lekki endpoint GET /health sprawdzający żywotność aplikacji oraz połączenie z bazą danych dla orkiestratora.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Lista kursów z limitem",
+        "paragraphs": [
+          "Dodaj trasę do aplikacji Express przed obsługą 404. Porównaj żądania GET /courses?limit=1 i GET /courses?limit=0."
+        ],
+        "codeSnippet": {
+          "title": "Lista kursów z limitem",
+          "language": "javascript",
+          "code": "app.get('/courses', (req, res) => {\n  const raw = req.query.limit ?? '2';\n  if (typeof raw !== 'string' || !/^[1-3]$/.test(raw)) {\n    return res.status(400).json({ error: 'Wybierz limit od 1 do 3' });\n  }\n  res.json(['HTML', 'CSS', 'JS'].slice(0, Number(raw)));\n});",
+          "caption": "Pierwsze wywołanie zwraca listę z HTML. Drugie zwraca 400. Bez parametru zobaczysz dwa kursy."
+        }
+      },
     ],
     keyTakeaways: [
       'Oddzielaj warstwę HTTP (router i kontroler) od czystej logiki biznesowej (serwis) — zyskujesz prostotę utrzymania i łatwe testy.',
@@ -141,7 +154,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     category: 'Backend & Bazy Danych',
     categoryEn: 'Backend & Databases',
     publishedAt: '2026-11-09',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Database & Backend Systems',
     level: 'Średniozaawansowany',
@@ -216,6 +229,19 @@ ORDER BY m.sort_order ASC;`,
           'Najważniejsza reguła bezpieczeństwa przy pracy z SQL jest absolutnie nienegocjowalna: nigdy nie sklejaj zmiennych użytkownika z tekstem zapytania SQL za pomocą szablonów napisów (`SELECT ... WHERE email = \'${email}\'`). Zawsze korzystaj z zapytań parametryzowanych ($1, $2 w sterowniku pg lub bezpiecznych metod ORM), gdzie silnik bazy danych fizycznie oddziela kod polecenia SQL od przekazanych danych, całkowicie neutralizując ataki SQL Injection.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Raport uwzględniający puste grupy",
+        "paragraphs": [
+          "Uruchom zapytanie w PostgreSQL. Policz zapisy także dla kursu, na który nikt jeszcze się nie zgłosił."
+        ],
+        "codeSnippet": {
+          "title": "Raport uwzględniający puste grupy",
+          "language": "sql",
+          "code": "WITH courses(id) AS (VALUES (1), (2)),\n     entries(course_id) AS (VALUES (1), (1))\nSELECT c.id, COUNT(e.course_id) AS total\nFROM courses c LEFT JOIN entries e ON e.course_id = c.id\nGROUP BY c.id ORDER BY c.id;",
+          "caption": "Kurs 1 ma dwa zapisy, kurs 2 ma zero. Zamień COUNT(e.course_id) na COUNT(*) i sprawdź, dlaczego drugi wiersz da teraz 1."
+        }
+      },
     ],
     keyTakeaways: [
       'Wymuszaj integralność danych na poziomie schematu PostgreSQL (NOT NULL, UNIQUE, FOREIGN KEY, CHECK, TIMESTAMPTZ, NUMERIC).',
@@ -254,7 +280,7 @@ ORDER BY m.sort_order ASC;`,
     category: 'Bezpieczeństwo & DevOps',
     categoryEn: 'Security & DevOps',
     publishedAt: '2026-11-13',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Application Security Engineering',
     level: 'Zaawansowany',
@@ -342,6 +368,19 @@ app.get('/api/invoices/:id', requireAuth, async (req, res, next) => {
           'Regularnie uruchamiaj npm audit oraz automatyczne aktualizacje zależności pod kątem krytycznych podatności CVE.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Podgląd komentarza",
+        "paragraphs": [
+          "Otwórz pusty dokument HTML i uruchom kod w konsoli. Komentarz zawierający znaczniki powinien pozostać zwykłym tekstem."
+        ],
+        "codeSnippet": {
+          "title": "Podgląd komentarza",
+          "language": "javascript",
+          "code": "const preview = document.createElement('p');\npreview.textContent = '<b>Przykład</b>';\ndocument.body.append(preview);\nconsole.log(preview.childElementCount);",
+          "caption": "Na stronie widzisz również znaki < i >. Wynik 0 potwierdza, że wewnątrz akapitu nie powstał nowy element."
+        }
+      },
     ],
     keyTakeaways: [
       'Sprawdzaj uprawnienia i właściciela zasobu (owner_id) na serwerze przy każdym zapytaniu — sam ważny token zalogowania nie chroni przed IDOR.',
@@ -380,7 +419,7 @@ app.get('/api/invoices/:id', requireAuth, async (req, res, next) => {
     category: 'Bezpieczeństwo & DevOps',
     categoryEn: 'Security & DevOps',
     publishedAt: '2026-11-17',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'DevOps & Cloud Deployment',
     level: 'Zaawansowany',
@@ -489,6 +528,19 @@ jobs:
           'Kiedy kontener na środowisku stagingowym nie wstaje lub natychmiast kończy działanie z kodem wyjścia 137 (OOMKilled — przekroczenie limitu pamięci RAM), nie zgaduj przyczyny. Sprawdź najpierw logi poleceniem docker logs --tail 200 nazwa_kontenera, zweryfikuj listę wstrzykniętych zmiennych środowiskowych oraz pamiętaj o zdefiniowaniu jawnych limitów pamięci i procesora. W Node.js warto również dopasować limit sterty V8 przez NODE_OPTIONS="--max-old-space-size=512" tak, aby garbage collector reagował zanim jądro Linuxa zabije cały proces kontenera.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Kontrola obrazu przed publikacją",
+        "paragraphs": [
+          "W nowym folderze zapisz plik Dockerfile. Zbuduj obraz poleceniem docker build -t fsda-check . i uruchom docker run --rm fsda-check."
+        ],
+        "codeSnippet": {
+          "title": "Kontrola obrazu przed publikacją",
+          "language": "dockerfile",
+          "code": "FROM node:22-alpine\nWORKDIR /app\nUSER node\nCMD [\"node\", \"-p\", \"process.versions.node.split('.')[0]\"]",
+          "caption": "Kontener wypisze 22 i zakończy pracę. W potoku CI możesz porównać ten wynik z wersją wymaganą przez projekt."
+        }
+      },
     ],
     keyTakeaways: [
       'Multi-stage Dockerfile z npm ci i USER node redukuje rozmiar obrazu nawet o 80% i znacząco podnosi bezpieczeństwo produkcji.',
@@ -527,7 +579,7 @@ jobs:
     category: 'JavaScript & TypeScript',
     categoryEn: 'JavaScript & TypeScript',
     publishedAt: '2026-11-21',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'QA Automation & Testing Architecture',
     level: 'Średniozaawansowany',
@@ -614,6 +666,19 @@ test('calculateInvoiceTotalCents poprawnie nalicza rabat i VAT bez błędów flo
           'Konfiguruj zapis trace i zrzutów ekranu w CI przy pierwszym błędzie, aby błyskawicznie diagnozować przyczyny awarii interfejsu.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Test progu 80 procent",
+        "paragraphs": [
+          "Zapisz plik pass.test.mjs i wykonaj node --test pass.test.mjs. Zmień >= na > i ustal, który przypadek wykrywa różnicę."
+        ],
+        "codeSnippet": {
+          "title": "Test progu 80 procent",
+          "language": "javascript",
+          "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nconst passed = n => n >= 80;\ntest('granica zaliczenia', () => {\n  assert.deepEqual([79, 80, 81].map(passed), [false, true, true]);\n});",
+          "caption": "Pierwszy przebieg przechodzi. Po zmianie operatora wynik dla 80 zmienia się na false, mimo że 79 i 81 nadal dają oczekiwane wartości."
+        }
+      },
     ],
     keyTakeaways: [
       'Oddzielaj czystą logikę obliczeniową od widoków UI — zyskujesz testy jednostkowe działające w milisekundach przez node:test.',
@@ -652,7 +717,7 @@ test('calculateInvoiceTotalCents poprawnie nalicza rabat i VAT bez błędów flo
     category: 'Ścieżka Kariery',
     categoryEn: 'Career Path',
     publishedAt: '2026-11-23',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Engineering Workflow & Collaboration',
     level: 'Początkujący',
@@ -728,6 +793,19 @@ git push -u origin feat/add-guide-toc`,
           'Równie przydatne jest polecenie git log -S "nazwaFunkcji" (tzw. pickaxe), które pokazuje wszystkie commity dodające lub usuwające konkretny fragment kodu, oraz git blame -L 20,45 plik.ts wyjaśniające kontekst powstania konkretnych linii. Dzięki dobrym opisom commitów i małym Pull Requestom zamiast szukać „kto zepsuł”, w kilka sekund rozumiesz powód biznesowy stojący za danym warunkiem w kodzie.',
         ],
       },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Przegląd jednej poprawki",
+        "paragraphs": [
+          "W nowym katalogu w terminalu Bash utwórz robocze repozytorium i porównaj zawartość przygotowaną do zapisu z plikiem na dysku."
+        ],
+        "codeSnippet": {
+          "title": "Przegląd jednej poprawki",
+          "language": "bash",
+          "code": "git init\necho 'Próg 80' > opis.txt\ngit add opis.txt\necho 'Próg 85' > opis.txt\ngit diff --cached\ngit diff",
+          "caption": "W pierwszym porównaniu zobaczysz nowy plik z 80. W drugim zobaczysz zmianę 80 na 85. Wyjaśnij w recenzji, co trafi do commitu bez ponownego git add."
+        }
+      },
     ],
     keyTakeaways: [
       'Traktuj gałąź main jako zawsze gotową do produkcji; całą nową pracę prowadź na krótkich gałęziach funkcjonalnych.',
@@ -766,7 +844,7 @@ git push -u origin feat/add-guide-toc`,
     category: 'Ścieżka Kariery',
     categoryEn: 'Career Path',
     publishedAt: '2026-11-26',
-    updatedAt: '2026-11-28',
+    updatedAt: '2026-12-13',
     authorName: 'Zespół Redakcyjny Full Stack Developer Academy',
     authorRole: 'Tech Career & Engineering Mentorship',
     level: 'Początkujący',
@@ -823,6 +901,19 @@ git push -u origin feat/add-guide-toc`,
           'Masowe wysyłanie identycznego CV na sto losowych ogłoszeń dziennie rzadko przynosi efekty i bardzo szybko prowadzi do frustracji. Zdecydowanie skuteczniejsza jest strategia jakościowa: wybierz piętnaście firm tygodniowo, których technologia i produkt rzeczywiście pasują do Twojego stacku (na przykład TypeScript, React, Node.js, PostgreSQL), dostosuj sekcję podsumowania zawodowego w CV do kluczowych słów z ogłoszenia oraz dołącz krótką, konkretną wiadomość wskazującą jeden projekt z Twojego GitHuba, który najlepiej odpowiada profilowi tej firmy.',
           'Przed wysłaniem pierwszej aplikacji wykonaj końcowy audyt własnej wizytówki w sieci: otwórz wszystkie linki z CV w oknie incognito (upewnij się, że demo nie zasypia z błędem 500 i nie wymaga klucza z lokalnego .env), sprawdź profil LinkedIn pod kątem spójności z CV oraz poproś zaprzyjaźnionego programistę o dziesięciominutowy przegląd Twojego flagowego repozytorium. Nawet jedno szczere spojrzenie z zewnątrz pozwala wychwycić drobne usterki, które na rozmowie zrobiłyby złe pierwsze wrażenie.',
         ],
+      },
+      {
+        "id": "projekt-praktyczny",
+        "heading": "Ćwiczenie: Instrukcja odtworzenia projektu",
+        "paragraphs": [
+          "Dodaj do README jedną funkcję z własnego projektu. Opisz ją tak, żeby druga osoba mogła sprawdzić wynik bez kontaktu z Tobą. Poniżej przykład dla lokalnego licznika."
+        ],
+        "codeSnippet": {
+          "title": "Instrukcja odtworzenia projektu",
+          "language": "markdown",
+          "code": "## Sprawdzenie licznika\n1. Otwórz index.html w przeglądarce.\n2. Wpisz wyniki 65, 80 i 95.\n3. Ustaw próg na 80.\n\nOczekiwany wynik: 2 zaliczenia z 3.",
+          "caption": "Poproś drugą osobę o wykonanie kroków. Jeśli musi zapytać o format danych lub potrzebną wersję narzędzia, uzupełnij instrukcję przed wysłaniem portfolio."
+        }
       },
     ],
     keyTakeaways: [
