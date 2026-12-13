@@ -1,3 +1,4 @@
+import { schedule } from "../utils/lessonReview";
 import { LessonScene } from './LessonScene';
 import { FormRequirement } from './FormRequirement';
 import { CourseFormDemo } from './CourseFormDemo';
@@ -285,6 +286,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
 
     const evaluation = evaluateLessonQuiz(lesson, quizAnswers, REQUIRED_QUIZ_SCORE);
     if (!evaluation.valid) return;
+    for (const q of lesson.quiz) {
+      if (quizAnswers[q.id] !== undefined && quizAnswers[q.id] !== q.correctAnswer) schedule(currentUser.id, lesson.id, "quiz/" + q.id);
+    }
 
     const bestScore = Math.max(evaluation.scorePercent, currentUser.quizScores[lesson.id] ?? 0);
     setQuizScore(bestScore);
@@ -582,9 +586,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       ===================================================================== */}
       {(stepFilter === 'all' || stepFilter === '1-teoria') && (
         <div className="space-y-4">
-          {!formPilot && stepFilter === '1-teoria' && (
-            <LessonScene key={lesson.id} lesson={lesson} isEn={isEn} language={defaultExampleLang} />
-          )}
+          <LessonScene key={currentUser.id + lesson.id + language} uid={currentUser.id} lesson={lesson} en={isEn} />
           {/* Unified Lesson Overview Panel (Analogy + Collapsible Objectives & Mini-Glossary) */}
           <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 overflow-hidden shadow-lg">
             {/* Top Banner: Simple Analogy + Toggle Button for Objectives/Glossary */}

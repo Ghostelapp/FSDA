@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 
 interface CodeEditorProps {
+  practiceOnly?: boolean;
   mobileWorkshop?: boolean;
   exercise: InteractiveExercise;
   onSuccess?: (code: { html: string; css: string; js: string }) => void;
@@ -64,6 +65,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   savedCode,
   onSave,
   mobileWorkshop = false,
+  practiceOnly = false,
   allowRuntimeSwitch = false,
   defaultDifficulty,
 }) => {
@@ -249,7 +251,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleRunAndValidate = async () => {
-    if (!currentUser.isPro && currentLives <= 0) {
+    if (!practiceOnly && !currentUser.isPro && currentLives <= 0) {
       setIsLivesModalOpen(true);
       return;
     }

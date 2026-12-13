@@ -1,9 +1,10 @@
+import { ScheduledReviews } from "./LessonScene";
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { RotateCcw, AlertTriangle, CheckCircle2, ArrowRight, BookOpen, Sparkles, Heart, Crown } from 'lucide-react';
 
 export const ReviewCenterView: React.FC = () => {
-  const { weakAreas, setActiveTab, currentUser, setIsLivesModalOpen, livesInfo, language } = useApp();
+  const { allLessons, weakAreas, setActiveTab, currentUser, setIsLivesModalOpen, livesInfo, language } = useApp();
   const isEn = language === 'en';
 
   const isPro = currentUser.isPro;
@@ -34,6 +35,7 @@ export const ReviewCenterView: React.FC = () => {
         </p>
       </div>
 
+      <ScheduledReviews key={currentUser.id + language} uid={currentUser.id} lessons={allLessons} en={isEn}/>
       {/* Hearts Recovery Card */}
       <div className="p-5 rounded-2xl border border-rose-500/30 bg-gradient-to-r from-rose-950/30 via-slate-900 to-indigo-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
