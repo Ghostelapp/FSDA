@@ -145,4 +145,38 @@ test('SSV uses LEVEL_TIERS for level calculation, awards +20 XP at full hearts, 
   assert.ok((data.get('users/student')?.unlockedBadges as string[])?.includes('xp-500'));
 });
 
-
+test('SSV accepts default AdMob reward_item/reward_amount values on iOS ad unit 8368814603', async t => {
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    keys: [{ keyId: 10, pem: publicKey.export({ type: 'spki', format: 'pem' }) }],
+  }));
+  const now = Date.now();
+  const tokHeart = '66666666-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const data = new Map<string, Record<string, unknown>>([
+    ['admobHeartSessions/' + tokHeart, { uid: 'student', started: now, rewardType: 'heart' }],
+    ['users/student', { status: 'active', lives: 2, maxLives: 5, xp: 100, level: 1 }],
+  ]);
+  const tx = {
+    get: async (ref: string) => ({ data: () => data.get(ref), exists: data.has(ref) }),
+    create: (ref: string, value: Record<string, unknown>) => { assert.ok(!data.has(ref)); data.set(ref, value); },
+    update: (ref: string, value: Record<string, unknown>) => data.set(ref, { ...data.get(ref), ...value }),
+    set: (ref: string, value: Record<string, unknown>) => data.set(ref, { ...data.get(ref), ...value }),
+  };
+  const db = {
+    collection: (name: string) => ({ doc: (id: string) => name + '/' + id }),
+    runTransaction: (fn: (value: typeof tx) => Promise<void>) => fn(tx),
+  };
+  const { callback } = admobHearts(db as never);
+  const payload =
+    'ad_unit=8368814603&custom_data=' +
+    tokHeart +
+    '&reward_amount=10&reward_item=Reward&timestamp=' +
+    now +
+    '&transaction_id=tx.default:reward';
+  const signature = sign('sha256', Buffer.from(payload), privateKey).toString('base64url');
+  const url = '/?' + payload + '&signature=' + signature + '&key_id=10';
+  let code = 0;
+  await callback({ originalUrl: url } as never, { sendStatus: (value: number) => { code = value; } } as never);
+  assert.equal(code, 200);
+  assert.equal(data.get('users/student')?.lives, 3);
+});

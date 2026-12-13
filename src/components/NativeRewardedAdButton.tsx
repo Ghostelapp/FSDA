@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { beginAdmobHeart, NativeAdmobRewardType } from '../firebase';
 import { useApp } from '../context/AppContext';
+import { soundManager } from '../utils/audioFx';
 import { Play, Sparkles, CheckCircle2 } from 'lucide-react';
 
 interface NativeRewardedAdButtonProps {
@@ -52,13 +53,30 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   className = '',
   dataTestId,
 }) => {
+  const { currentUser } = useApp();
   const { bridge, hasNativeAdmobBridge, isEligible, isEn } = useRewardedAvailability();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [completedOnce, setCompletedOnce] = useState(false);
+  const [awaitingBaseline, setAwaitingBaseline] = useState<{
+    xp: number;
+    lives: number;
+    streakFreezes: number;
+  } | null>(null);
   const pendingTokenRef = useRef<string | null>(null);
   const onRewardEarnedRef = useRef(onRewardEarned);
   onRewardEarnedRef.current = onRewardEarned;
+  const userSnapshotRef = useRef({
+    xp: currentUser.xp,
+    lives: currentUser.lives ?? 5,
+    streakFreezes: currentUser.streakFreezes ?? 0,
+  });
+  userSnapshotRef.current = {
+    xp: currentUser.xp,
+    lives: currentUser.lives ?? 5,
+    streakFreezes: currentUser.streakFreezes ?? 0,
+  };
+
   useEffect(() => {
     if (!isEligible || !hasNativeAdmobBridge) return;
     function onResult(event: Event) {
@@ -70,6 +88,7 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       if (detail.status === 'pending' || detail.status === 'demo') {
         setCompletedOnce(true);
         if (detail.status === 'pending') {
+          setAwaitingBaseline({ ...userSnapshotRef.current });
           onRewardEarnedRef.current?.();
           setMessage(
             isEn
@@ -97,6 +116,42 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       pendingTokenRef.current = null;
     };
   }, [bridge, hasNativeAdmobBridge, isEligible, isEn]);
+
+  useEffect(() => {
+    if (!awaitingBaseline) return;
+    const livesDelta = (currentUser.lives ?? 5) - awaitingBaseline.lives;
+    const xpDelta = currentUser.xp - awaitingBaseline.xp;
+    const freezeDelta = (currentUser.streakFreezes ?? 0) - awaitingBaseline.streakFreezes;
+
+    if (livesDelta > 0 || xpDelta > 0 || freezeDelta > 0) {
+      setAwaitingBaseline(null);
+      const confirmationText =
+        livesDelta > 0
+          ? isEn
+            ? `+${livesDelta} ❤️ Heart added to your account!`
+            : `+${livesDelta} ❤️ Serce zostało dopisane do Twojego konta!`
+          : freezeDelta > 0
+          ? isEn
+            ? `+${freezeDelta} Streak Freeze Shield added to your account!`
+            : `+${freezeDelta} Tarcza Serii została dopisana do Twojego konta!`
+          : isEn
+          ? `+${xpDelta} XP added to your account!`
+          : `+${xpDelta} XP zostało dopisane do Twojego konta!`;
+      setMessage(confirmationText);
+      soundManager.playSuccess();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setAwaitingBaseline(null);
+      setMessage(
+        isEn
+          ? 'Server confirmation is taking longer than expected. Check your balance shortly or verify SSV settings.'
+          : 'Potwierdzenie z serwera trwa dłużej niż zwykle. Jeśli nagroda nie pojawi się za chwilę, sprawdź konfigurację SSV.'
+      );
+    }, 20000);
+    return () => clearTimeout(timer);
+  }, [awaitingBaseline, currentUser.lives, currentUser.xp, currentUser.streakFreezes, isEn]);
 
   if (!isEligible) return null;
 
