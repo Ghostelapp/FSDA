@@ -1,3 +1,4 @@
+import { InterviewDrills } from './InterviewDrills';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
@@ -465,6 +466,7 @@ Write debounce(fn, delayMs) which delays invoking fn until delayMs milliseconds 
         </div>
       </div>
 
+      <div hidden={isTimerRunning}><InterviewDrills key={currentUser.id} en={isEn} /></div>
       {/* Task Selector Tabs */}
       <div className="flex flex-wrap gap-2">
         {TASKS.map((task, idx) => (
