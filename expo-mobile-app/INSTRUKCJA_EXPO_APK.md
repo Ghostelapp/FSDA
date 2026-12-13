@@ -1,37 +1,27 @@
-# Generowanie pliku .APK oraz .AAB przez Expo (EAS Build w chmurze)
+# Full Stack Academy 3.2.5 (18)
 
-Dzięki skonfigurowanemu projektowi **Expo (React Native + EAS Build)** nie musisz instalować na komputerze programu Android Studio, Java JDK 17 ani Android SDK. Cała kompilacja pliku **`.apk`** (do bezpośredniej instalacji na telefonie) oraz **`.aab`** (do sklepu Google Play) odbywa się na serwerach chmurowych Expo!
+Projekt Expo dla iOS i Androida ma identyfikator `com.fullstackacademy.app`. Buduj z katalogu expo-mobile-app. Do EAS używaj konta i projektu powiązanych z poprzednim wydaniem. Jeśli brakuje połączenia, wybierz istniejący projekt przez `npx eas-cli init --id ID_PROJEKTU`.
 
----
+## Przygotowanie
 
-## Krok po kroku (3 polecenia w terminalu):
-
-### 1. Rozpakuj pobrane archiwum `fullstack-academy-expo-apk.zip` i wejdź do folderu:
 ```bash
-cd expo-mobile-app
 npm install
-```
-
-### 2. Zaloguj się na darmowe konto Expo (jeśli jeszcze nie masz, założysz je na https://expo.dev):
-```bash
 npx eas-cli login
+npx eas-cli project:info
 ```
 
-### 3. Wygeneruj plik `.APK` (do bezpośredniej instalacji na telefonie Android):
+## Wersja sklepowa
+
 ```bash
-npx eas-cli build -p android --profile preview
+npx eas-cli build --platform all --profile production
 ```
-- Podczas pierwszego uruchomienia `eas-cli` zapyta:
-  - `Would you like to automatically create an EAS project?` -> wybierz **Y (Tak)**
-  - `Generate a new Android Keystore?` -> wybierz **Y (Tak)** (lub zaimportuj dołączony klucz `android.keystore`)
-- Po około 3–5 minutach w terminalu pojawi się **bezpośredni link do pobrania pliku `.apk`** oraz **kod QR**, który możesz zeskanować aparatem w telefonie i od razu zainstalować aplikację!
 
----
+Powstaną dwa osobne zadania EAS dla IPA i AAB. Publikacja wymaga oddzielnej wysyłki do sklepów. Przed wysyłką porównaj numery kompilacji z historią w obu konsolach. Potwierdź zgodność certyfikatu przesyłania z Google Play. Nie importuj kluczy z archiwów pobranych z publicznych stron. Jeżeli dawny klucz był udostępniony publicznie, najpierw przeprowadź jego wymianę w Play Console i EAS.
 
-## Jak wygenerować plik `.AAB` do sklepu Google Play Console?
+## APK do testów
 
-Gdy będziesz chciał wgrać paczkę do **Google Play Console** (sekcja *Produkcja*), uruchom profil produkcyjny:
 ```bash
-npx eas-cli build -p android --profile production
+npx eas-cli build --platform android --profile preview
 ```
-To polecenie wygeneruje podpisany plik **`.aab` (Android App Bundle)** zgodny z wymogami Google Play Store.
+
+Sprawdź otwarcie kursu, logowanie, zadanie Debug Lab, zachowanie XP po ponownym uruchomieniu oraz brak reklam w Junior. W Androidzie produkcyjne reklamy pozostają wyłączone do czasu konfiguracji własnego identyfikatora aplikacji, jednostek reklamowych oraz weryfikacji serwerowej. Na iOS testuj reklamy za pomocą profilu admob-test.
