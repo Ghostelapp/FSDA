@@ -69,3 +69,17 @@ test('portfolio build inputs, server output isolation and reproducible capstone 
     }
   }
 });
+
+test('activate updated quizzes only after both scoring functions are ready', async () => {
+  const { supportsFiveQuestions, QUIZ_VERSION } = await import('./quizRollout');
+  assert.equal(await supportsFiveQuestions(async () => QUIZ_VERSION), true);
+  assert.equal(await supportsFiveQuestions(async name => name === 'completeLesson' ? undefined : QUIZ_VERSION), false);
+  assert.equal(await supportsFiveQuestions(async () => { throw new Error('offline'); }), false);
+  const { getLegacyModules } = await import('../data/modulesData');
+  for (const lesson of getLegacyModules().flatMap(m => m.lessons)) {
+    const current = lessons.find(l => l.id === lesson.id)!;
+    const oldAnswers = Object.fromEntries(lesson.quiz.map(q => [q.id, q.correctAnswer]));
+    assert.equal(lesson.quiz.length, 3);
+    assert.equal(evaluateLessonQuiz(quizForSubmission(current, oldAnswers), oldAnswers).scorePercent, 100);
+  }
+});

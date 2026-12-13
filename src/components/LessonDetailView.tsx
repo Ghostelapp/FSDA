@@ -1480,8 +1480,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                       {isEn
-                        ? `Knowledge verification • 4 of 5 required (${REQUIRED_QUIZ_SCORE}%)`
-                        : `Weryfikacja wiedzy • Wymagane 4 z 5 (${REQUIRED_QUIZ_SCORE}%)`}
+                        ? `Knowledge verification • ${Math.ceil(lesson.quiz.length * REQUIRED_QUIZ_SCORE / 100)} of ${lesson.quiz.length} required (${REQUIRED_QUIZ_SCORE}%)`
+                        : `Weryfikacja wiedzy • Wymagane ${Math.ceil(lesson.quiz.length * REQUIRED_QUIZ_SCORE / 100)} z ${lesson.quiz.length} (${REQUIRED_QUIZ_SCORE}%)`}
                     </span>
                     <h2 className="text-lg sm:text-xl font-bold text-white">
                       {isEn
