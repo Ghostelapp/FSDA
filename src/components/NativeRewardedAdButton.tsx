@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { beginAdmobHeart, NativeAdmobRewardType } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db, beginAdmobHeart, NativeAdmobRewardType } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
 import { Play, Sparkles, CheckCircle2 } from 'lucide-react';
@@ -58,25 +59,10 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [completedOnce, setCompletedOnce] = useState(false);
-  const [awaitingBaseline, setAwaitingBaseline] = useState<{
-    xp: number;
-    lives: number;
-    streakFreezes: number;
-  } | null>(null);
+  const [session, setSession] = useState<string | null>(null);
   const pendingTokenRef = useRef<string | null>(null);
   const onRewardEarnedRef = useRef(onRewardEarned);
   onRewardEarnedRef.current = onRewardEarned;
-  const userSnapshotRef = useRef({
-    xp: currentUser.xp,
-    lives: currentUser.lives ?? 5,
-    streakFreezes: currentUser.streakFreezes ?? 0,
-  });
-  userSnapshotRef.current = {
-    xp: currentUser.xp,
-    lives: currentUser.lives ?? 5,
-    streakFreezes: currentUser.streakFreezes ?? 0,
-  };
-
   useEffect(() => {
     if (!isEligible || !hasNativeAdmobBridge) return;
     function onResult(event: Event) {
@@ -86,17 +72,16 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
       setBusy(false);
 
       if (detail.status === 'pending' || detail.status === 'demo') {
-        setCompletedOnce(true);
+
         if (detail.status === 'pending') {
-          setAwaitingBaseline({ ...userSnapshotRef.current });
-          onRewardEarnedRef.current?.();
+          setSession(detail.token);
           setMessage(
             isEn
               ? 'Ad completed! Verifying your reward on the server...'
               : 'Reklama obejrzana! Trwa serwerowe przyznawanie nagrody...'
           );
         } else {
-          setMessage(isEn ? 'Test ad completed!' : 'Reklama testowa zakończona!');
+          setMessage(isEn ? 'Test ad only. No account reward.' : 'Reklama testowa. Nie przyznaje nagrody na koncie.');
         }
       } else if (detail.status === 'unavailable') {
         setMessage(
@@ -118,40 +103,32 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
   }, [bridge, hasNativeAdmobBridge, isEligible, isEn]);
 
   useEffect(() => {
-    if (!awaitingBaseline) return;
-    const livesDelta = (currentUser.lives ?? 5) - awaitingBaseline.lives;
-    const xpDelta = currentUser.xp - awaitingBaseline.xp;
-    const freezeDelta = (currentUser.streakFreezes ?? 0) - awaitingBaseline.streakFreezes;
-
-    if (livesDelta > 0 || xpDelta > 0 || freezeDelta > 0) {
-      setAwaitingBaseline(null);
-      const confirmationText =
-        livesDelta > 0
-          ? isEn
-            ? `+${livesDelta} ❤️ Heart added to your account!`
-            : `+${livesDelta} ❤️ Serce zostało dopisane do Twojego konta!`
-          : freezeDelta > 0
-          ? isEn
-            ? `+${freezeDelta} Streak Freeze Shield added to your account!`
-            : `+${freezeDelta} Tarcza Serii została dopisana do Twojego konta!`
-          : isEn
-          ? `+${xpDelta} XP added to your account!`
-          : `+${xpDelta} XP zostało dopisane do Twojego konta!`;
-      setMessage(confirmationText);
+    if (!session || !isEligible) return;
+    let active = true;
+    const finish = (text: string) => {
+      active = false;
+      setSession(null);
+      setMessage(text);
+    };
+    const delayed = () => {
+      if (active) finish(isEn ? 'Reward not confirmed. Check your balance later.' : 'Brak potwierdzenia nagrody. Sprawdź saldo później.');
+    };
+    // A snapshot also delivers an award committed before the native ad closed.
+    const unsubscribe = onSnapshot(doc(db, 'admobHeartSessions', session), snapshot => {
+      const row = snapshot.data();
+      if (!active || !row?.redeemed || row.uid !== currentUser.id || snapshot.metadata.hasPendingWrites) return;
+      if (row.outcome === 'limit') return finish(isEn ? 'Daily reward limit reached.' : 'Osiągnięto dzienny limit nagród.');
+      if (row.outcome === 'ineligible') return finish(isEn ? 'Account not eligible.' : 'Nagroda niedostępna dla tego konta.');
+      if (row.outcome !== 'granted' || !row.award) return delayed();
+      const unit = row.award.unit === 'heart' ? '❤️' : row.award.unit === 'freeze' ? (isEn ? 'Streak Freeze' : 'Tarcza Serii') : 'XP';
+      finish('+' + row.award.amount + ' ' + unit + (isEn ? ' added!' : ' na koncie!'));
+      setCompletedOnce(true);
+      onRewardEarnedRef.current?.();
       soundManager.playSuccess();
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setAwaitingBaseline(null);
-      setMessage(
-        isEn
-          ? 'Server confirmation is taking longer than expected. Check your balance shortly or verify SSV settings.'
-          : 'Potwierdzenie z serwera trwa dłużej niż zwykle. Jeśli nagroda nie pojawi się za chwilę, sprawdź konfigurację SSV.'
-      );
-    }, 20000);
-    return () => clearTimeout(timer);
-  }, [awaitingBaseline, currentUser.lives, currentUser.xp, currentUser.streakFreezes, isEn]);
+    }, delayed);
+    const timer = setTimeout(delayed, 60000);
+    return () => { active = false; clearTimeout(timer); unsubscribe(); };
+  }, [session, currentUser.id, isEligible, isEn]);
 
   if (!isEligible) return null;
 
@@ -185,7 +162,7 @@ export const NativeRewardedAdButton: React.FC<NativeRewardedAdButtonProps> = ({
     <div className="space-y-1.5">
       <button
         type="button"
-        disabled={busy || (completedOnce && rewardType !== 'heart')}
+        disabled={busy || !!session || (completedOnce && rewardType !== 'heart')}
         onClick={handleWatch}
         data-testid={dataTestId || `native-rewarded-ad-${rewardType}`}
         className={

@@ -29,6 +29,7 @@ const CertificateView = React.lazy(() => import('./components/CertificateView').
 const ReviewCenterView = React.lazy(() => import('./components/ReviewCenterView').then(({ ReviewCenterView }) => ({ default: ReviewCenterView })));
 const AdminPanelView = React.lazy(() => import('./components/AdminPanelView').then(({ AdminPanelView }) => ({ default: AdminPanelView })));
 const PromoAssetsPanel = React.lazy(() => import('./components/PromoAssetsPanel').then(({ PromoAssetsPanel }) => ({ default: PromoAssetsPanel })));
+const DebugLab = React.lazy(() => import('./components/DebugLab'));
 const TerminalSimulator = React.lazy(() => import('./components/TerminalSimulator').then(({ TerminalSimulator }) => ({ default: TerminalSimulator })));
 const SqlStudioView = React.lazy(() => import('./components/SqlStudioView').then(({ SqlStudioView }) => ({ default: SqlStudioView })));
 const MockInterviewView = React.lazy(() => import('./components/MockInterviewView').then(({ MockInterviewView }) => ({ default: MockInterviewView })));
@@ -230,6 +231,7 @@ const MainContent: React.FC = () => {
                   {activeTab === 'projects' && <ProjectsView />}
                   {activeTab === 'reviews' && <ReviewCenterView />}
                   {activeTab === 'certificate' && <CertificateView />}
+                  {activeTab === 'debug_lab' && <DebugLab key={currentUser.id} />}
                   {activeTab === 'terminal' && <TerminalSimulator />}
                   {activeTab === 'sql_studio' && <SqlStudioView />}
                   {activeTab === 'interview' && <MockInterviewView />}

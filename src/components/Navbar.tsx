@@ -20,7 +20,7 @@ import {
   Volume2,
   VolumeX,
   Database,
-  TerminalSquare,
+  Bug, TerminalSquare,
   Search,
   LogOut,
   LogIn,
@@ -495,6 +495,20 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
                 <NewsBadge targets={[id]} />
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('debug_lab');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left text-slate-200 hover:bg-slate-800"
+            >
+              <div className="flex items-center gap-2.5">
+                <Bug className="h-4 w-4 text-emerald-400" />
+                <span>Debug Lab</span>
+              </div>
+              <NewsBadge targets={['debug_lab']} />
+            </button>
             <button
               type="button"
               onClick={() => {

@@ -35,6 +35,7 @@ test('SSV grants one heart per signed session, tolerates retries and rejects alt
   assert.equal(await deliver(url), 200);
   assert.equal(await deliver(url), 200);
   assert.equal(data.get('users/student')?.lives, 1);
+  assert.deepEqual(data.get('admobHeartSessions/' + token)?.award, { unit: 'heart', amount: 1 });
 });
 
 test('SSV awards xp_bonus (+50 XP), streak_freeze (+1 shield), and hint (+10 XP) based on session rewardType', async t => {
@@ -81,6 +82,7 @@ test('SSV awards xp_bonus (+50 XP), streak_freeze (+1 shield), and hint (+10 XP)
   }
 
   assert.equal(await deliverSigned(tokXp, 'tx_xp'), 200);
+  assert.deepEqual(data.get('admobHeartSessions/' + tokXp)?.award, { unit: 'xp', amount: 50 });
   assert.equal(data.get('users/student')?.xp, 250);
   assert.equal(data.get('users/student')?.level, 2);
 
@@ -134,6 +136,7 @@ test('SSV uses LEVEL_TIERS for level calculation, awards +20 XP at full hearts, 
 
   // At 5/5 hearts, 'heart' reward grants +20 XP (440 -> 460), stays level 3 (400..799 in LEVEL_TIERS)
   assert.equal(await deliverSigned(tokFullHeart, 'tx_full_heart'), 200);
+  assert.deepEqual(data.get('admobHeartSessions/' + tokFullHeart)?.award, { unit: 'xp', amount: 20 });
   assert.equal(data.get('users/student')?.lives, 5);
   assert.equal(data.get('users/student')?.xp, 460);
   assert.equal(data.get('users/student')?.level, 3);

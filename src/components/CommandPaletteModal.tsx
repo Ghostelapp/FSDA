@@ -97,6 +97,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({ isOpen
         tab: 'career',
       },
       {
+        id: 'tool-debug', title: 'Debug Lab', subtitle: isEn ? 'Fix bugs' : 'Napraw błędy', categoryLabel: toolLabel, tab: 'debug_lab',
+      },
+      {
         id: 'tool-terminal',
         title: isEn ? 'Bash & Git Terminal' : 'Terminal Bash & Git',
         subtitle: isEn

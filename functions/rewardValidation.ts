@@ -1,3 +1,5 @@
+import { bugs, rewardKey } from '../src/data/debugLab';
+import { checkBug } from '../src/utils/debugChecks';
 import { getQuickJS, shouldInterruptAfterDeadline } from 'quickjs-emscripten';
 import {
   API_MISSIONS,
@@ -120,6 +122,13 @@ export async function getVerifiedActivityRewardAmount(
       cardIds.some((cardId) => typeof cardId !== 'string' || !deckIds.has(cardId))
     ) return null;
     return 25;
+  }
+
+  if (rewardId.startsWith('debug-lab-')) {
+    const bug = bugs.find(item => rewardKey(item) === rewardId);
+    if (!bug || typeof proof.code !== 'string' || proof.code.length > 4000) return null;
+    const results = checkBug(bug, proof.code, bug.slot ? undefined : await getQuickJS());
+    return results.length && results.every(row => row.ok) ? bug.level * 10 : null;
   }
 
   if (rewardId.startsWith('api-')) {

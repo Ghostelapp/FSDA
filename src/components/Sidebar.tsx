@@ -21,7 +21,7 @@ import {
   ChevronUp,
   Database,
   Briefcase,
-  TerminalSquare,
+  Bug, TerminalSquare,
   Send,
   Cpu,
   Trophy,
@@ -73,6 +73,7 @@ export const Sidebar: React.FC = () => {
     ? [
         { id: 'api_studio', label: 'REST API Studio', icon: Send },
         { id: 'event_loop', label: 'Event Loop Visualizer', icon: Cpu },
+        { id: 'debug_lab', label: 'Debug Lab', icon: Bug },
         { id: 'terminal', label: 'Bash / Git Terminal', icon: TerminalSquare },
         { id: 'sql_studio', label: 'SQL Database Studio', icon: Database },
         { id: 'interview', label: 'Live Coding (Mock Exam)', icon: Briefcase },
@@ -81,6 +82,7 @@ export const Sidebar: React.FC = () => {
     : [
         { id: 'api_studio', label: 'Studio REST API', icon: Send },
         { id: 'event_loop', label: 'Wizualizator Event Loop', icon: Cpu },
+        { id: 'debug_lab', label: 'Debug Lab', icon: Bug },
         { id: 'terminal', label: 'Terminal Bash / Git', icon: TerminalSquare },
         { id: 'sql_studio', label: 'Studio Bazy SQL', icon: Database },
         { id: 'interview', label: 'Live Coding (Egzamin)', icon: Briefcase },

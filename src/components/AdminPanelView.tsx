@@ -1,5 +1,5 @@
 import { Readers } from './ReleaseCenter';
-import { destinations, fortnight, terminalUpdate, type Destination, type Release } from '../utils/releases';
+import { destinations, fortnight, debugUpdate, terminalUpdate, type Destination, type Release } from '../utils/releases';
 import { SupportDesk } from './SupportDesk';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
@@ -1102,6 +1102,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
               {isEn ? `Published Announcements (${announcements.length}):` : `Opublikowane ogłoszenia (${announcements.length}):`}
             </h3>
             <div className="rounded-xl border border-slate-800 p-3 text-xs text-slate-300">
+              {debugUpdate(isEn).title} · <Readers id={debugUpdate(isEn).id}/><br/>
               {terminalUpdate(isEn).title} · <Readers id={terminalUpdate(isEn).id}/>
             </div>
             {announcements.map((ann) => (
