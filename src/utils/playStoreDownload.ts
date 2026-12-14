@@ -18,7 +18,7 @@ registerRootComponent(App);
 export const EXPO_PACKAGE_JSON = JSON.stringify(
   {
     name: 'fullstack-academy-expo',
-    version: '3.2.4',
+    version: '3.2.5',
     private: true,
     main: 'index.js',
     scripts: {
@@ -69,7 +69,7 @@ const EXPO_APP_JSON = JSON.stringify(
     expo: {
       name: 'Full Stack Academy',
       slug: 'fullstack-academy',
-      version: '3.2.4',
+      version: '3.2.5',
       orientation: 'default',
       icon: './assets/icon.png',
       userInterfaceStyle: 'dark',
@@ -82,7 +82,7 @@ const EXPO_APP_JSON = JSON.stringify(
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.fullstackacademy.app',
-        buildNumber: '17',
+        buildNumber: '18',
         icon: './assets/ios-icon-1024x1024.png',
         associatedDomains: [`applinks:${PRODUCTION_HOST}`, `webcredentials:${PRODUCTION_HOST}`],
         config: {
@@ -121,7 +121,7 @@ const EXPO_APP_JSON = JSON.stringify(
       },
       android: {
         package: 'com.fullstackacademy.app',
-        versionCode: 13,
+        versionCode: 18,
         adaptiveIcon: {
           foregroundImage: './assets/adaptive-icon.png',
           backgroundColor: '#020617',
@@ -793,10 +793,11 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
     return;
   }
 
-  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
-  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
-  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
+  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.keystore\ncredentials.json\n.env*\n*.pem\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
+  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n*.jks\n*.keystore\n*.key\n*.pem\n*.p8\n*.p12\ncredentials.json\n*.mobileprovision\n`;
+  const [appConfig, dynamicConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
     import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/app.config.js?raw'),
     import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
     import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
     import('../../expo-mobile-app/App.tsx?raw'),
@@ -812,6 +813,7 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: appConfig.default },
+    { path: 'expo-mobile-app/app.config.js', data: dynamicConfig.default },
     { path: 'expo-mobile-app/eas.json', data: eas.default },
     { path: 'expo-mobile-app/App.tsx', data: app.default },
     { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },
@@ -844,10 +846,11 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
  * a fresh PKZIP archive in memory if a proxy or cached Service Worker alters the stream.
  */
 export async function downloadVerifiedPlayStoreZip(): Promise<void> {
-  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
-  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
-  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
+  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.keystore\ncredentials.json\n.env*\n*.pem\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
+  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n*.jks\n*.keystore\n*.key\n*.pem\n*.p8\n*.p12\ncredentials.json\n*.mobileprovision\n`;
+  const [appConfig, dynamicConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
     import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/app.config.js?raw'),
     import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
     import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
     import('../../expo-mobile-app/App.tsx?raw'),
@@ -863,6 +866,7 @@ export async function downloadVerifiedPlayStoreZip(): Promise<void> {
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: appConfig.default },
+    { path: 'expo-mobile-app/app.config.js', data: dynamicConfig.default },
     { path: 'expo-mobile-app/eas.json', data: eas.default },
     { path: 'expo-mobile-app/App.tsx', data: app.default },
     { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },
@@ -918,10 +922,11 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     return;
   }
 
-  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
-  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
-  const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
+  const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.keystore\ncredentials.json\n.env*\n*.pem\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
+  const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n*.jks\n*.keystore\n*.key\n*.pem\n*.p8\n*.p12\ncredentials.json\n*.mobileprovision\n`;
+  const [appConfig, dynamicConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
     import('../../expo-mobile-app/app.json?raw'),
+    import('../../expo-mobile-app/app.config.js?raw'),
     import('../../expo-mobile-app/plugins/withIosSceneLifecycle.js?raw'),
     import('../../expo-mobile-app/plugins/SceneDelegate.swift?raw'),
     import('../../expo-mobile-app/App.tsx?raw'),
@@ -936,6 +941,7 @@ export async function downloadVerifiedIosZip(): Promise<void> {
     { path: 'expo-mobile-app/index.js', data: EXPO_INDEX_JS },
     { path: 'expo-mobile-app/metro.config.js', data: EXPO_METRO_CONFIG_JS },
     { path: 'expo-mobile-app/app.json', data: appConfig.default },
+    { path: 'expo-mobile-app/app.config.js', data: dynamicConfig.default },
     { path: 'expo-mobile-app/eas.json', data: eas.default },
     { path: 'expo-mobile-app/App.tsx', data: app.default },
     { path: 'expo-mobile-app/TestBanner.tsx', data: banner.default },

@@ -15,7 +15,7 @@ const IOS_BANNER_UNIT_ID = 'ca-app-pub-4030062340198648/2357784493';
 const IOS_REWARDED_UNIT_ID = 'ca-app-pub-4030062340198648/8368814603';
 const ANDROID_BANNER_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER_ID || '';
 const ANDROID_REWARDED_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED_ID || '';
-const INTERSTITIAL_UNIT_ID = process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || '';
+const INTERSTITIAL_UNIT_ID = Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ID || '' : '';
 
 const INTERSTITIAL_COOLDOWN_MS = 15 * 60 * 1000;
 let lastInterstitialShownAt = 0;
@@ -23,7 +23,7 @@ let lastInterstitialShownAt = 0;
 function resolveBannerUnitId(live: boolean): string {
   if (!live) return TestIds.ADAPTIVE_BANNER;
   if (Platform.OS === 'android') {
-    return ANDROID_BANNER_UNIT_ID || TestIds.ADAPTIVE_BANNER;
+    return ANDROID_BANNER_UNIT_ID;
   }
   return IOS_BANNER_UNIT_ID;
 }

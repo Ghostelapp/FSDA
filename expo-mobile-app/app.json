@@ -2,6 +2,7 @@
   "expo": {
     "name": "Full Stack Academy",
     "slug": "fullstack-academy",
+    "owner": "coda666",
     "version": "3.2.5",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -85,7 +86,8 @@
       ]
     ],
     "extra": {
-      "appUrl": "https://fsda.tech/app"
+      "appUrl": "https://fsda.tech/app",
+      "eas": { "projectId": "c9ec5dfc-bbbf-412c-b607-b8e09751a524" }
     }
   }
 }

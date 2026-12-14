@@ -17,3 +17,6 @@ yarn-error.*
 /android/
 *.keystore
 credentials.json
+
+*.pem
+.env*

@@ -78,7 +78,7 @@ const outExpoZipPath = path.join(rootDir, 'public/fullstack-academy-expo-apk.zip
 fs.writeFileSync(outExpoZipPath, Buffer.from(expoZipBytes));
 console.log(`Successfully built valid Expo ZIP archive: ${outExpoZipPath} (${expoZipBytes.length} bytes, ${expoEntries.length} files)`);
 
-// B. Build complete Google Play + Expo + Android TWA archive: public/fullstack-academy-google-play-pack.zip
+// B. Build complete Google Play + Expo + Android TWA archive: build/fullstack-academy-google-play-pack.zip
 const fullEntries: ZipEntryInput[] = [
   {
     path: 'INSTRUKCJA_SZYBKI_START.txt',
@@ -122,7 +122,8 @@ if (fs.existsSync(iosIconSource)) {
   fs.copyFileSync(iosIconSource, path.join(expoAssetsDir, 'ios-icon-1024x1024.png'));
 }
 
-const outFullZipPath = path.join(rootDir, 'public/fullstack-academy-google-play-pack.zip');
+const outFullZipPath = path.join(rootDir, 'build/fullstack-academy-google-play-pack.zip');
+fs.mkdirSync(path.dirname(outFullZipPath), { recursive: true });
 fs.writeFileSync(outFullZipPath, Buffer.from(fullZipBytes));
 console.log(`Successfully built valid Full ZIP archive: ${outFullZipPath} (${fullZipBytes.length} bytes, ${fullEntries.length} files)`);
 

@@ -1,3 +1,4 @@
+import { confirmedRewards } from '../utils/confirmedRewards';
 import { InterviewDrills } from './InterviewDrills';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
@@ -40,7 +41,7 @@ interface InterviewTask {
 }
 
 export const MockInterviewView: React.FC = () => {
-  const { currentUser, awardCustomXp, language } = useApp();
+  const { currentUser, awardCustomXp, language, firebaseUid } = useApp();
   const isEn = language === 'en';
 
   const TASKS_PL: InterviewTask[] = [
@@ -247,13 +248,7 @@ Write debounce(fn, delayMs) which delays invoking fn until delayMs milliseconds 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [testResults, setTestResults] = useState<{ passed: boolean; message: string }[] | null>(null);
   const [activeHintIdx, setActiveHintIdx] = useState<number>(-1);
-  const [isCompleted, setIsCompleted] = useState<boolean>(() =>
-    Boolean(currentUser.claimedRewards?.includes(`interview-${currentTask.id}`))
-  );
-
-  useEffect(() => {
-    setIsCompleted(Boolean(currentUser.claimedRewards?.includes(`interview-${currentTask.id}`)));
-  }, [currentTask.id, currentUser.claimedRewards]);
+  const isCompleted = confirmedRewards(currentUser, firebaseUid).has(`interview-${currentTask.id}`);
 
   useEffect(() => {
     const otherStarter = (isEn ? TASKS_PL : TASKS_EN)[selectedTaskIdx]?.starterCode;
@@ -283,7 +278,6 @@ Write debounce(fn, delayMs) which delays invoking fn until delayMs milliseconds 
     setIsTimerRunning(false);
     setTestResults(null);
     setActiveHintIdx(-1);
-    setIsCompleted(Boolean(currentUser.claimedRewards?.includes(`interview-${task.id}`)));
   };
 
   const formatTimer = (secs: number) => {
@@ -400,13 +394,12 @@ Write debounce(fn, delayMs) which delays invoking fn until delayMs milliseconds 
       setTestResults(results);
 
       if (allPassed) {
-        awardCustomXp(
+        if (!isCompleted) awardCustomXp(
           currentTask.xpReward,
           `${isEn ? 'Live Coding Challenge' : 'Zadanie Live Coding'}: ${currentTask.title}`,
           `interview-${currentTask.id}`,
           { code: userCode }
         );
-        setIsCompleted(true);
         setIsTimerRunning(false);
         soundManager.playSuccess();
       } else {
@@ -551,7 +544,7 @@ Write debounce(fn, delayMs) which delays invoking fn until delayMs milliseconds 
                         : isEn ? 'Some tests failed' : 'Niektóre testy nie przeszły pomyślnie'}
                     </span>
                   </span>
-                  {allTestsPassed && (
+                  {allTestsPassed && isCompleted && (
                     <span className="text-xs font-mono font-bold text-amber-300">
                       +{currentTask.xpReward} XP {isEn ? 'Unlocked!' : 'Odblokowane!'}
                     </span>

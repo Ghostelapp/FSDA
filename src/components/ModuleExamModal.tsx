@@ -1,5 +1,6 @@
+import { confirmedRewards } from '../utils/confirmedRewards';
 import { ProjectExam } from './ProjectExam';
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../context/AppContext';
 import { getModuleExam } from '../data/moduleExams';
 import { CodeEditor } from './CodeEditor';
@@ -16,19 +17,16 @@ export const ModuleExamModal: React.FC<ModuleExamModalProps> = ({
   moduleTitle,
   onClose,
 }) => {
-  const { currentUser, awardCustomXp, language } = useApp();
+  const { currentUser, awardCustomXp, language, firebaseUid } = useApp();
   const isEn = language === 'en';
   const exam = getModuleExam(moduleId, language);
   const rewardId = `module-exam-${moduleId}`;
-  const alreadyPassed = Boolean(currentUser.claimedRewards?.includes(rewardId));
-  const [justPassed, setJustPassed] = useState(false);
+  const isPassed = confirmedRewards(currentUser, firebaseUid).has(rewardId);
 
   if (!exam) return null;
 
-  const isPassed = alreadyPassed || justPassed;
-
   const handleExamSuccess = (code?: { html: string; css: string; js: string }) => {
-    setJustPassed(true);
+    if (isPassed) return;
     awardCustomXp(
       exam.xpReward,
       isEn
