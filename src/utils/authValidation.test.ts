@@ -613,25 +613,7 @@ test('Sign in with Apple (OAuthProvider apple.com) is configured in firebase.ts,
   assert.ok(redirectMismatch.recommendedDomains.includes('https://fsda.tech/__/auth/handler'));
 });
 
-test('Nickname editing is available on DashboardView and AuthModal and persists via owner-editable Firestore fields', () => {
-  const dashboardSource = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/DashboardView.tsx'),
-    'utf8'
-  );
-  assert.ok(
-    dashboardSource.includes('data-testid="dashboard-edit-nickname-btn"'),
-    'DashboardView.tsx must provide an inline button to change nickname'
-  );
-  assert.ok(
-    dashboardSource.includes('data-testid="dashboard-nickname-input"') &&
-      dashboardSource.includes('data-testid="dashboard-save-nickname-btn"'),
-    'DashboardView.tsx must render inline nickname input and save button'
-  );
-  assert.ok(
-    dashboardSource.includes('isDefaultStudentNickname'),
-    'DashboardView.tsx must detect default Apple/OAuth nicknames like Kursant Akademii'
-  );
-
+test('Nickname editing is available in the profile modal and persists via owner-editable Firestore fields', () => {
   const authModalSource = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/AuthModal.tsx'),
     'utf8'

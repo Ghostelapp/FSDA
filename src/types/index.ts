@@ -71,6 +71,7 @@ export interface User {
   lastGoalDate?: string;
   reminderSettings?: DailyReminderSettings;
   completedLessons: string[]; // lesson IDs
+  lessonCompletedAt?: Record<string, number>; // lesson ID to completion time in epoch milliseconds
   completedProjects: string[]; // project IDs
   quizScores: Record<string, number>; // lessonId -> percentage score
   unlockedBadges: string[]; // badge IDs

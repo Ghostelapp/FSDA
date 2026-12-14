@@ -1,3 +1,4 @@
+import { getNextLearningLesson } from '../utils/formLessonResume';
 import { JuniorLink, NewsBadge } from './ReleaseCenter';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
@@ -113,9 +114,9 @@ export const Sidebar: React.FC = () => {
         { id: 'contact', label: 'Centrum Wsparcia (Support)', icon: LifeBuoy },
       ];
 
-  const safeCompletedLessonsCount = Array.isArray(currentUser.completedLessons)
-    ? currentUser.completedLessons.length
-    : 0;
+  const completedLessons = new Set(currentUser.completedLessons ?? []);
+  const safeCompletedLessonsCount = allLessons.filter(lesson => completedLessons.has(lesson.id)).length;
+  const nextLesson = getNextLearningLesson(allLessons, completedLessons, currentUser.id);
   const safeWeeklyGoalMinutes =
     typeof currentUser.weeklyGoalMinutes === 'number' &&
     Number.isFinite(currentUser.weeklyGoalMinutes) &&
@@ -448,10 +449,11 @@ export const Sidebar: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setActiveTab('modules')}
+          onClick={() => nextLesson ? setActiveTab('lesson', nextLesson.id) : setActiveTab('certificate')}
+          disabled={allLessons.length === 0}
           className="mt-3 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-indigo-600/40 hover:bg-indigo-600 text-white text-[11px] font-semibold transition-colors"
         >
-          <span>{isEn ? 'Continue learning' : 'Kontynuuj naukę'}</span>
+          <span>{nextLesson ? (isEn ? 'Continue learning' : 'Kontynuuj naukę') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}</span>
           <ChevronRight className="h-3 w-3" />
         </button>
       </div>
