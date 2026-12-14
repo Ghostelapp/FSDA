@@ -6,7 +6,6 @@ import {
   API_MISSIONS,
   EVENT_LOOP_SCENARIOS,
   EVENT_LOOP_SCENARIOS_EN,
-  buildWeeklyLeaderboard,
   DAILY_CHALLENGES,
   DAILY_CHALLENGES_EN,
   FLASHCARDS_DECK,
@@ -145,13 +144,6 @@ test('Flashcards deck contains at least 36 unique cards across all 5 categories 
   assert.equal(categories.size, 5);
   const ids = new Set(FLASHCARDS_DECK.map((f) => f.id));
   assert.equal(ids.size, FLASHCARDS_DECK.length);
-});
-
-test('Weekly Leaderboard ranks users by XP and assigns leagues', () => {
-  const board = buildWeeklyLeaderboard(mockUser, [mockUser]);
-  assert.ok(board.length >= 7);
-  assert.equal(board[0].rank, 1);
-  assert.ok(board.some((entry) => entry.isCurrentUser && entry.league === 'Złota'));
 });
 
 test('SM-2 Flashcard scheduling updates intervals and ease factor', () => {

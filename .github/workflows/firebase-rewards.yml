@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Deploy the eight reward functions after checks
+        description: Deploy the nine reward functions after checks
         type: boolean
         default: false
   push:
@@ -69,4 +69,4 @@ jobs:
         if: github.event_name == 'push' || inputs.deploy
         run: >-
           firebase deploy --project fsda-1d673 --non-interactive
-          --only functions:verifyLessonExercise,functions:submitQuizAnswers,functions:completeLesson,functions:completeProject,functions:claimActivityReward,functions:updateLives,functions:beginAdmobHeart,functions:verifyAdmobHeart
+          --only functions:verifyLessonExercise,functions:submitQuizAnswers,functions:completeLesson,functions:completeProject,functions:claimActivityReward,functions:updateLives,functions:beginAdmobHeart,functions:verifyAdmobHeart,functions:getXpBoard

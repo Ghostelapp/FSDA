@@ -1,25 +1,23 @@
+import { XpBoard } from './XpBoard';
 import { confirmedRewards } from '../utils/confirmedRewards';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  buildWeeklyLeaderboard,
   DAILY_CHALLENGES,
   getLocalizedDailyChallenges,
   evaluateDailyChallenge,
   ChallengeEvalResult,
 } from '../utils/developerSimulators';
 import {
-  Trophy,
   Sparkles,
   CheckCircle2,
   XCircle,
   Play,
   Code2,
-  Crown,
 } from 'lucide-react';
 
 export const LeaderboardChallengeView: React.FC = () => {
-  const { currentUser, allUsers, awardCustomXp, language, firebaseUid } = useApp();
+  const { currentUser, awardCustomXp, language, firebaseUid } = useApp();
   const rewards = confirmedRewards(currentUser, firebaseUid);
   const isEn = language === 'en';
 
@@ -46,10 +44,6 @@ export const LeaderboardChallengeView: React.FC = () => {
     .filter(challenge => rewards.has(`daily-${challenge.id}`))
     .map(challenge => challenge.id);
 
-  const leaderboard = useMemo(
-    () => buildWeeklyLeaderboard(currentUser, allUsers, language),
-    [currentUser, allUsers, language]
-  );
 
   const handleRunTests = () => {
     const userCode = codeMap[activeChallenge.id] || '';
@@ -88,80 +82,7 @@ export const LeaderboardChallengeView: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Weekly League Leaderboard Table (6 cols) */}
-        <div className="lg:col-span-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-            <div className="flex items-center gap-2.5">
-              <Trophy className="h-5 w-5 text-amber-400" />
-              <div>
-                <h2 className="text-base font-bold text-white">
-                  {isEn ? 'Weekly Student Leaderboard' : 'Ranking Tygodniowy Kursantów'}
-                </h2>
-                <p className="text-xs text-slate-400">
-                  {isEn ? 'Live standings by total XP' : 'Aktualizacja na żywo według łącznego XP'}
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-semibold text-amber-300">
-              {isEn ? 'Fall 2026 Season' : 'Sezon Jesień 2026'}
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-800/80">
-            {leaderboard.map((entry) => (
-              <div
-                key={entry.id}
-                className={`flex items-center justify-between py-3 px-3 rounded-xl transition-colors ${
-                  entry.isCurrentUser ? 'bg-indigo-950/40 border border-indigo-500/30' : 'hover:bg-slate-950/50'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={`w-6 text-center font-mono text-xs font-bold tabular-nums ${
-                      entry.rank === 1
-                        ? 'text-amber-400'
-                        : entry.rank === 2
-                        ? 'text-slate-200'
-                        : entry.rank === 3
-                        ? 'text-amber-600'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    #{entry.rank}
-                  </span>
-
-                  <img
-                    src={entry.avatar}
-                    alt={entry.name}
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-lg object-cover bg-slate-800 shrink-0"
-                  />
-
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-white truncate">{entry.name}</p>
-                      {entry.rank === 1 && <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />}
-                    </div>
-                    <p className="text-[11px] text-slate-400">
-                      {isEn
-                        ? `${entry.displayLeague} League · ${entry.streakDays}d streak`
-                        : `Liga ${entry.displayLeague} · Seria ${entry.streakDays} dni`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right font-mono tabular-nums shrink-0">
-                  <p className="text-xs font-bold text-indigo-300">{entry.xp} XP</p>
-                  <p className="text-[10px] text-emerald-400">
-                    {isEn ? `+${entry.weeklyXp} this wk` : `+${entry.weeklyXp} w tym tyg.`}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Daily Coding Challenge (6 cols) */}
+        <XpBoard key={firebaseUid || "guest"} />
         <div className="lg:col-span-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2">

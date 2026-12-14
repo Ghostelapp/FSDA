@@ -173,7 +173,6 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 }) => {
   const {
     currentUser,
-    allUsers,
     allModules,
     livesInfo,
     setActiveTab,
@@ -270,8 +269,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     [language, cardDayShift]
   );
   const league = useMemo(
-    () => computeLeagueSummary(currentUser, allUsers, language),
-    [currentUser, allUsers, language]
+    () => computeLeagueSummary(currentUser, language),
+    [currentUser, language]
   );
   const missions = useMemo(
     () => computeDailyMissions(currentUser, mapSummary.totalLessonsCount, language),
@@ -1033,7 +1032,6 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
             </div>
           )}
 
-          {/* 4. Weekly League Card ("Liga Akademii") */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-white">{league.tierName}</h2>
@@ -1052,9 +1050,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               </div>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="text-xs font-semibold text-white">
-                  {isEn
-                    ? `Rank #${league.rankPosition} of ${league.totalParticipants}`
-                    : `Miejsce #${league.rankPosition} z ${league.totalParticipants}`}
+                  {league.xp} XP
                 </p>
                 <p className="text-[11px] text-slate-400 leading-snug">
                   {league.nextTierName
@@ -1062,8 +1058,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                       ? `Earn ${league.xpToNextTier} more XP to reach ${league.nextTierName}.`
                       : `Zdobądź jeszcze ${league.xpToNextTier} XP do: ${league.nextTierName}.`
                     : isEn
-                    ? 'Highest developer league unlocked!'
-                    : 'Odblokowano najwyższą ligę w Akademii!'}
+                    ? 'Highest XP badge unlocked!'
+                    : 'Odblokowano najwyższą odznakę w Akademii!'}
                 </p>
               </div>
             </div>
