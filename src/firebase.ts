@@ -34,6 +34,7 @@ import {
   getDoc,
   getDocs,
   getDocFromServer,
+  getDocsFromServer,
   deleteDoc,
   collection,
   query,
@@ -964,87 +965,93 @@ export async function upsertVisitorPresenceToCloud(payload: VisitorPresenceWrite
   }
 }
 
-export async function fetchVisitorAnalyticsFromCloud(
-  maxEvents = 250
-): Promise<{ events: VisitorEventRecord[]; presences: VisitorPresenceRecord[] }> {
+export const ADMIN_VISITOR_EVENT_LIMIT = 300;
+export const ADMIN_VISITOR_PRESENCE_LIMIT = 50;
+
+function visitorAnalyticsQueries() {
+  return {
+    events: query(collection(db, 'visitor_events'), orderBy('createdAt', 'desc'), limit(ADMIN_VISITOR_EVENT_LIMIT + 1)),
+    presence: query(collection(db, 'visitor_presence'), orderBy('lastSeen', 'desc'), limit(ADMIN_VISITOR_PRESENCE_LIMIT + 1)),
+  };
+}
+
+function checkAdminReadQuota() {
   if (isFirestoreQuotaCircuitOpen()) {
-    return { events: [], presences: [] };
+    throw new Error('Firestore read quota exhausted');
   }
+}
+
+function sliceTelemetry<T>(records: T[], max: number) {
+  return { records: records.slice(0, max), truncated: records.length > max };
+}
+
+export interface AdminVisitorSnapshot {
+  events: ReturnType<typeof sliceTelemetry<VisitorEventRecord>>;
+  presences: ReturnType<typeof sliceTelemetry<VisitorPresenceRecord>>;
+}
+
+export async function fetchVisitorAnalyticsFromCloud(): Promise<AdminVisitorSnapshot> {
+  checkAdminReadQuota();
+  const queries = visitorAnalyticsQueries();
   try {
-    const [eventsSnap, presenceSnap] = await Promise.all([
-      getDocs(query(collection(db, 'visitor_events'), orderBy('createdAt', 'desc'), limit(maxEvents))),
-      getDocs(query(collection(db, 'visitor_presence'), orderBy('lastSeen', 'desc'), limit(50))),
+    const [events, presences] = await Promise.all([
+      getDocsFromServer(queries.events),
+      getDocsFromServer(queries.presence),
     ]);
-
-    const events: VisitorEventRecord[] = [];
-    eventsSnap.forEach((docSnap) => {
-      events.push(parseVisitorEventSnapshot(docSnap.data() as Record<string, unknown>, docSnap.id));
-    });
-
-    const presences: VisitorPresenceRecord[] = [];
-    presenceSnap.forEach((docSnap) => {
-      presences.push(parseVisitorPresenceSnapshot(docSnap.data() as Record<string, unknown>, docSnap.id));
-    });
-
-    return { events, presences };
+    return {
+      events: sliceTelemetry(events.docs.map(row => parseVisitorEventSnapshot(row.data(), row.id)), ADMIN_VISITOR_EVENT_LIMIT),
+      presences: sliceTelemetry(presences.docs.map(row => parseVisitorPresenceSnapshot(row.data(), row.id)), ADMIN_VISITOR_PRESENCE_LIMIT),
+    };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'visitor_events');
-    if (isFirestoreQuotaExhaustedError(error)) {
-      return { events: [], presences: [] };
-    }
     throw error;
   }
 }
 
 export function subscribeVisitorAnalyticsForAdmin(
-  onEvents: (events: VisitorEventRecord[]) => void,
-  onPresence: (presences: VisitorPresenceRecord[]) => void,
-  onError?: (err: unknown) => void,
-  maxEvents = 250
+  onUpdate: (snapshot: AdminVisitorSnapshot) => void,
+  onError: (error: unknown) => void,
 ): Unsubscribe {
-  if (isFirestoreQuotaCircuitOpen()) {
+  try {
+    checkAdminReadQuota();
+  } catch (error) {
+    onError(error);
     return () => {};
   }
-  const eventsQuery = query(
-    collection(db, 'visitor_events'),
-    orderBy('createdAt', 'desc'),
-    limit(maxEvents)
-  );
-  const presenceQuery = query(
-    collection(db, 'visitor_presence'),
-    orderBy('lastSeen', 'desc'),
-    limit(50)
-  );
 
-  const unsubEvents = onSnapshot(
-    eventsQuery,
-    (snap) => {
-      const list: VisitorEventRecord[] = [];
-      snap.forEach((docSnap) => {
-        list.push(parseVisitorEventSnapshot(docSnap.data() as Record<string, unknown>, docSnap.id));
-      });
-      onEvents(list);
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'visitor_events');
-      onError?.(error);
-    }
-  );
+  const queries = visitorAnalyticsQueries();
+  let events: AdminVisitorSnapshot['events'] | undefined;
+  let presences: AdminVisitorSnapshot['presences'] | undefined;
+  let failed = false;
 
-  const unsubPresence = onSnapshot(
-    presenceQuery,
-    (snap) => {
-      const list: VisitorPresenceRecord[] = [];
-      snap.forEach((docSnap) => {
-        list.push(parseVisitorPresenceSnapshot(docSnap.data() as Record<string, unknown>, docSnap.id));
-      });
-      onPresence(list);
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'visitor_presence');
-      onError?.(error);
+  const publish = () => {
+    if (!failed && events && presences) onUpdate({ events, presences });
+  };
+  const handleError = (error: unknown, path: string) => {
+    failed = true;
+    handleFirestoreError(error, OperationType.LIST, path);
+    onError(error);
+  };
+
+  const unsubEvents = onSnapshot(queries.events, { includeMetadataChanges: true }, snap => {
+    if (snap.metadata.fromCache) {
+      events = undefined;
+      onError(new Error('Firestore is offline'));
+      return;
     }
-  );
+    events = sliceTelemetry(snap.docs.map(row => parseVisitorEventSnapshot(row.data(), row.id)), ADMIN_VISITOR_EVENT_LIMIT);
+    publish();
+  }, error => handleError(error, 'visitor_events'));
+
+  const unsubPresence = onSnapshot(queries.presence, { includeMetadataChanges: true }, snap => {
+    if (snap.metadata.fromCache) {
+      presences = undefined;
+      onError(new Error('Firestore is offline'));
+      return;
+    }
+    presences = sliceTelemetry(snap.docs.map(row => parseVisitorPresenceSnapshot(row.data(), row.id)), ADMIN_VISITOR_PRESENCE_LIMIT);
+    publish();
+  }, error => handleError(error, 'visitor_presence'));
 
   return () => {
     unsubEvents();
@@ -1056,9 +1063,7 @@ export async function clearVisitorTelemetryByAdmin(
   eventIds: string[],
   presenceIds: string[]
 ): Promise<number> {
-  if (isFirestoreQuotaCircuitOpen()) {
-    return 0;
-  }
+  checkAdminReadQuota();
   const targets: { col: 'visitor_events' | 'visitor_presence'; id: string }[] = [
     ...eventIds.map((id) => ({ col: 'visitor_events' as const, id })),
     ...presenceIds.map((id) => ({ col: 'visitor_presence' as const, id })),
@@ -1083,31 +1088,42 @@ export async function clearVisitorTelemetryByAdmin(
 }
 
 export function subscribeAllUsersForAdmin(
-  onUpdate: (users: User[]) => void
+  onUpdate: (users: User[]) => void,
+  onError: (error: unknown) => void
 ): Unsubscribe {
-  if (isFirestoreQuotaCircuitOpen()) {
+  try {
+    checkAdminReadQuota();
+  } catch (error) {
+    onError(error);
     return () => {};
   }
   const path = 'users';
   return onSnapshot(
-    query(collection(db, 'users'), limit(250)),
+    collection(db, path),
+    { includeMetadataChanges: true },
     (snap) => {
+      if (snap.metadata.fromCache) {
+        onError(new Error('Firestore is offline'));
+        return;
+      }
+      if (snap.metadata.hasPendingWrites) return;
       const usersList: User[] = [];
       snap.forEach((docSnap) => {
         const data = docSnap.data() as Partial<User>;
         usersList.push({
           id: docSnap.id,
           name: data.name || 'Kursant Google',
-          email: data.email || 'user@gmail.com',
+          email: data.email || '',
           role: data.role === 'admin' ? 'admin' : 'student',
           status: data.status || 'active',
-          antiBotVerified: true,
-          antiBotScore: 100,
+          antiBotVerified: data.antiBotVerified === true,
+          antiBotScore: data.antiBotScore,
+          banReason: data.banReason,
           avatar: data.avatar,
           xp: typeof data.xp === 'number' ? data.xp : 0,
           level: typeof data.level === 'number' ? data.level : 1,
           streakDays: typeof data.streakDays === 'number' ? data.streakDays : 0,
-          lastActiveDate: data.lastActiveDate || new Date().toISOString().split('T')[0],
+          lastActiveDate: data.lastActiveDate || '',
           weeklyGoalMinutes: typeof data.weeklyGoalMinutes === 'number' ? data.weeklyGoalMinutes : 180,
           weeklySpentMinutes: typeof data.weeklySpentMinutes === 'number' ? data.weeklySpentMinutes : 0,
           completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
@@ -1123,13 +1139,14 @@ export function subscribeAllUsersForAdmin(
           proPlan: data.proPlan ?? null,
           streakFreezes: typeof data.streakFreezes === 'number' ? data.streakFreezes : 0,
           bio: data.bio || '',
-          createdAt: data.createdAt || new Date().toISOString().split('T')[0],
+          createdAt: data.createdAt || '',
         });
       });
       onUpdate(usersList);
     },
     (error) => {
       handleFirestoreError(error, OperationType.LIST, path);
+      onError(error);
     }
   );
 }

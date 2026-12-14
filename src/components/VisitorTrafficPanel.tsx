@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
   Clock,
   Download,
   ExternalLink,
@@ -36,9 +35,12 @@ import {
 } from '../types';
 import {
   aggregateVisitorAnalytics,
+  availableTrafficSeries,
   exportVisitorAnalyticsCsv,
   formatReadablePathLabel,
   formatTrafficSourceLabel,
+  ONLINE_PRESENCE_TTL_MS,
+  telemetryCoverage,
 } from '../utils/visitorAnalytics';
 
 interface VisitorTrafficPanelProps {
@@ -51,6 +53,10 @@ interface VisitorTrafficPanelProps {
   onRefresh: () => void;
   onClearAll: () => Promise<void>;
   lastSyncedAtMs: number | null;
+  canRead: boolean;
+  oldestEventAt: number;
+  oldestPresenceAt: number;
+  nowMs: number;
   errorMessage: string | null;
 }
 
@@ -64,6 +70,10 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
   onRefresh,
   onClearAll,
   lastSyncedAtMs,
+  canRead,
+  oldestEventAt,
+  oldestPresenceAt,
+  nowMs,
   errorMessage,
 }) => {
   const isEn = language === 'en';
@@ -72,7 +82,12 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
   const [confirmClear, setConfirmClear] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
 
-  const nowMs = useMemo(() => Date.now(), [events, presences, timeframe, lastSyncedAtMs]);
+  const [clearError, setClearError] = useState(false);
+  const coverage = telemetryCoverage(oldestEventAt, oldestPresenceAt, nowMs, timeframe);
+  const hasOnlineSnapshot = lastSyncedAtMs != null && !errorMessage &&
+    (isLiveSubscribed || nowMs - lastSyncedAtMs <= ONLINE_PRESENCE_TTL_MS);
+  const count = (value: number, incomplete = false) => incomplete ? `≥ ${value}` : value;
+
 
   const summary = useMemo(
     () =>
@@ -102,9 +117,12 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
 
   const handleConfirmClear = async () => {
     setIsClearing(true);
+    setClearError(false);
     try {
       await onClearAll();
       setConfirmClear(false);
+    } catch {
+      setClearError(true);
     } finally {
       setIsClearing(false);
     }
@@ -137,27 +155,11 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4 shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
-              <Activity className="h-4 w-4" />
-              <span>
-                {isEn
-                  ? 'Real-Time Firestore Visitor Telemetry (No PII)'
-                  : 'Prawdziwa Telemetria Odwiedzin w Firestore (Bez PII / RODO)'}
-              </span>
-            </div>
-            <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-white">
-              {isEn
-                ? 'Traffic, Unique Visitors, Referrers & Popular Lessons'
-                : 'Ruch na stronie, Unikalni Użytkownicy, Źródła (Wykop / Google) i Popularne Lekcje'}
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-sm font-semibold text-white">{isEn ? 'Website analytics' : 'Analityka strony'}</p>
+            <p className="mt-1 text-xs text-slate-400" role="status">
               {lastSyncedAtMs
-                ? isEn
-                  ? `Last synced from Firestore: ${new Date(lastSyncedAtMs).toLocaleTimeString('en-US')} • Showing real database records.`
-                  : `Ostatnia synchronizacja z Firestore: ${new Date(lastSyncedAtMs).toLocaleTimeString('pl-PL')} • Dane pochodzą bezpośrednio z bazy zdarzeń.`
-                : isEn
-                ? 'Connecting to Firestore analytics collections...'
-                : 'Łączenie z kolekcjami analitycznymi Firestore...'}
+                ? `${isEn ? 'Snapshot' : 'Odczyt'} · ${new Date(lastSyncedAtMs).toLocaleTimeString(isEn ? 'en-GB' : 'pl-PL', { timeZone: 'Europe/Warsaw' })}`
+                : isLoading ? (isEn ? 'Loading from Firestore…' : 'Pobieranie z Firestore…') : '—'}
             </p>
           </div>
 
@@ -169,6 +171,7 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
+                  aria-pressed={timeframe === tf}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     timeframe === tf
                       ? 'bg-indigo-600 text-white shadow'
@@ -183,6 +186,8 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
             <button
               type="button"
               onClick={onToggleLive}
+              disabled={!canRead}
+              aria-pressed={isLiveSubscribed}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
                 isLiveSubscribed
                   ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-300'
@@ -200,7 +205,7 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
             <button
               type="button"
               onClick={onRefresh}
-              disabled={isLoading}
+              disabled={!canRead || isLoading}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-cyan-400 ${isLoading ? 'animate-spin' : ''}`} />
@@ -217,10 +222,10 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
               <span>CSV</span>
             </button>
 
-            {events.length > 0 && !confirmClear && (
+            {(events.length > 0 || presences.length > 0) && !confirmClear && !errorMessage && (
               <button
                 type="button"
-                onClick={() => setConfirmClear(true)}
+                onClick={() => { setClearError(false); setConfirmClear(true); }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -265,12 +270,12 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/70 px-3 py-2 text-xs">
               <span className="text-rose-200 font-semibold">
                 {isEn
-                  ? `Delete all ${events.length} tracked events from Firestore?`
-                  : `Usunąć wszystkie ${events.length} zapisanych zdarzeń z Firestore?`}
+                  ? `Delete ${events.length} loaded pageviews and ${presences.length} loaded sessions?`
+                  : `Usunąć ${events.length} wczytanych odsłon i ${presences.length} wczytanych sesji?`}
               </span>
               <button
                 type="button"
-                disabled={isClearing}
+                disabled={isClearing || Boolean(errorMessage)}
                 onClick={() => void handleConfirmClear()}
                 className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer disabled:opacity-50"
               >
@@ -287,6 +292,10 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
           )}
         </div>
 
+        {clearError && <p role="alert" className="text-sm text-rose-300">
+          {isEn ? 'Could not finish deleting the loaded records. Refresh the data before retrying.'
+            : 'Nie udało się dokończyć usuwania rekordów. Odśwież dane przed ponowną próbą.'}
+        </p>}
         {errorMessage && (
           <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 p-3.5 text-xs text-rose-200 flex items-start gap-2.5">
             <ShieldAlert className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
@@ -298,16 +307,23 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
         )}
       </div>
 
-      {/* 5 Top Real KPI Cards */}
+      {lastSyncedAtMs != null && <>
+      {(coverage.periodIncomplete || coverage.todayIncomplete || coverage.onlineIncomplete) && (
+        <p role="status" className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+          {isEn ? 'The read limit covers only part of the selected data. Values with ≥ are minimums. Breakdowns use the loaded sample.'
+            : 'Limit odczytu obejmuje część wybranych danych. Wartości z ≥ to dolne granice, a wykres i udziały dotyczą wczytanej próbki.'}
+        </p>
+      )}
+      {/* Traffic KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <div className="rounded-2xl border border-emerald-500/30 bg-slate-900/70 p-4">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
             <span>{isEn ? 'Online Now' : 'Online Teraz'}</span>
             <span className={`h-2.5 w-2.5 rounded-full ${summary.onlineNowCount > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
           </div>
-          <p className="mt-2 text-2xl font-black text-emerald-300">{summary.onlineNowCount}</p>
+          <p className="mt-2 text-2xl font-black text-emerald-300">{hasOnlineSnapshot ? count(summary.onlineNowCount, coverage.onlineIncomplete) : '—'}</p>
           <p className="mt-1 text-[11px] text-slate-400">
-            {isEn ? 'Active tabs (last 3 min)' : 'Aktywne karty (ost. 3 min)'}
+            {isEn ? 'Active sessions (last 3 min)' : 'Aktywne sesje (ost. 3 min)'}
           </p>
         </div>
 
@@ -316,9 +332,9 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
             <span>{isEn ? 'Today Views' : 'Odsłony Dzisiaj'}</span>
             <Clock className="h-4 w-4 text-cyan-400" />
           </div>
-          <p className="mt-2 text-2xl font-black text-white">{summary.todayPageviews}</p>
+          <p className="mt-2 text-2xl font-black text-white">{count(summary.todayPageviews, coverage.todayIncomplete)}</p>
           <p className="mt-1 text-[11px] text-cyan-400 font-semibold">
-            {summary.todayUniqueVisitors} {isEn ? 'unique today' : 'unikalnych dziś'}
+            {count(summary.todayUniqueVisitors, coverage.todayIncomplete)} {isEn ? 'unique today' : 'unikalnych dziś'}
           </p>
         </div>
 
@@ -327,7 +343,7 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
             <span>{isEn ? `Pageviews (${timeframe})` : `Odsłony (${timeframe})`}</span>
             <Eye className="h-4 w-4 text-indigo-400" />
           </div>
-          <p className="mt-2 text-2xl font-black text-indigo-300">{summary.totalPageviews}</p>
+          <p className="mt-2 text-2xl font-black text-indigo-300">{count(summary.totalPageviews, coverage.periodIncomplete)}</p>
           <p className="mt-1 text-[11px] text-slate-400">
             {isEn ? 'Recorded route hits' : 'Zarejestrowane wejścia'}
           </p>
@@ -335,10 +351,10 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
-            <span>{isEn ? 'Unique Visitors' : 'Unikalni Użytkownicy'}</span>
+            <span>{isEn ? 'Unique browsers' : 'Unikalne przeglądarki'}</span>
             <Users className="h-4 w-4 text-violet-400" />
           </div>
-          <p className="mt-2 text-2xl font-black text-white">{summary.uniqueVisitors}</p>
+          <p className="mt-2 text-2xl font-black text-white">{count(summary.uniqueVisitors, coverage.periodIncomplete)}</p>
           <p className="mt-1 text-[11px] text-slate-400">
             {isEn ? 'Anonymous visitor tokens' : 'Anonimowe tokeny przeglądarek'}
           </p>
@@ -346,12 +362,12 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 col-span-2 md:col-span-1">
           <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
-            <span>{isEn ? 'Sessions & Depth' : 'Sesje i Głębokość'}</span>
+            <span>{isEn ? 'Sessions' : 'Sesje'}</span>
             <Globe className="h-4 w-4 text-amber-400" />
           </div>
-          <p className="mt-2 text-2xl font-black text-amber-300">{summary.uniqueSessions}</p>
+          <p className="mt-2 text-2xl font-black text-amber-300">{count(summary.uniqueSessions, coverage.periodIncomplete)}</p>
           <p className="mt-1 text-[11px] text-slate-400">
-            {summary.avgPagesPerSession} {isEn ? 'pages / session' : 'stron / sesję'}
+            {summary.avgPagesPerSession} {isEn ? 'pageviews / session in sample' : 'odsłon / sesję w próbce'}
           </p>
         </div>
       </div>
@@ -385,7 +401,7 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
 
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={summary.dailySeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+            <AreaChart data={availableTrafficSeries(summary.dailySeries, oldestEventAt, timeframe)} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id="fsdaViewsGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#6366f1" stopOpacity={0.45} />
@@ -702,6 +718,7 @@ export const VisitorTrafficPanel: React.FC<VisitorTrafficPanelProps> = ({
           )}
         </div>
       </div>
+      </>}
     </div>
   );
 };

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   aggregateRealQuizAnalytics,
   aggregateVisitorAnalytics,
+  availableTrafficSeries,
+  telemetryCoverage,
   buildVisitorEventWritePayload,
   buildVisitorPresenceWritePayload,
   detectDeviceType,
@@ -104,7 +106,7 @@ test('buildVisitorEventWritePayload and buildVisitorPresenceWritePayload produce
 });
 
 test('aggregateVisitorAnalytics computes real KPIs, online count, sources, top pages, and continuous series', () => {
-  const nowMs = new Date(2026, 10, 17, 15, 0, 0).getTime();
+  const nowMs = Date.parse("2026-11-17T14:00:00Z");
   const todayKey = formatCalendarDateKey(new Date(nowMs));
   const yesterday = new Date(nowMs - 24 * 60 * 60 * 1000);
   const yesterdayKey = formatCalendarDateKey(yesterday);
@@ -205,7 +207,7 @@ test('aggregateVisitorAnalytics computes real KPIs, online count, sources, top p
   assert.equal(csv.split('\n').length, 4);
 });
 
-test('aggregateRealQuizAnalytics computes actual quiz scores and attempts without fake values', () => {
+test('aggregateRealQuizAnalytics computes recorded quiz scores without fake values', () => {
   const mockModules = [
     {
       id: 1,
@@ -223,7 +225,7 @@ test('aggregateRealQuizAnalytics computes actual quiz scores and attempts withou
   ] as unknown as User[];
 
   const res = aggregateRealQuizAnalytics(mockUsers, mockModules);
-  assert.equal(res.totalQuizAttempts, 3);
+  assert.equal(res.totalRecordedScores, 3);
   assert.equal(res.overallAvgScorePercent, 80);
   assert.equal(res.rows[0].lessonId, 'html-2');
   assert.equal(res.rows[0].avgScorePercent, 60);
@@ -231,4 +233,33 @@ test('aggregateRealQuizAnalytics computes actual quiz scores and attempts withou
   assert.equal(res.rows[1].lessonId, 'html-1');
   assert.equal(res.rows[1].avgScorePercent, 90);
   assert.equal(res.rows[1].passRatePercent, 100);
+});
+
+test('traffic counts and chart agree across the Warsaw midnight and DST boundaries', () => {
+  const now = Date.parse('2026-03-29T22:30:00Z');
+  const event = (id: string, iso: string): VisitorEventRecord => ({
+    id, visitorId: 'v1', sessionId: 's1', dateKey: '2020-01-01', path: '/', tab: 'landing',
+    referrerHost: 'direct', utmSource: 'none', deviceType: 'mobile', language: 'pl',
+    isAuthenticated: false, createdAtMs: Date.parse(iso),
+  });
+  const events = [
+    event('first-hour', '2026-03-28T22:30:00Z'),
+    event('last-hour', '2026-03-29T22:15:00Z'),
+    event('future', '2026-03-29T22:30:02Z'),
+    event('outside-24h', '2026-03-28T22:29:59Z'),
+  ];
+  const hourly = aggregateVisitorAnalytics(events, [], now, '24h');
+  assert.equal(hourly.totalPageviews, 2);
+  assert.equal(hourly.todayPageviews, 1);
+  assert.equal(hourly.dailySeries.reduce((sum, day) => sum + day.pageviews, 0), 2);
+  const weekly = aggregateVisitorAnalytics(events, [], now, '7d');
+  assert.equal(weekly.totalPageviews, 3);
+  assert.equal(weekly.dailySeries.reduce((sum, day) => sum + day.pageviews, 0), 3);
+  assert.equal(new Set(weekly.dailySeries.map(day => day.key)).size, 7);
+  assert.equal(weekly.dailySeries.at(-1)?.key, '2026-03-30');
+  assert.equal(weekly.dailySeries.at(-1)?.pageviews, 1);
+  const coverage = telemetryCoverage(events[1].createdAtMs, now - 60_000, now, '7d');
+  assert.deepEqual(coverage, { periodIncomplete: true, todayIncomplete: true, onlineIncomplete: true });
+  assert.equal(availableTrafficSeries(weekly.dailySeries, events[1].createdAtMs, '7d')[0].pageviews, null);
+  assert.equal(availableTrafficSeries(weekly.dailySeries, events[1].createdAtMs, '7d').at(-1)?.pageviews, 1);
 });
