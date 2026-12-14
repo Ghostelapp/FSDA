@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
+import { LandingIntro } from './LandingIntro';
 import {
   CareerTrackId,
   calculateStudyPlanEstimate,
@@ -12,7 +13,6 @@ import {
   getLandingFlashcards,
   getLandingPlaygroundSamples,
   getLandingShowcaseProjects,
-  getTechRibbonItems,
 } from '../locales/landingEn';
 import {
   ArrowRight,
@@ -51,6 +51,19 @@ import {
   CAREER_MISSIONS,
   CAREER_RANKS,
 } from '../data/careerMissionsData';
+
+const EXPLORE_SECTIONS = [
+  { id: 'program-kursu', pl: 'Program', en: 'Curriculum' },
+  { id: 'metoda-nauki', pl: 'Ćwiczenia', en: 'Practice' },
+  { id: 'projekty-portfolio', pl: 'Projekty', en: 'Projects' },
+  { id: 'symulator-kariery', pl: 'Symulator kariery', en: 'Career simulator' },
+  { id: 'strefa-junior-roblox', pl: 'Junior Roblox', en: 'Junior Roblox' },
+  { id: 'kalkulator-sciezki', pl: 'Plan nauki', en: 'Study planner' },
+  { id: 'plany-dostepu', pl: 'Dostęp', en: 'Access' },
+  { id: 'faq', pl: 'FAQ', en: 'FAQ' },
+] as const;
+
+type LandingSection = typeof EXPLORE_SECTIONS[number]['id'];
 
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
@@ -173,10 +186,10 @@ interface LandingPageViewProps {
 }
 
 export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModal }) => {
-  const { isAuthenticated, currentUser, setActiveTab, allModules, allLessons, language } = useApp();
+  const { isAuthenticated, setActiveTab, allModules, allLessons, language } = useApp();
   const isEn = language === 'en';
 
-  const techRibbonItems = useMemo(() => getTechRibbonItems(language), [language]);
+  const navigationMenuRef = useRef<HTMLDetailsElement>(null);
   const analogyExamples = useMemo(() => getLandingAnalogies(language), [language]);
   const flashcardPreview = useMemo(() => getLandingFlashcards(language), [language]);
   const playgroundSamples = useMemo(() => getLandingPlaygroundSamples(language), [language]);
@@ -187,18 +200,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   );
   const careerTracks = useMemo(() => getLocalizedCareerTracks(language), [language]);
 
-  // Scroll progress bar (GPU scaleX transform) & Back-to-Top visibility
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
 
   useEffect(() => {
     const updateScroll = () => {
       const scrollTop = window.scrollY;
       setShowScrollTop(scrollTop > 420);
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight > 0) {
-        setScrollProgress(Math.min(1, Math.max(0, scrollTop / docHeight)));
-      }
     };
     updateScroll();
     window.addEventListener('scroll', updateScroll, { passive: true });
@@ -206,9 +213,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
   }, []);
 
   const smoothScrollToTop = () => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
       window.scrollTo({ top: 0, behavior: 'auto' });
       return;
@@ -251,7 +256,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     requestAnimationFrame(step);
   };
 
-  // Interactive Hero Code Playground state
+  // Code playground under Practice
   const [selectedSampleId, setSelectedSampleId] = useState<'html' | 'css' | 'js' | 'sql'>('html');
   const [showBeginnerHint, setShowBeginnerHint] = useState<boolean>(false);
   const [scanTrigger, setScanTrigger] = useState<number>(0);
@@ -271,7 +276,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     }
   }, [language]);
 
-  const currentCode = editedSamples[selectedSampleId] ?? activeSample.solutionCode;
+  const currentCode = editedSamples[selectedSampleId] ?? activeSample.starterCode;
   const codeLines = currentCode.split('\n');
   const isRulePassed = activeSample.checkRule(currentCode);
 
@@ -299,27 +304,11 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     [showcaseProjects, selectedProjectId]
   );
 
-  // Interactive Study Path Calculator & Lead Capture Form state
   const [selectedTrackId, setSelectedTrackId] = useState<CareerTrackId>('fullstack');
-  const [weeklyHours, setWeeklyHours] = useState<number>(10);
-  const [leadName, setLeadName] = useState<string>('');
-  const [leadEmail, setLeadEmail] = useState<string>('');
-  const [leadGoal, setLeadGoal] = useState<'job' | 'projects' | 'upskill'>('job');
-  const [formError, setFormError] = useState<string>('');
-  const [formSubmitted, setFormSubmitted] = useState<boolean>(false);
-
-  // Interactive FAQ Accordion & Section Switcher state
-  const [openFaqId, setOpenFaqId] = useState<string>('faq-1');
-  const [activeLandingSection, setActiveLandingSection] = useState<
-    | 'program-kursu'
-    | 'symulator-kariery'
-    | 'strefa-junior-roblox'
-    | 'metoda-nauki'
-    | 'projekty-portfolio'
-    | 'kalkulator-sciezki'
-    | 'plany-dostepu'
-    | 'faq'
-  >('program-kursu');
+  const [weeklyHours, setWeeklyHours] = useState(10);
+  const [passMark, setPassMark] = useState(80);
+  const [openFaqId, setOpenFaqId] = useState('faq-1');
+  const [activeLandingSection, setActiveLandingSection] = useState<LandingSection>('program-kursu');
   const [selectedCareerMissionId, setSelectedCareerMissionId] = useState<string>(
     CAREER_MISSIONS[0]?.id || 'mission-001'
   );
@@ -410,768 +399,118 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
     }
   };
 
-  const handleStudyPlanSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-
-    const trimmedEmail = leadEmail.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!leadName.trim() || leadName.trim().length < 2) {
-      setFormError(
-        isEn
-          ? 'Enter your name (minimum 2 characters) to generate your schedule.'
-          : 'Podaj swoje imię (minimum 2 znaki), aby wygenerować harmonogram.'
-      );
-      return;
-    }
-    if (!emailRegex.test(trimmedEmail)) {
-      setFormError(
-        isEn
-          ? 'Enter a valid email address (e.g., alex.morgan@example.com).'
-          : 'Podaj poprawny adres e-mail (np. jan.kowalski@domena.pl).'
-      );
-      return;
-    }
-
-    setFormSubmitted(true);
+  const scrollToSection = (id: LandingSection) => {
+    setActiveLandingSection(id);
+    const tabsEl = document.getElementById('landing-explorer-tabs');
+    tabsEl?.focus({ preventScroll: true });
+    tabsEl?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: 'start',
+    });
   };
-
-  const scrollToSection = (id: string) => {
-    const validTabIds = [
-      'program-kursu',
-      'symulator-kariery',
-      'strefa-junior-roblox',
-      'metoda-nauki',
-      'projekty-portfolio',
-      'kalkulator-sciezki',
-      'plany-dostepu',
-      'faq',
-    ] as const;
-    if ((validTabIds as readonly string[]).includes(id)) {
-      setActiveLandingSection(id as typeof validTabIds[number]);
-      const tabsEl = document.getElementById('landing-explorer-tabs');
-      if (tabsEl) {
-        tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      return;
-    }
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const [passMark, setPassMark] = useState(80);
 
   const activeAnalogy = analogyExamples[activeAnalogyIndex];
   const activeFlashcard = flashcardPreview[flashcardIndex];
 
   return (
     <div className="min-h-screen bg-[#06080E] text-[#F8FAFC] selection:bg-indigo-600 selection:text-white">
-      {/* =====================================================================
-          TOP BAR CONTRACT (Strict 3-Zone Dark Obsidian Glass Header + Scroll Progress)
-      ===================================================================== */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06080E]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 xl:gap-6 px-3 sm:px-6 xl:px-8 py-3 sm:py-3.5">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              smoothScrollToTop();
-            }}
-            aria-label={isEn ? 'Full Stack Academy — Back to top' : 'Full Stack Academy — Powrót na górę strony'}
-            className="whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg p-0.5 sm:p-1"
-          >
-            <span className="xl:hidden">
-              <BrandLogo compact />
-            </span>
-            <span className="hidden xl:inline">
-              <BrandLogo />
-            </span>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06080E]/90 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-[1280px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-8">
+          <a href="#top" onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            smoothScrollToTop();
+          }} aria-label="Full Stack Academy"
+            className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-indigo-400">
+            <BrandLogo compact />
           </a>
 
-          <nav
-            aria-label={isEn ? 'Landing navigation' : 'Nawigacja strony głównej'}
-            className="hidden lg:flex items-center gap-3.5 xl:gap-6 text-xs xl:text-sm font-medium text-[#94A3B8]"
-          >
-            <button
-              type="button"
-              onClick={() => scrollToSection('metoda-nauki')}
-              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Method' : 'Metoda nauki'}
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('program-kursu')}
-              className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Curriculum' : 'Program'}
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('symulator-kariery')}
-              className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white hover:underline underline-offset-8 decoration-cyan-400 transition-colors whitespace-nowrap shrink-0 font-bold"
-            >
-              <Briefcase className="h-3.5 w-3.5 text-cyan-400" />
-              <span>{isEn ? 'Developer Career 1.0' : 'Developer Career 1.0'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('strefa-junior-roblox')}
-              className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white hover:underline underline-offset-8 decoration-emerald-400 transition-colors whitespace-nowrap shrink-0 font-bold"
-            >
-              <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{isEn ? 'Kids & Roblox (7–16)' : 'Kurs dla Dzieci & Roblox'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('projekty-portfolio')}
-              className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Projects' : 'Projekty'}
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('plany-dostepu')}
-              className="hidden xl:inline hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Free Access' : 'Darmowy dostęp'}
-            </button>
-            <a
-              href="/poradniki"
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                setActiveTab('guides');
+          <nav aria-label={isEn ? 'Main navigation' : 'Nawigacja główna'}
+            className="hidden items-center gap-5 lg:flex">
+            {EXPLORE_SECTIONS.filter(section => section.id === 'program-kursu' || section.id === 'projekty-portfolio' || section.id === 'strefa-junior-roblox').map(section => (
+              <button type="button" key={section.id} onClick={() => {
+                if (navigationMenuRef.current) navigationMenuRef.current.open = false;
+                scrollToSection(section.id);
               }}
-              className="text-indigo-300 hover:text-white hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Guides' : 'Poradniki'}
-            </a>
-            <a
-              href="/baza-wiedzy"
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                setActiveTab('knowledge_base');
-              }}
-              className="hover:text-[#F8FAFC] hover:underline underline-offset-8 decoration-indigo-500 transition-colors whitespace-nowrap shrink-0"
-            >
-              {isEn ? 'Knowledge Base' : 'Baza wiedzy'}
-            </a>
+                className="whitespace-nowrap rounded text-sm font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-indigo-400">
+                {section[language]}
+              </button>
+            ))}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <LanguageToggle variant="compact" />
-            <ThemeToggle variant="compact" />
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              data-testid="landing-top-cta"
-              className="px-2.5 sm:px-3.5 xl:px-4 py-1.5 sm:py-2 text-xs xl:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-500 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-            >
-              {isAuthenticated ? (
-                <>
-                  <span className="hidden xl:inline">{isEn ? 'Dashboard →' : 'Pulpit Kursanta →'}</span>
-                  <span className="xl:hidden">{isEn ? 'App →' : 'Pulpit →'}</span>
-                </>
-              ) : (
-                <>
-                  <span className="hidden xl:inline">{isEn ? 'Start Free →' : 'Rozpocznij za darmo →'}</span>
-                  <span className="xl:hidden">{isEn ? 'Start →' : 'Start 0 zł →'}</span>
-                </>
-              )}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            <LanguageToggle />
+            <details ref={navigationMenuRef} className="group relative"
+              onKeyDown={event => {
+                if (event.key === 'Escape' && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }
+              }}>
+              <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-indigo-400 sm:px-2 sm:text-sm [&::-webkit-details-marker]:hidden">
+                <span className="lg:hidden">Menu</span>
+                <span className="hidden lg:inline">{isEn ? 'Resources' : 'Materiały'}</span>
+                <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 group-open:rotate-180" />
+              </summary>
+              <div className="absolute right-0 top-full mt-2 grid w-48 gap-0.5 rounded-xl border border-white/10 bg-[#0B101B] p-1.5 text-sm text-[#CBD5E1] shadow-xl">
+                {EXPLORE_SECTIONS.filter(section => section.id !== 'plany-dostepu' && section.id !== 'faq').map(section => (
+                  <button key={section.id} type="button"
+                    onClick={() => {
+                      if (navigationMenuRef.current) navigationMenuRef.current.open = false;
+                      scrollToSection(section.id);
+                    }}
+                    className={`rounded-lg px-3 py-2 text-left hover:bg-indigo-500/15 focus-visible:outline-2 focus-visible:outline-indigo-400 ${section.id === 'program-kursu' || section.id === 'projekty-portfolio' || section.id === 'strefa-junior-roblox' ? 'lg:hidden' : ''}`}>
+                    {section[language]}
+                  </button>
+                ))}
+                {([
+                  { tab: 'knowledge_base', href: '/baza-wiedzy', label: isEn ? 'Knowledge base' : 'Baza wiedzy' },
+                  { tab: 'guides', href: '/poradniki', label: isEn ? 'Guides' : 'Poradniki' },
+                ] as const).map(item => (
+                  <a key={item.tab} href={item.href} onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                    event.preventDefault();
+                    if (navigationMenuRef.current) navigationMenuRef.current.open = false;
+                    setActiveTab(item.tab);
+                  }} className="rounded-lg px-3 py-2 hover:bg-indigo-500/15 focus-visible:outline-2 focus-visible:outline-indigo-400">
+                    {item.label}
+                  </a>
+                ))}
+                <div className="mt-1 border-t border-white/10 p-2"><ThemeToggle /></div>
+              </div>
+            </details>
+            <button type="button" onClick={isAuthenticated ? handlePrimaryAction : onOpenAuthModal} data-testid="landing-top-cta"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 sm:px-3.5 sm:text-sm">
+              {isAuthenticated ? (isEn ? 'My dashboard' : 'Mój pulpit') : (isEn ? 'Sign in' : 'Zaloguj się')}
             </button>
           </div>
         </div>
-
-        {/* GPU-composited scroll progress track */}
-        <div
-          aria-hidden="true"
-          className="h-[2px] w-full bg-indigo-500 origin-left transition-transform duration-75"
-          style={{ transform: `scaleX(${scrollProgress})` }}
-        />
       </header>
 
-      {/* =====================================================================
-          1. HERO SECTION — Dark Atmospheric Depth + Kinetic Live IDE + Stack Marquee
-      ===================================================================== */}
-      <section
-        id="top"
-        className="relative overflow-hidden border-b border-white/[0.08] bg-[#06080E] pt-12 pb-12 lg:pt-20 lg:pb-16"
-      >
-        {/* Subtle atmospheric grid fading organically into obsidian */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 72% 18%, rgba(79, 70, 229, 0.16), transparent 52%), linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-            backgroundSize: '100% 100%, 48px 48px, 48px 48px',
-            maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
-          }}
-        />
+      <LandingIntro isEn={isEn} isAuthenticated={isAuthenticated}
+        moduleCount={allModules.length} lessonCount={allLessons.length}
+        onContinue={handlePrimaryAction} onOpenLesson={handleOpenLesson}
+        onShowCurriculum={() => scrollToSection('program-kursu')}
+        onShowProjects={() => scrollToSection('projekty-portfolio')} />
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            {/* Left Column: Staggered Editorial Pitch */}
-            <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
-              <div className="space-y-6">
-                <h1
-                  style={{
-                    textWrap: 'balance',
-                    fontSize: 'clamp(2.35rem, 3.85vw, 3.6rem)',
-                    animationDelay: '70ms',
-                  }}
-                  className="animate-fsda-fade-up font-display font-extrabold tracking-tight text-[#F8FAFC] leading-[1.06]"
-                >
-                  {isEn
-                    ? 'Start writing code today. Become a Full Stack Developer.'
-                    : 'Zacznij pisać kod dziś. Zostań Full Stack Developerem.'}
-                </h1>
-
-                <p
-                  className="animate-fsda-fade-up text-base text-[#CBD5E1] leading-relaxed tracking-[0.01em]"
-                  style={{ animationDelay: '140ms' }}
-                >
-                  {isEn
-                    ? 'Build your first website, connect a database, and run your code in the browser.'
-                    : 'Zbuduj pierwszą stronę, podłącz bazę danych i uruchom swój kod w przeglądarce.'}
-                </p>
-
-
-              </div>
-
-              <div
-                className="animate-fsda-fade-up space-y-4 pt-2"
-                style={{ animationDelay: '260ms' }}
-              >
-                <div className="flex flex-wrap items-center gap-3.5">
-                  <button
-                    type="button"
-                    onClick={handlePrimaryAction}
-                    data-testid="landing-hero-primary-cta"
-                    className="group inline-flex items-center gap-2.5 px-6 py-3.5 text-sm sm:text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-500 hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                  >
-                    <span>
-                      {isAuthenticated
-                        ? isEn
-                          ? `Continue learning (${currentUser.name.split(' ')[0]})`
-                          : `Przejdź do nauki (${currentUser.name.split(' ')[0]})`
-                        : isEn
-                        ? 'Launch Learning App'
-                        : 'Rozpocznij naukę'}
-                    </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('program-kursu')}
-                    className="px-5 py-3.5 text-sm font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] bg-[#0B101B] border border-white/15 hover:border-white/30 rounded-xl transition-all whitespace-nowrap shrink-0"
-                  >
-                    {isEn ? `Explore ${allModules.length} modules` : `Zobacz ${allModules.length} modułów`}
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#94A3B8]">
-                  <span>fsda.tech</span>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    href="/baza-wiedzy"
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      setActiveTab('knowledge_base');
-                    }}
-                    className="font-medium text-indigo-400 hover:text-indigo-300 underline underline-offset-4"
-                  >
-                    {isEn ? 'Open Knowledge Base (96 free lessons)' : 'Otwarta Baza Wiedzy (96 lekcji bez logowania)'}
-                  </a>
-                  <span aria-hidden="true">·</span>
-                  <span>{isEn ? 'No credit card required' : 'Bez karty płatniczej'}</span>
-                </div>
-
-                <section className="rounded-2xl border border-indigo-400/30 bg-[#0B111E] p-4 space-y-3 text-sm text-slate-200">
-                  <h2 className="font-bold text-white">{isEn ? 'Try JavaScript · Count passing scores' : 'Spróbuj JavaScriptu · Policz zaliczenia'}</h2>
-                  <p>{isEn ? 'A passing score starts at 80. Predict the result, then change the threshold.' : 'Próg zaliczenia to 80 punktów. Przewidź wynik i zmień próg.'}</p>
-                  <code className="block rounded-lg bg-slate-950 p-3 text-indigo-200 break-words">[65, 80, 95].filter(x =&gt; x &gt;= {passMark}).length</code>
-                  <label className="flex items-center gap-3">
-                    {isEn ? 'Threshold' : 'Próg'} {passMark}
-                    <input type="range" min="60" max="100" step="5" value={passMark}
-                      onChange={e => setPassMark(Number(e.target.value))} className="min-w-0 flex-1 accent-indigo-400" />
-                  </label>
-                  <output className="block text-emerald-300" aria-live="polite">
-                    {isEn ? 'Passed' : 'Zaliczenia'}: {[65, 80, 95].filter(x => x >= passMark).length}/3
-                  </output>
-                  <p>{isEn ? 'The >= operator includes the threshold itself. Try 85 to exclude 80.' : 'Operator >= uwzględnia też wynik równy progowi. Ustaw 85, żeby wykluczyć 80.'}</p>
-                  <a className="inline-block text-indigo-300 underline underline-offset-4" href="/baza-wiedzy/js-2">{isEn ? 'Explore filter, map and reduce →' : 'Zobacz, jak działają filter, map i reduce →'}</a>
-                </section>
-
-                {/* Kids & Teens (7-16) Roblox & Game Dev Hero Callout */}
-                <div className="rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-emerald-950/40 via-[#0C1424] to-[#0B101B] p-4 space-y-3 shadow-lg">
-                  <div className="flex items-start gap-3">
-                    <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 p-2.5 text-emerald-300 shrink-0 mt-0.5">
-                      <Gamepad2 className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                        <span>
-                          {isEn
-                            ? `FSDA Junior · Ages 7–16 · Roblox Connected`
-                            : `FSDA Junior · Wiek 7–16 lat · Podpięty Roblox`}
-                        </span>
-                      </div>
-                      <h3 className="text-sm font-extrabold text-white leading-snug">
-                        {isEn
-                          ? `Coding for Kids: Game Dev & Roblox Studio (${JUNIOR_ROBLOX_MISSIONS.length} Lessons)`
-                          : `Kurs dla Dzieci: Programowanie Gier i Roblox Studio (${JUNIOR_ROBLOX_MISSIONS.length} Lekcji)`}
-                      </h3>
-                      <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                        {isEn
-                          ? 'Visual logic blocks, playable 2D Obby simulator, 1-click 3D .rbxlx export to Roblox Studio, player account link, Luau scripts & LEGO analogies.'
-                          : 'Wizualne klocki logiczne, grywalny symulator 2D Obby, podpięcie konta gracza Roblox, eksport świata 3D (.rbxlx) do Roblox Studio, skrypty Luau i analogie z LEGO.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('strefa-junior-roblox')}
-                      className="w-full inline-flex items-center justify-center px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 transition-colors cursor-pointer"
-                    >
-                      {isEn ? 'Preview Kids Syllabus' : 'Zobacz Program Junior'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('roblox_junior')}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white shadow-sm transition-colors cursor-pointer"
-                    >
-                      <span>{isEn ? 'Launch Simulator →' : 'Uruchom Symulator →'}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Kinetic Obsidian Live Interactive IDE */}
-            <div
-              className="animate-fsda-fade-up lg:col-span-7 flex flex-col"
-              style={{ animationDelay: '150ms' }}
-            >
-              <div className="fsda-keep-dark flex-1 flex flex-col rounded-2xl border border-white/10 bg-[#0B101B] text-[#E2E8F0] overflow-hidden shadow-2xl">
-                {/* Single-Row Top IDE Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#070A12] px-4 py-2.5">
-                  <div className="flex items-center gap-1 p-1 bg-[#111827] rounded-lg border border-white/[0.06]">
-                    {playgroundSamples.map((sample) => (
-                      <button
-                        key={sample.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSampleId(sample.id);
-                          setShowBeginnerHint(false);
-                          setScanTrigger((n) => n + 1);
-                        }}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 ${
-                          selectedSampleId === sample.id
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                        }`}
-                      >
-                        {sample.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowBeginnerHint((prev) => !prev)}
-                      className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
-                        showBeginnerHint
-                          ? 'border-amber-500/50 bg-amber-950/50 text-amber-300'
-                          : 'border-white/10 text-[#CBD5E1] hover:text-white'
-                      }`}
-                    >
-                      <HelpCircle className="h-3 w-3 shrink-0" />
-                      <span>{isEn ? 'Hint' : 'Podpowiedź'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditedSamples((prev) => ({
-                          ...prev,
-                          [selectedSampleId]: activeSample.starterCode,
-                        }));
-                        setScanTrigger((n) => n + 1);
-                      }}
-                      className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-[#CBD5E1] hover:text-white border border-white/10 rounded-md transition-colors whitespace-nowrap shrink-0"
-                      title={isEn ? 'Restore 80% starter scaffold' : 'Przywróć szablon początkowy 80%'}
-                    >
-                      <RotateCcw className="h-3 w-3 shrink-0" />
-                      <span>{isEn ? '80% Scaffold' : 'Szablon 80%'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditedSamples((prev) => ({
-                          ...prev,
-                          [selectedSampleId]: activeSample.solutionCode,
-                        }));
-                        setScanTrigger((n) => n + 1);
-                      }}
-                      className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-indigo-300 hover:text-white bg-indigo-950/60 border border-indigo-500/40 rounded-md transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Play className="h-3 w-3 shrink-0" />
-                      <span>{isEn ? 'Solution' : 'Wzorzec'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Task & Analogy Header */}
-                <div className="border-b border-white/[0.08] bg-[#0F1624] px-4 py-3 space-y-1">
-                  <p className="text-xs font-semibold text-[#F8FAFC]">
-                    {isEn ? 'Sample challenge:' : 'Zadanie próbne:'} {activeSample.taskTitle}
-                  </p>
-                  <p className="text-xs text-[#94A3B8]">
-                    {isEn ? 'Analogy:' : 'Analogia:'} {activeSample.analogy}
-                  </p>
-                  {showBeginnerHint && (
-                    <p className="animate-fsda-card-enter text-xs text-amber-300 pt-1.5 mt-1 border-t border-white/[0.08]">
-                      {isEn ? 'Tip:' : 'Wskazówka:'} {activeSample.beginnerHint}
-                    </p>
-                  )}
-                </div>
-
-                {/* Editable Code + Live Visual Result Split */}
-                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.08] flex-1">
-                  {/* Code Editor Pane with Line Numbers */}
-                  <div className="flex flex-col p-4 bg-[#0B101B]">
-                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-2">
-                      <span>{isEn ? 'Code editor (editable)' : 'Edytor kodu (możesz pisać)'}</span>
-                      <span className="font-mono tabular-nums">
-                        {codeLines.length} {isEn ? 'lines' : 'linii'}
-                      </span>
-                    </div>
-                    <div className="flex flex-1 rounded-xl border border-white/[0.08] bg-[#060911] overflow-hidden">
-                      <div
-                        aria-hidden="true"
-                        className="select-none py-3 px-2.5 text-right font-mono text-[11.5px] leading-relaxed text-[#475569] bg-[#090E1A] border-r border-white/[0.06] tabular-nums shrink-0"
-                      >
-                        {codeLines.map((_, i) => (
-                          <div key={i}>{i + 1}</div>
-                        ))}
-                      </div>
-                      <textarea
-                        value={currentCode}
-                        onChange={(e) =>
-                          setEditedSamples((prev) => ({
-                            ...prev,
-                            [selectedSampleId]: e.target.value,
-                          }))
-                        }
-                        aria-label={isEn ? 'Interactive homepage code editor' : 'Interaktywny edytor kodu na stronie głównej'}
-                        spellCheck={false}
-                        wrap="off"
-                        rows={7}
-                        className="w-full flex-1 font-mono text-[11.5px] leading-relaxed text-emerald-300 bg-transparent p-3 focus:outline-none resize-none whitespace-pre overflow-x-auto"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Live Visual Preview Pane with Execution Sweep Animation */}
-                  <div className="flex flex-col justify-between p-4 bg-[#0E1523]">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
-                        <span>{isEn ? 'Live output' : 'Wynik na żywo'}</span>
-                        <span
-                          className={`font-mono tabular-nums font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 ${
-                            isRulePassed ? 'text-emerald-400' : 'text-[#CBD5E1]'
-                          }`}
-                        >
-                          {isRulePassed
-                            ? isEn
-                              ? 'Passed (+150 XP)'
-                              : 'Zaliczono (+150 XP)'
-                            : isEn
-                            ? 'Editing...'
-                            : 'W trakcie edycji'}
-                        </span>
-                      </div>
-
-                      <div
-                        key={`${selectedSampleId}-${scanTrigger}`}
-                        className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#060911] p-4 min-h-[164px] flex flex-col justify-center animate-fsda-card-enter"
-                      >
-                        {/* One-shot subtle scan sweep on sample switch/reset */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-indigo-500/15 to-transparent animate-fsda-scan"
-                        />
-
-                        {selectedSampleId === 'html' && (
-                          <div className="relative space-y-2">
-                            <p className="text-[11px] text-indigo-400 font-medium">
-                              {isEn ? 'Software Engineer' : 'Inżynier IT'}
-                            </p>
-                            <p className="text-base font-bold text-[#F8FAFC]">
-                              {(currentCode.match(/<h1>([\s\S]*?)<\/h1>/i)?.[1] || '').trim() ||
-                                (isEn ? 'No text inside <h1>...' : 'Brak tekstu w <h1>...')}
-                            </p>
-                            <p className="text-xs text-[#94A3B8]">React &amp; TypeScript</p>
-                            {/<button[^>]*>([\s\S]*?)<\/button>/i.test(currentCode) && (
-                              <span className="inline-block mt-1 px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-md">
-                                {(currentCode.match(/<button[^>]*>([\s\S]*?)<\/button>/i)?.[1] || (isEn ? 'Button' : 'Przycisk')).trim()}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {selectedSampleId === 'css' && (
-                          <div
-                            className={`relative p-3 rounded-lg border transition-all duration-200 ${
-                              isRulePassed
-                                ? 'flex items-center justify-between gap-3 border-indigo-500/60 bg-[#0F172A]'
-                                : 'block space-y-2 border-white/[0.08] bg-[#0B101B]'
-                            }`}
-                          >
-                            <div>
-                              <p className="text-xs font-bold text-[#F8FAFC]">
-                                {isEn ? 'Full Stack Bundle' : 'Pakiet Full Stack'}
-                              </p>
-                              <p className="text-[11px] text-[#94A3B8]">
-                                {isRulePassed
-                                  ? isEn
-                                    ? 'Flexbox Layout (Row)'
-                                    : 'Układ Flexbox (Wiersz)'
-                                  : isEn
-                                  ? 'Block Layout (Column)'
-                                  : 'Układ Block (Kolumna)'}
-                              </p>
-                            </div>
-                            <span className="inline-block px-2.5 py-1 text-xs font-mono tabular-nums font-semibold bg-indigo-600 text-white rounded whitespace-nowrap shrink-0">
-                              {isEn ? '100% Ready' : '100% Gotowy'}
-                            </span>
-                          </div>
-                        )}
-
-                        {selectedSampleId === 'js' && (
-                          <div className="relative space-y-2 font-mono text-xs">
-                            <div className="text-[#94A3B8]">
-                              {isEn ? 'Input:' : 'Wejście:'}{' '}
-                              <span className="text-[#CBD5E1] tabular-nums">1250 XP + 150 XP</span>
-                            </div>
-                            <div className="text-sm font-bold text-[#F8FAFC] tabular-nums">
-                              {isEn ? 'Result:' : 'Wynik:'}{' '}
-                              <span className={isRulePassed ? 'text-emerald-400' : 'text-amber-400'}>
-                                {isRulePassed
-                                  ? isEn
-                                    ? '1400 XP (Passed)'
-                                    : '1400 XP (Poprawnie)'
-                                  : isEn
-                                  ? '0 XP (Complete return)'
-                                  : '0 XP (Uzupełnij return)'}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
-                        {selectedSampleId === 'sql' && (
-                          <div className="relative space-y-1.5 font-mono text-[11px]">
-                            <div className="grid grid-cols-3 text-[#94A3B8] border-b border-white/[0.08] pb-1">
-                              <span>{isEn ? 'name' : 'imie'}</span>
-                              <span>{isEn ? 'role' : 'rola'}</span>
-                              <span className="text-right">xp (level)</span>
-                            </div>
-                            {isRulePassed ? (
-                              <>
-                                <div className="grid grid-cols-3 text-emerald-300 tabular-nums">
-                                  <span>Maja K.</span>
-                                  <span>Full Stack</span>
-                                  <span className="text-right">8450 (Lv.9)</span>
-                                </div>
-                                <div className="grid grid-cols-3 text-[#CBD5E1] tabular-nums">
-                                  <span>Piotr W.</span>
-                                  <span>Backend</span>
-                                  <span className="text-right">6200 (Lv.7)</span>
-                                </div>
-                              </>
-                            ) : (
-                              <div className="text-amber-400 py-2">
-                                {isEn
-                                  ? 'Add WHERE level > 5 and ORDER BY xp DESC.'
-                                  : 'Dodaj WHERE level > 5 oraz ORDER BY xp DESC.'}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 mt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs min-w-0">
-                        <CheckCircle2
-                          className={`h-4 w-4 shrink-0 transition-colors ${
-                            isRulePassed ? 'text-emerald-400' : 'text-[#64748B]'
-                          }`}
-                        />
-                        <span className={`truncate ${isRulePassed ? 'text-[#CBD5E1]' : 'text-[#94A3B8]'}`}>
-                          {activeSample.ruleLabel}
-                        </span>
-                      </div>
-                      <a
-                        href={`/baza-wiedzy/${encodeURIComponent(activeSample.lessonRef)}`}
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          handleOpenLesson(activeSample.lessonRef);
-                        }}
-                        className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 whitespace-nowrap shrink-0 transition-colors"
-                      >
-                        {isEn ? 'Open lesson →' : 'Otwórz lekcję →'}
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Full-Width 4-Column Telemetry Bar */}
-          <div className="mt-14 pt-10 border-t border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0 lg:divide-x lg:divide-white/[0.08]">
-            <div className="lg:pr-8">
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tabular-nums">
-                {allModules.length} {isEn ? 'modules' : 'modułów'}
-              </p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                {isEn
-                  ? 'Full learning roadmap from Internet & Developer Tools through HTML5, CSS, React 19, Node.js, and SQL up to Docker.'
-                  : 'Kompletna ścieżka od narzędzi programisty, HTML5 i CSS przez React 19, Node.js i SQL aż po Docker.'}
-              </p>
-            </div>
-            <div className="lg:px-8">
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tabular-nums">
-                {allLessons.length} {isEn ? 'lessons' : 'lekcji'}
-              </p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                {isEn
-                  ? 'Everyday analogy, jargon-free glossary, 80% code scaffold, and knowledge check quiz.'
-                  : 'Prosta analogia, słowniczek bez żargonu, gotowy szablon 80% oraz quiz sprawdzający.'}
-              </p>
-            </div>
-            <div className="lg:px-8">
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tabular-nums">
-                12 {isEn ? 'projects' : 'projektów'}
-              </p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                {isEn
-                  ? 'Real commercial apps with acceptance checklists ready to showcase to recruiters.'
-                  : 'Realne aplikacje biznesowe z kryteriami akceptacyjnymi gotowe do pokazania rekruterowi.'}
-              </p>
-            </div>
-            <div className="lg:pl-8">
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] tabular-nums">
-                7 {isEn ? 'simulators' : 'symulatorów'}
-              </p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-                {isEn
-                  ? 'Developer Career Simulator 1.0, Bash/Git Terminal, SQL Studio, REST API Client, JS Event Loop, and Live Coding prep.'
-                  : 'Developer Career Simulator 1.0, Terminal Bash/Git, Studio SQL, Klient REST API, Event Loop JS i egzamin Live Coding.'}
-              </p>
-            </div>
-          </div>
+      <nav id="landing-explorer-tabs" tabIndex={-1}
+        aria-label={isEn ? 'Explore the course' : 'Poznaj kurs'}
+        className="scroll-mt-20 border-b border-white/10 bg-[#080C15]">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap gap-1 px-4 py-3 sm:gap-1.5 sm:px-8">
+          {EXPLORE_SECTIONS.map(section => {
+            const isSelected = activeLandingSection === section.id;
+            return (
+              <button key={section.id} type="button" onClick={() => setActiveLandingSection(section.id)}
+                aria-pressed={isSelected}
+                className={`min-h-10 rounded-lg px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-indigo-400 sm:text-sm ${isSelected
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-[#CBD5E1] hover:bg-indigo-500/15 hover:text-[#F8FAFC]'}`}>
+                {section[language]}
+              </button>
+            );
+          })}
         </div>
-
-        {/* Continuous Kinetic Technology Ribbon */}
-        <div
-          aria-label={isEn ? 'Technologies covered in the academy curriculum' : 'Technologie w programie akademii'}
-          className="mt-12 border-t border-white/[0.06] bg-[#04060B] py-4 overflow-hidden select-none"
-        >
-          <div className="animate-fsda-marquee flex items-center gap-10 text-xs font-mono text-[#64748B] whitespace-nowrap">
-            {[...techRibbonItems, ...techRibbonItems].map((tech, idx) => (
-              <span key={`${tech}-${idx}`} className="inline-flex items-center gap-10 shrink-0">
-                <span className="hover:text-[#CBD5E1] transition-colors">{tech}</span>
-                <span aria-hidden="true" className="text-indigo-500/40">/</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          ZERO-SCROLL SECTION SWITCHER BAR (Interactive Tabs Instead of Long Page Scroll)
-      ===================================================================== */}
-      <div
-        id="landing-explorer-tabs"
-        className="sticky top-[57px] z-30 border-b border-white/10 bg-[#080C15]/95 backdrop-blur-xl py-3"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 shrink-0">
-            {isEn ? 'Explore Section (No Long Scrolling):' : 'Wybierz Sekcję (Bez Długiego Przewijania):'}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                {
-                  id: 'program-kursu',
-                  label: isEn ? '1. Syllabus (15 Modules)' : '1. Program i Drzewko (15 Modułów)',
-                },
-                {
-                  id: 'symulator-kariery',
-                  label: isEn
-                    ? '2. 💼 Developer Career 1.0'
-                    : '2. 💼 Developer Career Simulator 1.0',
-                },
-                {
-                  id: 'strefa-junior-roblox',
-                  label: isEn
-                    ? '3. 🎮 Kids & Roblox (7–16)'
-                    : '3. 🎮 Kurs dla Dzieci & Roblox (7–16 lat)',
-                },
-                {
-                  id: 'metoda-nauki',
-                  label: isEn ? '4. 80% Method & Simulators' : '4. Metoda 80% i Symulatory',
-                },
-                {
-                  id: 'projekty-portfolio',
-                  label: isEn ? '5. Portfolio (12 Projects)' : '5. Portfolio (12 Projektów)',
-                },
-                {
-                  id: 'kalkulator-sciezki',
-                  label: isEn ? '6. Study planner' : '6. Plan nauki',
-                },
-                {
-                  id: 'plany-dostepu',
-                  label: isEn ? '7. Free Access (0 PLN)' : '7. Darmowy Dostęp (0 zł)',
-                },
-                {
-                  id: 'faq',
-                  label: isEn ? '8. FAQ' : '8. Pytania FAQ',
-                },
-              ] as const
-            ).map((tab) => {
-              const isSelected = activeLandingSection === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveLandingSection(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-white/[0.04] text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.08] border border-white/[0.06]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      </nav>
 
       {/* =====================================================================
           DEVELOPER CAREER SIMULATOR 1.0 — VIRTUAL SOFTWARE HOUSE SHOWCASE
@@ -1729,6 +1068,302 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
             </p>
           </RevealBlock>
 
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="fsda-keep-dark min-w-0 flex flex-col rounded-2xl border border-white/10 bg-[#0B101B] text-[#E2E8F0] overflow-hidden shadow-2xl">
+                {/* Single-Row Top IDE Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#070A12] px-4 py-2.5">
+                  <div className="flex items-center gap-1 p-1 bg-[#111827] rounded-lg border border-white/[0.06]">
+                    {playgroundSamples.map((sample) => (
+                      <button
+                        key={sample.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSampleId(sample.id);
+                          setShowBeginnerHint(false);
+                          setScanTrigger((n) => n + 1);
+                        }}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 ${
+                          selectedSampleId === sample.id
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        {sample.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowBeginnerHint((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        showBeginnerHint
+                          ? 'border-amber-500/50 bg-amber-950/50 text-amber-300'
+                          : 'border-white/10 text-[#CBD5E1] hover:text-white'
+                      }`}
+                    >
+                      <HelpCircle className="h-3 w-3 shrink-0" />
+                      <span>{isEn ? 'Hint' : 'Podpowiedź'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditedSamples((prev) => ({
+                          ...prev,
+                          [selectedSampleId]: activeSample.starterCode,
+                        }));
+                        setScanTrigger((n) => n + 1);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-[#CBD5E1] hover:text-white border border-white/10 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      title={isEn ? 'Restore 80% starter scaffold' : 'Przywróć szablon początkowy 80%'}
+                    >
+                      <RotateCcw className="h-3 w-3 shrink-0" />
+                      <span>{isEn ? '80% Scaffold' : 'Szablon 80%'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditedSamples((prev) => ({
+                          ...prev,
+                          [selectedSampleId]: activeSample.solutionCode,
+                        }));
+                        setScanTrigger((n) => n + 1);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-indigo-300 hover:text-white bg-indigo-950/60 border border-indigo-500/40 rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Play className="h-3 w-3 shrink-0" />
+                      <span>{isEn ? 'Solution' : 'Wzorzec'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Task & Analogy Header */}
+                <div className="border-b border-white/[0.08] bg-[#0F1624] px-4 py-3 space-y-1">
+                  <p className="text-xs font-semibold text-[#F8FAFC]">
+                    {isEn ? 'Sample challenge:' : 'Zadanie próbne:'} {activeSample.taskTitle}
+                  </p>
+                  <p className="text-xs text-[#94A3B8]">
+                    {isEn ? 'Analogy:' : 'Analogia:'} {activeSample.analogy}
+                  </p>
+                  {showBeginnerHint && (
+                    <p className="animate-fsda-card-enter text-xs text-amber-300 pt-1.5 mt-1 border-t border-white/[0.08]">
+                      {isEn ? 'Tip:' : 'Wskazówka:'} {activeSample.beginnerHint}
+                    </p>
+                  )}
+                </div>
+
+                {/* Editable Code + Live Visual Result Split */}
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.08] flex-1">
+                  {/* Code Editor Pane with Line Numbers */}
+                  <div className="flex flex-col p-4 bg-[#0B101B]">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mb-2">
+                      <span>{isEn ? 'Code editor (editable)' : 'Edytor kodu (możesz pisać)'}</span>
+                      <span className="font-mono tabular-nums">
+                        {codeLines.length} {isEn ? 'lines' : 'linii'}
+                      </span>
+                    </div>
+                    <div className="flex flex-1 rounded-xl border border-white/[0.08] bg-[#060911] overflow-hidden">
+                      <div
+                        aria-hidden="true"
+                        className="select-none py-3 px-2.5 text-right font-mono text-[11.5px] leading-relaxed text-[#475569] bg-[#090E1A] border-r border-white/[0.06] tabular-nums shrink-0"
+                      >
+                        {codeLines.map((_, i) => (
+                          <div key={i}>{i + 1}</div>
+                        ))}
+                      </div>
+                      <textarea
+                        value={currentCode}
+                        onChange={(e) =>
+                          setEditedSamples((prev) => ({
+                            ...prev,
+                            [selectedSampleId]: e.target.value,
+                          }))
+                        }
+                        aria-label={isEn ? 'Interactive homepage code editor' : 'Interaktywny edytor kodu na stronie głównej'}
+                        spellCheck={false}
+                        wrap="off"
+                        rows={7}
+                        className="w-full flex-1 font-mono text-[11.5px] leading-relaxed text-emerald-300 bg-transparent p-3 focus:outline-none resize-none whitespace-pre overflow-x-auto"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Visual Preview Pane with Execution Sweep Animation */}
+                  <div className="flex flex-col justify-between p-4 bg-[#0E1523]">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
+                        <span>{isEn ? 'Live output' : 'Wynik na żywo'}</span>
+                        <span
+                          className={`font-mono tabular-nums font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 ${
+                            isRulePassed ? 'text-emerald-400' : 'text-[#CBD5E1]'
+                          }`}
+                        >
+                          {isRulePassed
+                            ? isEn
+                              ? 'Check passed'
+                              : 'Sprawdzenie zaliczone'
+                            : isEn
+                            ? 'Editing...'
+                            : 'W trakcie edycji'}
+                        </span>
+                      </div>
+
+                      <div
+                        key={`${selectedSampleId}-${scanTrigger}`}
+                        className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#060911] p-4 min-h-[164px] flex flex-col justify-center animate-fsda-card-enter"
+                      >
+                        {/* One-shot subtle scan sweep on sample switch/reset */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-indigo-500/15 to-transparent animate-fsda-scan"
+                        />
+
+                        {selectedSampleId === 'html' && (
+                          <div className="relative space-y-2">
+                            <p className="text-[11px] text-indigo-400 font-medium">
+                              {isEn ? 'Software Engineer' : 'Inżynier IT'}
+                            </p>
+                            <p className="text-base font-bold text-[#F8FAFC]">
+                              {(currentCode.match(/<h1>([\s\S]*?)<\/h1>/i)?.[1] || '').trim() ||
+                                (isEn ? 'No text inside <h1>...' : 'Brak tekstu w <h1>...')}
+                            </p>
+                            <p className="text-xs text-[#94A3B8]">React &amp; TypeScript</p>
+                            {/<button[^>]*>([\s\S]*?)<\/button>/i.test(currentCode) && (
+                              <span className="inline-block mt-1 px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-md">
+                                {(currentCode.match(/<button[^>]*>([\s\S]*?)<\/button>/i)?.[1] || (isEn ? 'Button' : 'Przycisk')).trim()}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {selectedSampleId === 'css' && (
+                          <div
+                            className={`relative p-3 rounded-lg border transition-all duration-200 ${
+                              isRulePassed
+                                ? 'flex items-center justify-between gap-3 border-indigo-500/60 bg-[#0F172A]'
+                                : 'block space-y-2 border-white/[0.08] bg-[#0B101B]'
+                            }`}
+                          >
+                            <div>
+                              <p className="text-xs font-bold text-[#F8FAFC]">
+                                {isEn ? 'Full Stack Bundle' : 'Pakiet Full Stack'}
+                              </p>
+                              <p className="text-[11px] text-[#94A3B8]">
+                                {isRulePassed
+                                  ? isEn
+                                    ? 'Flexbox Layout (Row)'
+                                    : 'Układ Flexbox (Wiersz)'
+                                  : isEn
+                                  ? 'Block Layout (Column)'
+                                  : 'Układ Block (Kolumna)'}
+                              </p>
+                            </div>
+                            <span className="inline-block px-2.5 py-1 text-xs font-mono tabular-nums font-semibold bg-indigo-600 text-white rounded whitespace-nowrap shrink-0">
+                              {isEn ? '100% Ready' : '100% Gotowy'}
+                            </span>
+                          </div>
+                        )}
+
+                        {selectedSampleId === 'js' && (
+                          <div className="relative space-y-2 font-mono text-xs">
+                            <div className="text-[#94A3B8]">
+                              {isEn ? 'Input:' : 'Wejście:'}{' '}
+                              <span className="text-[#CBD5E1] tabular-nums">1250 XP + 150 XP</span>
+                            </div>
+                            <div className="text-sm font-bold text-[#F8FAFC] tabular-nums">
+                              {isEn ? 'Result:' : 'Wynik:'}{' '}
+                              <span className={isRulePassed ? 'text-emerald-400' : 'text-amber-400'}>
+                                {isRulePassed
+                                  ? isEn
+                                    ? '1400 XP (Passed)'
+                                    : '1400 XP (Poprawnie)'
+                                  : isEn
+                                  ? '0 XP (Complete return)'
+                                  : '0 XP (Uzupełnij return)'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {selectedSampleId === 'sql' && (
+                          <div className="relative space-y-1.5 font-mono text-[11px]">
+                            <div className="grid grid-cols-3 text-[#94A3B8] border-b border-white/[0.08] pb-1">
+                              <span>{isEn ? 'name' : 'imie'}</span>
+                              <span>{isEn ? 'role' : 'rola'}</span>
+                              <span className="text-right">xp (level)</span>
+                            </div>
+                            {isRulePassed ? (
+                              <>
+                                <div className="grid grid-cols-3 text-emerald-300 tabular-nums">
+                                  <span>Maja K.</span>
+                                  <span>Full Stack</span>
+                                  <span className="text-right">8450 (Lv.9)</span>
+                                </div>
+                                <div className="grid grid-cols-3 text-[#CBD5E1] tabular-nums">
+                                  <span>Piotr W.</span>
+                                  <span>Backend</span>
+                                  <span className="text-right">6200 (Lv.7)</span>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="text-amber-400 py-2">
+                                {isEn
+                                  ? 'Add WHERE level > 5 and ORDER BY xp DESC.'
+                                  : 'Dodaj WHERE level > 5 oraz ORDER BY xp DESC.'}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs min-w-0">
+                        <CheckCircle2
+                          className={`h-4 w-4 shrink-0 transition-colors ${
+                            isRulePassed ? 'text-emerald-400' : 'text-[#64748B]'
+                          }`}
+                        />
+                        <span className={`truncate ${isRulePassed ? 'text-[#CBD5E1]' : 'text-[#94A3B8]'}`}>
+                          {activeSample.ruleLabel}
+                        </span>
+                      </div>
+                      <a
+                        href={`/baza-wiedzy/${encodeURIComponent(activeSample.lessonRef)}`}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          handleOpenLesson(activeSample.lessonRef);
+                        }}
+                        className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 whitespace-nowrap shrink-0 transition-colors"
+                      >
+                        {isEn ? 'Open lesson →' : 'Otwórz lekcję →'}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+            </div>
+            <section className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 text-sm text-[#CBD5E1] sm:p-5">
+              <h3 className="font-bold text-[#F8FAFC]">
+                {isEn ? 'JavaScript · Count passing scores' : 'JavaScript · Policz zaliczenia'}
+              </h3>
+              <p className="mt-2">{isEn ? 'Change the threshold and see which scores meet it.' : 'Zmień próg i sprawdź, które wyniki go spełniają.'}</p>
+              <code className="mt-3 block rounded-lg bg-slate-950 p-3 text-indigo-300 break-words">[65, 80, 95].filter(x =&gt; x &gt;= {passMark}).length</code>
+              <label className="mt-3 flex items-center gap-3">
+                {isEn ? 'Threshold' : 'Próg'} {passMark}
+                <input type="range" min="60" max="100" step="5" value={passMark}
+                  onChange={event => setPassMark(Number(event.target.value))} className="min-w-0 flex-1 accent-indigo-500" />
+              </label>
+              <output className="mt-2 block font-semibold text-indigo-300" aria-live="polite">
+                {isEn ? 'Passed' : 'Zaliczenia'} · {[65, 80, 95].filter(score => score >= passMark).length}/3
+              </output>
+              <a className="mt-4 inline-block text-indigo-300 underline underline-offset-4" href="/baza-wiedzy/js-2">
+                {isEn ? 'Explore filter, map and reduce' : 'Zobacz, jak działają filter, map i reduce'}
+              </a>
+            </section>
+          </div>
+
           {/* Row 1 of Asymmetric Bento: 7 cols Dark Studio Photo + Interactive Diff / 5 cols Pointer-Spotlight Simulators */}
           <RevealBlock delayMs={80} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Tile 1 (col-span-7): Moody Architectural Studio + Interactive 80% Scaffold Toggle */}
@@ -2116,8 +1751,8 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F8FAFC]"
               >
                 {isEn
-                  ? 'A clear path from your very first HTML tag to the cloud.'
-                  : 'Przejrzysta ścieżka od pierwszego znacznika do chmury.'}
+                  ? 'What you will learn'
+                  : 'Czego nauczysz się na kursie'}
               </h2>
             </div>
 
@@ -2702,153 +2337,25 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
               </div>
             </div>
 
-            {/* Right: Validated Lead / Onboarding Form */}
-            <div className="lg:col-span-5 lg:pt-12">
-              {formSubmitted ? (
-                <div
-                  data-testid="study-plan-success"
-                  className="animate-fsda-card-enter rounded-2xl border border-emerald-500/40 bg-[#0B101B] p-6 sm:p-8 space-y-5"
-                >
-                  <div className="flex items-center gap-3">
-                    <CheckCircle2 className="h-7 w-7 text-emerald-400 shrink-0" />
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-[#F8FAFC]">
-                        {isEn
-                          ? `Study plan prepared for ${leadName}`
-                          : `Plan nauki dla ${leadName} został przygotowany`}
-                      </h3>
-                      <p className="text-xs text-[#94A3B8]">
-                        {leadEmail} · {activeTrackSpec.roleLabel} (
-                        {isEn ? `${weeklyHours}h / wk` : `${weeklyHours}h / tydz.`})
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                    {isEn ? (
-                      <>
-                        Recommended start: <strong>Module 01: Developer Tools &amp; Internet</strong>{' '}
-                        (Lesson 1: How the Internet Works, VS Code &amp; Terminal), followed right away by{' '}
-                        <strong>Module 02: HTML5 Foundations</strong>.
-                      </>
-                    ) : (
-                      <>
-                        Rekomendowany start to{' '}
-                        <strong>Moduł 01: Start i Narzędzia Programisty</strong> (Lekcja 1: Jak działa
-                        Internet, VS Code i Terminal), a zaraz po nim{' '}
-                        <strong>Moduł 02: Podstawy HTML</strong>.
-                      </>
-                    )}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={handlePrimaryAction}
-                      className="px-5 py-3 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors whitespace-nowrap"
-                    >
-                      {isAuthenticated
-                        ? isEn
-                          ? 'Open Student Dashboard'
-                          : 'Otwórz Pulpit Kursanta'
-                        : isEn
-                        ? 'Create free account & start'
-                        : 'Utwórz darmowe konto i zacznij'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormSubmitted(false)}
-                      className="px-4 py-3 text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
-                    >
-                      {isEn ? 'Change parameters' : 'Zmień parametry'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleStudyPlanSubmit}
-                  noValidate
-                  className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 sm:p-8 space-y-4"
-                >
-                  <div className="space-y-1">
-                    <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
-                      {isEn ? 'Get your personalized study plan' : 'Odbierz indywidualny plan nauki'}
-                    </h3>
-                    <p className="text-xs text-[#94A3B8]">
-                      {isEn
-                        ? `We will tailor the schedule for track: ${activeTrackSpec.roleLabel}.`
-                        : `Dopasujemy harmonogram pod ścieżkę: ${activeTrackSpec.roleLabel}.`}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="lead-name" className="block text-xs font-semibold text-[#CBD5E1]">
-                      {isEn ? 'Your first name' : 'Twoje imię'}
-                    </label>
-                    <input
-                      id="lead-name"
-                      type="text"
-                      value={leadName}
-                      onChange={(e) => setLeadName(e.target.value)}
-                      placeholder={isEn ? 'e.g. Alex' : 'np. Aleksander'}
-                      className="w-full rounded-xl border border-white/15 bg-[#060911] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#475569] focus:border-indigo-500 focus:outline-none transition-colors"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label htmlFor="lead-email" className="block text-xs font-semibold text-[#CBD5E1]">
-                      {isEn ? 'Email address' : 'Adres e-mail'}
-                    </label>
-                    <input
-                      id="lead-email"
-                      type="email"
-                      value={leadEmail}
-                      onChange={(e) => setLeadEmail(e.target.value)}
-                      placeholder={isEn ? 'e.g. alex@example.com' : 'np. aleksander@domena.pl'}
-                      className="w-full rounded-xl border border-white/15 bg-[#060911] px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#475569] focus:border-indigo-500 focus:outline-none transition-colors"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-semibold text-[#CBD5E1]">
-                      {isEn ? 'Primary learning goal' : 'Główny cel nauki'}
-                    </span>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: 'job', label: isEn ? 'Tech job' : 'Praca w IT' },
-                        { id: 'projects', label: isEn ? 'Own apps' : 'Własne aplikacje' },
-                        { id: 'upskill', label: isEn ? 'Promotion' : 'Awans' },
-                      ].map((goal) => (
-                        <button
-                          key={goal.id}
-                          type="button"
-                          onClick={() => setLeadGoal(goal.id as 'job' | 'projects' | 'upskill')}
-                          className={`py-2 px-3 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap truncate ${
-                            leadGoal === goal.id
-                              ? 'border-indigo-500 bg-indigo-950/60 text-indigo-300'
-                              : 'border-white/10 bg-[#101726] text-[#94A3B8] hover:text-[#F8FAFC]'
-                          }`}
-                        >
-                          {goal.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {formError && (
-                    <p role="alert" className="text-xs font-semibold text-rose-400">
-                      {formError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 px-6 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors whitespace-nowrap"
-                  >
-                    {isEn ? 'Generate personalized study plan' : 'Wygeneruj indywidualny plan nauki'}
-                  </button>
-                </form>
-              )}
+            <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-6 lg:col-span-5 lg:mt-12">
+              <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+                {isEn ? 'Take the first step' : 'Zrób pierwszy krok'}
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+                {isEn
+                  ? 'Find out what happens when you open a website. Then move on to the first HTML module.'
+                  : 'Zobacz, co dzieje się po otwarciu strony w przeglądarce. Później przejdź do modułu HTML.'}
+              </p>
+              <a href="/baza-wiedzy/fund-1"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  handleOpenLesson('fund-1');
+                }}
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">
+                {isEn ? 'Open the first lesson' : 'Otwórz pierwszą lekcję'}
+                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </a>
             </div>
           </RevealBlock>
         </div>
@@ -3141,12 +2648,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
                 </h3>
                 <p className="text-sm text-[#94A3B8] leading-relaxed">
                   {isEn
-                    ? 'Module 01 takes around 15 minutes for the first lesson and requires zero local setup. Launch the platform and try it hands-on.'
-                    : 'Moduł 01 zajmuje około 15 minut na pierwszą lekcję i nie wymaga żadnej instalacji. Uruchom aplikację i sprawdź w praktyce.'}
+                    ? 'Start in your browser with the basics of how a website works.'
+                    : 'Zacznij w przeglądarce od podstaw działania strony internetowej.'}
                 </p>
                 <button
                   type="button"
-                  onClick={handlePrimaryAction}
+                  onClick={() => isAuthenticated ? handlePrimaryAction() : handleOpenLesson('fund-1')}
                   className="group w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-all whitespace-nowrap"
                 >
                   <span>

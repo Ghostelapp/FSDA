@@ -867,3 +867,20 @@ html.light .junior-link, html.light [data-junior-track][aria-current="true"] {
   border-color: #c4b5fd;
 }
 html.light .junior-link:hover { background-color: #ddd6fe; }
+
+.landing-intro {
+  background: radial-gradient(ellipse at 86% 22%, #1e1941 0%, transparent 62%), #090b15;
+}
+
+html.light .landing-intro {
+  background: radial-gradient(ellipse at 89% 19%, #e8e4ff 0%, transparent 65%), #fafaff;
+  border-color: #dce1f0;
+}
+
+html.light .landing-intro .landing-intro-secondary {
+  border-color: #a9a9c5;
+}
+
+html.light .landing-intro .landing-intro-primary {
+  color: #fff;
+}
