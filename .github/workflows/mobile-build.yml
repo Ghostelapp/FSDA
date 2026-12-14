@@ -1,0 +1,39 @@
+name: FSDA mobile builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/mobile-325]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: expo-mobile-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Isolate Expo sources
+        run: |
+          mkdir "$RUNNER_TEMP/academy"
+          cp -R expo-mobile-app/. "$RUNNER_TEMP/academy/"
+          cd "$RUNNER_TEMP/academy"
+          npm install --no-audit --no-fund
+          npx tsc --noEmit
+          npx expo export --platform all
+      - name: Build signed IPA and AAB with existing EAS credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          EXPO_NO_CAPABILITY_SYNC: '1'
+          EAS_NO_VCS: '1'
+        run: |
+          cd "$RUNNER_TEMP/academy"
+          test -n "$EXPO_TOKEN" || { echo "::error::Missing EXPO_TOKEN"; exit 1; }
+          test -n "$EAS_PROJECT_ID" || { echo "::error::Missing existing EAS_PROJECT_ID"; exit 1; }
+          npx --yes eas-cli init --id "$EAS_PROJECT_ID" --non-interactive
+          npx --yes eas-cli build --platform all --profile production --non-interactive --freeze-credentials

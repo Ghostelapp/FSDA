@@ -2,7 +2,7 @@
   "expo": {
     "name": "Full Stack Academy",
     "slug": "fullstack-academy",
-    "version": "3.2.4",
+    "version": "3.2.5",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.fullstackacademy.app",
-      "buildNumber": "17",
+      "buildNumber": "18",
       "icon": "./assets/ios-icon-1024x1024.png",
       "associatedDomains": [
         "applinks:fsda.tech",
@@ -62,7 +62,7 @@
     },
     "android": {
       "package": "com.fullstackacademy.app",
-      "versionCode": 13,
+      "versionCode": 18,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#020617"

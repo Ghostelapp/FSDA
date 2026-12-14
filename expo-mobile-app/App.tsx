@@ -153,7 +153,7 @@ class AppErrorBoundary extends Component<
 
 const rawBannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
 const bannerMode: 'live' | 'test' | 'off' =
-  rawBannerMode === 'off'
+  rawBannerMode === 'off' || (Platform.OS === 'android' && !__DEV__ && rawBannerMode !== 'test')
     ? 'off'
     : rawBannerMode === 'test'
     ? 'test'
@@ -287,7 +287,7 @@ function AcademyShell() {
             pullToRefreshEnabled={true}
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
-            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${isMobileNativePlatform}; true;`}
+            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${bannerEnabled}; true;`}
             onLoadStart={() => { heartRequest.current = null; }}
             onMessage={({ nativeEvent }) => {
               if (bannerEnabled && isTrustedAcademyMessageUrl(nativeEvent.url)) {
