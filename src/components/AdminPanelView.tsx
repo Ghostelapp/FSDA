@@ -1,24 +1,24 @@
+import { AdminDataStatus, AdminOverview } from './AdminOverview';
+import { summarizeAcademy } from '../utils/adminMetrics';
 import { Readers } from './ReleaseCenter';
 import { destinations, fortnight, debugUpdate, terminalUpdate, type Destination, type Release } from '../utils/releases';
 import { SupportDesk } from './SupportDesk';
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
   User,
   UserFilters,
-  Announcement,
   VisitorEventRecord,
   VisitorPresenceRecord,
+  Announcement,
 } from '../types';
 import { escapeCsvCell, filterAndSortUsers } from '../utils/userFilters';
-import {
-  aggregateRealQuizAnalytics,
-  aggregateVisitorAnalytics,
-} from '../utils/visitorAnalytics';
+import { aggregateVisitorAnalytics, telemetryCoverage } from '../utils/visitorAnalytics';
 import {
   fetchVisitorAnalyticsFromCloud,
   subscribeVisitorAnalyticsForAdmin,
   clearVisitorTelemetryByAdmin,
+  type AdminVisitorSnapshot,
 } from '../firebase';
 import {
   isValidAdSenseClientId,
@@ -39,14 +39,14 @@ import {
   Trash2, 
   Sparkles, 
   CheckCircle2, 
-  TrendingUp, 
+  LayoutDashboard,
+  LifeBuoy,
   AlertTriangle,
   Search,
   X,
   Crown,
   Heart,
   ShieldAlert,
-  Bot,
   KeyRound,
   Download,
   RotateCcw,
@@ -64,6 +64,35 @@ interface AdminPanelViewProps {
   onOpenAuthModal?: () => void;
 }
 
+type AdminTab = 'overview' | 'students' | 'traffic' | 'announcements' | 'analytics' |
+  'curriculum' | 'adsense' | 'promo' | 'security' | 'support';
+
+const ADMIN_SECTIONS: { pl: string; en: string; items: {
+  id: AdminTab; pl: string; en: string; icon: typeof Users;
+}[] }[] = [
+  { pl: 'Analiza', en: 'Insights', items: [
+    { id: 'overview', pl: 'Przegląd', en: 'Overview', icon: LayoutDashboard },
+    { id: 'traffic', pl: 'Ruch', en: 'Traffic', icon: Activity },
+    { id: 'analytics', pl: 'Wyniki quizów', en: 'Quiz scores', icon: BarChart3 },
+  ] },
+  { pl: 'Obsługa', en: 'Operations', items: [
+    { id: 'students', pl: 'Konta', en: 'Accounts', icon: Users },
+    { id: 'support', pl: 'Zgłoszenia', en: 'Support', icon: LifeBuoy },
+    { id: 'security', pl: 'Bezpieczeństwo', en: 'Security', icon: ShieldAlert },
+  ] },
+  { pl: 'Publikacja', en: 'Publishing', items: [
+    { id: 'announcements', pl: 'Ogłoszenia', en: 'Announcements', icon: Bell },
+    { id: 'curriculum', pl: 'Program kursu', en: 'Curriculum', icon: BookOpen },
+    { id: 'promo', pl: 'Sklepy i grafiki', en: 'Stores & assets', icon: ImageIcon },
+    { id: 'adsense', pl: 'AdSense', en: 'AdSense', icon: Sparkles },
+  ] },
+];
+
+const PAGE_SIZE = 30;
+const EMPTY_USERS: User[] = [];
+const EMPTY_EVENTS: VisitorEventRecord[] = [];
+const EMPTY_PRESENCES: VisitorPresenceRecord[] = [];
+
 const DEFAULT_BAN_REASON_PL = 'Naruszenie zasad uczciwej nauki lub podejrzenie zautomatyzowanego bota.';
 const DEFAULT_BAN_REASON_EN = 'Violation of fair-learning policy or suspected automated bot activity.';
 
@@ -72,17 +101,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
     currentUser,
     isAuthenticated,
     isCloudConnected,
-    allUsers,
+    firebaseUid,
+    adminDirectory,
+    refreshAdminDirectory,
     allModules,
     language,
     announcements, 
     addAnnouncement, 
     deleteAnnouncement, 
-    switchUser,
     deleteUser,
     setUserStatus,
     resetUserPassword,
-    verifyUserAntiBot,
     giveProByAdmin,
     refillUserLivesByAdmin,
     securityLogs,
@@ -92,88 +121,90 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
   } = useApp();
   const isEn = language === 'en';
 
-  const [adminTab, setAdminTab] = useState<'students' | 'traffic' | 'announcements' | 'analytics' | 'curriculum' | 'adsense' | 'promo' | 'security' | 'support'>('students');
+  const [adminTab, setAdminTab] = useState<AdminTab>('overview');
   const [securityFilter, setSecurityFilter] = useState<'all' | 'critical' | 'warning' | 'info'>('all');
   const [isPlayStoreModalOpen, setIsPlayStoreModalOpen] = useState(false);
   const [copiedAdSnippet, setCopiedAdSnippet] = useState<'none' | 'adstxt' | 'head'>('none');
 
-  // Real Firestore Visitor Telemetry State
-  const [visitorEvents, setVisitorEvents] = useState<VisitorEventRecord[]>([]);
-  const [visitorPresences, setVisitorPresences] = useState<VisitorPresenceRecord[]>([]);
+  const [trafficSnapshot, setTrafficSnapshot] = useState<{
+    uid: string; data: AdminVisitorSnapshot; syncedAt: number;
+  } | null>(null);
   const [isLoadingTraffic, setIsLoadingTraffic] = useState(false);
   const [isTrafficLive, setIsTrafficLive] = useState(false);
-  const [trafficLastSyncedMs, setTrafficLastSyncedMs] = useState<number | null>(null);
-  const [trafficError, setTrafficError] = useState<string | null>(null);
-
-  const canReadAdminCloudTelemetry =
-    isAuthenticated && currentUser.role === 'admin' && isCloudConnected;
-
-  const refreshVisitorAnalytics = useCallback(async () => {
-    if (!canReadAdminCloudTelemetry) return;
-    setIsLoadingTraffic(true);
-    setTrafficError(null);
-    try {
-      const result = await fetchVisitorAnalyticsFromCloud(300);
-      setVisitorEvents(result.events);
-      setVisitorPresences(result.presences);
-      setTrafficLastSyncedMs(Date.now());
-    } catch (err) {
-      setTrafficError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setIsLoadingTraffic(false);
-    }
-  }, [canReadAdminCloudTelemetry]);
+  const [trafficError, setTrafficError] = useState(false);
+  const [trafficRevision, refreshVisitorAnalytics] = React.useReducer(n => n + 1, 0);
+  const [nowMs, setNowMs] = useState(Date.now);
+  const canReadAdminCloudTelemetry = Boolean(
+    firebaseUid && currentUser.id === firebaseUid && isAuthenticated &&
+    currentUser.role === 'admin' && isCloudConnected
+  );
+  const needsTraffic = adminTab === 'overview' || adminTab === 'traffic';
 
   useEffect(() => {
-    if (!canReadAdminCloudTelemetry || adminTab !== 'traffic') return;
-    if (!isTrafficLive) {
-      void refreshVisitorAnalytics();
-      return;
-    }
+    if (!needsTraffic) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [needsTraffic]);
 
+  useEffect(() => {
+    setTrafficSnapshot(null);
+    setTrafficError(false);
+    setIsLoadingTraffic(false);
+  }, [firebaseUid, canReadAdminCloudTelemetry]);
+
+  useEffect(() => {
+    if (!firebaseUid || !canReadAdminCloudTelemetry || !needsTraffic) return;
+    let cancelled = false;
     setIsLoadingTraffic(true);
-    setTrafficError(null);
-    const unsub = subscribeVisitorAnalyticsForAdmin(
-      (events) => {
-        setVisitorEvents(events);
-        setTrafficLastSyncedMs(Date.now());
-        setIsLoadingTraffic(false);
-      },
-      (presences) => {
-        setVisitorPresences(presences);
-        setTrafficLastSyncedMs(Date.now());
-        setIsLoadingTraffic(false);
-      },
-      (err) => {
-        setTrafficError(err instanceof Error ? err.message : String(err));
-        setIsLoadingTraffic(false);
-      },
-      300
-    );
+    setTrafficError(false);
+    const onData = (data: AdminVisitorSnapshot) => {
+      if (cancelled) return;
+      const syncedAt = Date.now();
+      setNowMs(syncedAt);
+      setTrafficSnapshot({ uid: firebaseUid, data, syncedAt });
+      setTrafficError(false);
+      setIsLoadingTraffic(false);
+    };
+    const onError = () => {
+      if (cancelled) return;
+      setTrafficError(true);
+      setIsLoadingTraffic(false);
+    };
+    const unsubscribe = isTrafficLive
+      ? subscribeVisitorAnalyticsForAdmin(onData, onError)
+      : undefined;
+    if (!isTrafficLive) void fetchVisitorAnalyticsFromCloud().then(onData, onError);
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [firebaseUid, canReadAdminCloudTelemetry, needsTraffic, isTrafficLive, trafficRevision]);
 
-    return () => unsub();
-  }, [canReadAdminCloudTelemetry, adminTab, isTrafficLive, refreshVisitorAnalytics]);
+  const traffic = canReadAdminCloudTelemetry && trafficSnapshot?.uid === firebaseUid
+    ? trafficSnapshot : null;
+  const visitorEvents = traffic?.data.events.records ?? EMPTY_EVENTS;
+  const visitorPresences = traffic?.data.presences.records ?? EMPTY_PRESENCES;
+  const oldestEvent = traffic?.data.events.truncated ? visitorEvents.at(-1)?.createdAtMs ?? 0 : 0;
+  const oldestPresence = traffic?.data.presences.truncated ? visitorPresences.at(-1)?.lastSeenMs ?? 0 : 0;
+  const coverage = telemetryCoverage(oldestEvent, oldestPresence, nowMs, '7d');
 
   const handleClearVisitorTelemetry = async () => {
-    if (!canReadAdminCloudTelemetry) return;
+    if (!canReadAdminCloudTelemetry || !traffic || trafficError) return;
     await clearVisitorTelemetryByAdmin(
-      visitorEvents.map((e) => e.id),
-      visitorPresences.map((p) => p.sessionId)
+      visitorEvents.map(event => event.id),
+      visitorPresences.map(presence => presence.sessionId)
     );
-    setVisitorEvents([]);
-    setVisitorPresences([]);
-    setTrafficLastSyncedMs(Date.now());
+    refreshVisitorAnalytics();
   };
 
-  const quickTrafficSummary = useMemo(
-    () => aggregateVisitorAnalytics(visitorEvents, visitorPresences, Date.now(), '7d', '', language),
-    [visitorEvents, visitorPresences, language]
-  );
+  const trafficSummary = useMemo(() => traffic
+    ? aggregateVisitorAnalytics(visitorEvents, visitorPresences, nowMs, '7d', '', language)
+    : null, [traffic, visitorEvents, visitorPresences, nowMs, language]);
 
-  const realQuizAnalytics = useMemo(
-    () => aggregateRealQuizAnalytics(allUsers, allModules),
-    [allUsers, allModules]
-  );
+  const allUsers = adminDirectory?.users ?? EMPTY_USERS;
+  const metrics = useMemo(() => summarizeAcademy(allUsers, allModules), [allUsers, allModules]);
+  const realQuizAnalytics = metrics.quizzes;
 
   // Account Filters State
   const [filters, setFilters] = useState<UserFilters>({
@@ -186,7 +217,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
   });
 
   // Action Modals State
-  const [selectedUserDetail, setSelectedUserDetail] = useState<User | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const selectedUserDetail = allUsers.find(user => user.id === selectedUserId);
   const [banModalUser, setBanModalUser] = useState<User | null>(null);
   const [banReasonInput, setBanReasonInput] = useState(isEn ? DEFAULT_BAN_REASON_EN : DEFAULT_BAN_REASON_PL);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -211,9 +243,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
   const [newCategory, setNewCategory] = useState<Announcement['category']>('Kurs');
 
   // Apply Filtering & Sorting
-  const { filteredUsers, stats } = useMemo(() => {
+  const { filteredUsers } = useMemo(() => {
     return filterAndSortUsers(allUsers, filters);
   }, [allUsers, filters]);
+
+  const [accountsPage, setAccountsPage] = useState(0);
+  useEffect(() => setAccountsPage(0), [filters]);
+  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const pageIndex = Math.min(accountsPage, pageCount - 1);
+  const pageUsers = filteredUsers.slice(pageIndex * PAGE_SIZE, (pageIndex + 1) * PAGE_SIZE);
 
   const handleResetFilters = () => {
     setFilters({
@@ -248,7 +286,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
       escapeCsvCell(u.role),
       escapeCsvCell(u.status),
       escapeCsvCell(
-        u.antiBotVerified ? (isEn ? 'Verified' : 'Zweryfikowany') : (isEn ? 'Unverified' : 'Niezweryfikowany')
+        u.antiBotVerified ? (isEn ? 'Verified' : 'Zweryfikowany') : (isEn ? 'No record' : 'Brak wpisu')
       ),
       escapeCsvCell(u.isPro ? 'PRO' : 'Free'),
       escapeCsvCell(u.xp ?? 0),
@@ -301,47 +339,94 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
     setNewContent('');
   };
 
-  const totalXP = allUsers.reduce((sum, u) => sum + (u.xp ?? 0), 0);
-  const avgXP = Math.round(totalXP / (allUsers.length || 1));
-  const totalCompletedLessons = allUsers.reduce((sum, u) => sum + (u.completedLessons?.length ?? 0), 0);
+  const accountReady = adminDirectory?.syncedAt != null;
+  const accountLoading = canReadAdminCloudTelemetry && !accountReady && !adminDirectory?.error;
+  const formatSyncTime = (time: number) => new Date(time).toLocaleTimeString(isEn ? 'en-GB' : 'pl-PL', {
+    timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const accountStatus = !canReadAdminCloudTelemetry
+    ? isEn ? 'A connected Firebase administrator session is required.' : 'Wymagana jest aktywna sesja administratora Firebase.'
+    : adminDirectory?.error
+      ? isEn ? 'Could not refresh account data.' : 'Nie udało się odświeżyć danych kont.'
+      : adminDirectory?.syncedAt
+        ? `${isEn ? 'Synced' : 'Synchronizacja'} · ${formatSyncTime(adminDirectory.syncedAt)}`
+        : isEn ? 'Loading from Firestore…' : 'Pobieranie z Firestore…';
+  const trafficStatus = !canReadAdminCloudTelemetry
+    ? isEn ? 'Traffic data unavailable.' : 'Dane o ruchu niedostępne.'
+    : trafficError
+      ? isEn ? 'Could not refresh traffic data.' : 'Nie udało się odświeżyć danych o ruchu.'
+      : traffic
+        ? `${isEn ? 'Synced' : 'Synchronizacja'} · ${formatSyncTime(traffic.syncedAt)}`
+        : isEn ? 'Loading from Firestore…' : 'Pobieranie z Firestore…';
+
+  const accountDataStatus = <AdminDataStatus
+    label={isEn ? 'Refresh account data' : 'Odśwież dane kont'}
+    detail={adminDirectory?.error && adminDirectory.syncedAt
+      ? `${accountStatus} ${isEn ? 'Last sync' : 'Ostatni odczyt'} · ${formatSyncTime(adminDirectory.syncedAt)}` : accountStatus}
+    loading={accountLoading}
+    error={!canReadAdminCloudTelemetry || adminDirectory?.error}
+    onRefresh={refreshAdminDirectory}
+    canRefresh={canReadAdminCloudTelemetry}
+  />;
 
   return (
-    <ProtectedRoute
-      requiredRole="admin"
-      allowGuests={false}
-      onOpenAuthModal={onOpenAuthModal}
-    >
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-rose-400 uppercase tracking-wider">
-            <ShieldCheck className="h-4 w-4" />
-            <span>{isEn ? 'Instructor & Admin Console' : 'Panel Instruktora & Administracji'}</span>
+    <ProtectedRoute requiredRole="admin" allowGuests={false} onOpenAuthModal={onOpenAuthModal}>
+      <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+        <header className="mb-6 flex items-center gap-3 border-b border-slate-800 pb-5">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-500/15 text-indigo-300">
+            <ShieldCheck aria-hidden="true" className="h-5 w-5" />
           </div>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            {isEn ? 'Academy Management, Accounts & Anti-Bot Shield' : 'Zarządzanie Akademią, Kontami i Ochroną Anty-Bot'}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            {isEn
-              ? 'Advanced account filtering, security log inspection, moderation, and cohort progress analytics.'
-              : 'Zaawansowana filtracja bazy użytkowników, inspekcja zabezpieczeń, moderacja i analiza postępów.'}
-          </p>
-        </div>
+          <div>
+            <p className="text-xs font-medium text-slate-400">Full Stack Academy</p>
+            <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{isEn ? 'Admin panel' : 'Panel administratora'}</h1>
+          </div>
+        </header>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsPlayStoreModalOpen(true)}
-            className="px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-extrabold transition-all shadow-lg shadow-sky-600/30 shrink-0 flex items-center gap-2 cursor-pointer"
-          >
-            <Smartphone className="h-4 w-4" />
-            <span>{isEn ? 'iOS App Store & Google Play (Screenshots / IPA / APK)' : 'iOS App Store & Google Play (Zrzuty / IPA / APK)'}</span>
-          </button>
-        </div>
-      </div>
+        <div className="grid items-start gap-5 lg:grid-cols-[205px_minmax(0,1fr)]">
+          <nav aria-label={isEn ? 'Admin sections' : 'Sekcje panelu administratora'}
+            className="grid grid-cols-1 gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-2 sm:grid-cols-3 lg:grid-cols-1 lg:gap-4 lg:p-3">
+            {ADMIN_SECTIONS.map(section => <div key={section.pl} className="min-w-0">
+              <p className="px-2 py-1 text-xs font-medium text-slate-400">{isEn ? section.en : section.pl}</p>
+              <div className="flex flex-wrap gap-1 sm:flex-col">
+                {section.items.map(({ id, pl, en, icon: Icon }) => (
+                  <button key={id} type="button" onClick={() => setAdminTab(id)} aria-current={adminTab === id ? 'page' : undefined}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-indigo-400 ${adminTab === id
+                      ? 'bg-indigo-500/15 font-semibold text-indigo-200'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    {language === 'en' ? en : pl}
+                  </button>
+                ))}
+              </div>
+            </div>)}
+          </nav>
 
+          <div className="min-w-0 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold text-white">
+                {ADMIN_SECTIONS.flatMap(section => section.items).find(item => item.id === adminTab)?.[language]}
+              </h2>
+              {adminTab === 'promo' && <button type="button" onClick={() => setIsPlayStoreModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+                <Smartphone aria-hidden="true" className="h-4 w-4" /> App Store / Google Play
+              </button>}
+            </div>
+            {adminTab === 'overview' && <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {accountDataStatus}
+                <AdminDataStatus label={isEn ? 'Refresh traffic' : 'Odśwież dane o ruchu'}
+                  detail={trafficError && traffic
+                    ? `${trafficStatus} ${isEn ? 'Last sync' : 'Ostatni odczyt'} · ${formatSyncTime(traffic.syncedAt)}` : trafficStatus}
+                  loading={isLoadingTraffic} error={!canReadAdminCloudTelemetry || trafficError}
+                  onRefresh={refreshVisitorAnalytics} canRefresh={canReadAdminCloudTelemetry} />
+              </div>
+              <AdminOverview en={isEn} metrics={accountReady ? metrics : null}
+                traffic={trafficSummary} todayIncomplete={coverage.todayIncomplete}
+                weekIncomplete={coverage.periodIncomplete} oldestEventAt={oldestEvent} onNavigate={setAdminTab} />
+            </>}
+            {(adminTab === 'students' || adminTab === 'analytics') && accountDataStatus}
+
+      {adminTab === 'promo' && <>
       {/* Direct 1-Click Apple App Store Connect Screenshots Bar */}
       <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-slate-950 p-4 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -445,181 +530,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
         initialTab="ios_app_store"
       />
 
-      {/* Quick KPI stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">{isEn ? 'User Accounts' : 'Baza Kont'}</span>
-            <Users className="h-4 w-4 text-indigo-400" />
-          </div>
-          <p className="mt-2 text-2xl font-black text-white">{stats.total}</p>
-          <div className="mt-1 flex items-center gap-2 text-[11px]">
-            <span className="text-emerald-400 font-bold">{stats.activeCount} {isEn ? 'active' : 'aktywnych'}</span>
-            <span className="text-slate-500">•</span>
-            <span className="text-rose-400 font-bold">{stats.suspendedCount + stats.bannedCount} {isEn ? 'blocked' : 'zablokowanych'}</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setAdminTab('traffic')}
-          className="text-left rounded-2xl border border-cyan-500/30 bg-slate-900/70 hover:bg-slate-900 p-5 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-cyan-300">{isEn ? 'Today Views / Live' : 'Odwiedziny Dziś'}</span>
-            <Activity className="h-4 w-4 text-cyan-400" />
-          </div>
-          <p className="mt-2 text-2xl font-black text-white">
-            {quickTrafficSummary.todayPageviews}
-            <span className="ml-2 text-xs font-bold text-emerald-400">
-              • {quickTrafficSummary.onlineNowCount} online
-            </span>
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            {quickTrafficSummary.uniqueVisitors} {isEn ? 'unique (7d)' : 'unikalnych (7 dni)'}
-          </p>
-        </button>
-
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">{isEn ? 'PRO Subscriptions' : 'Subskrypcje PRO'}</span>
-            <Crown className="h-4 w-4 text-amber-400" />
-          </div>
-          <p className="mt-2 text-2xl font-black text-amber-300">{stats.proCount}</p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            {Math.round((stats.proCount / (stats.total || 1)) * 100)}% {isEn ? 'user conversion' : 'konwersji użytkowników'}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">{isEn ? 'Avg XP per Student' : 'Średnie XP na Studenta'}</span>
-            <TrendingUp className="h-4 w-4 text-indigo-400" />
-          </div>
-          <p className="mt-2 text-2xl font-black text-indigo-300">{avgXP} <span className="text-xs font-normal text-slate-400">XP</span></p>
-          <p className="mt-1 text-[11px] text-emerald-400">{isEn ? 'Total:' : 'Łącznie:'} {totalXP} XP</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">{isEn ? 'Completed Lessons' : 'Zaliczone Lekcje'}</span>
-            <BookOpen className="h-4 w-4 text-cyan-400" />
-          </div>
-          <p className="mt-2 text-2xl font-black text-white">{totalCompletedLessons}</p>
-          <p className="mt-1 text-[11px] text-slate-400">{isEn ? '15 full-stack modules' : '15 modułów full-stack'}</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex overflow-x-auto border-b border-slate-800 gap-4 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => setAdminTab('students')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'students'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Users className="h-4 w-4" />
-          <span>{isEn ? `Accounts & Filtering (${allUsers.length})` : `Filtracja i Baza Kont (${allUsers.length})`}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('traffic')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'traffic'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Activity className="h-4 w-4" />
-          <span>
-            {isEn
-              ? `Visitor Traffic (${quickTrafficSummary.totalPageviews})`
-              : `Statystyki Odwiedzin (${quickTrafficSummary.totalPageviews})`}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('announcements')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'announcements'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Bell className="h-4 w-4" />
-          <span>{isEn ? `Announcements (${announcements.length})` : `Ogłoszenia (${announcements.length})`}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('analytics')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'analytics'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <BarChart3 className="h-4 w-4" />
-          <span>{isEn ? 'Quiz & Difficulty Analytics' : 'Analiza Quizów & Problemów'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('curriculum')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'curriculum'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>{isEn ? 'Curriculum Overview (15)' : 'Przegląd Programu (15)'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('adsense')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'adsense'
-              ? 'border-emerald-500 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Sparkles className="h-4 w-4" />
-          <span>{isEn ? 'Google AdSense (Free Tier)' : 'Google AdSense (Free Konta)'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('promo')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'promo'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <ImageIcon className="h-4 w-4" />
-          <span>{isEn ? 'Promo Kit (Wykop)' : 'Grafiki Promo (Wykop)'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('security')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-            adminTab === 'security'
-              ? 'border-rose-500 text-rose-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <ShieldAlert className="h-4 w-4" />
-          <span>{isEn ? `Security Audit Log (${securityLogs.length})` : `Dziennik Bezpieczeństwa (${securityLogs.length})`}</span>
-        </button>
-        <button type="button" onClick={() => setAdminTab('support')} aria-pressed={adminTab === 'support'}
-          className="whitespace-nowrap pb-3 font-semibold">{isEn ? 'Support inbox' : 'Skrzynka supportu'}</button>
-      </div>
+      </>}
 
       {adminTab === 'support' && <SupportDesk en={isEn} staff />}
 
       {/* TAB 1: Advanced Account Management & Filtering */}
-      {adminTab === 'students' && (
+      {adminTab === 'students' && accountReady && (
         <div className="space-y-5">
           
           {/* MULTI-FACETED FILTER CONTROL BAR */}
@@ -774,7 +690,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 <thead className="border-b border-slate-800 bg-slate-950 text-slate-400 uppercase tracking-wider font-semibold">
                   <tr>
                     <th scope="col" className="p-4">{isEn ? 'User & Profile' : 'Użytkownik & Profil'}</th>
-                    <th scope="col" className="p-4">{isEn ? 'Status & Anti-Bot' : 'Status & Anty-Bot'}</th>
+                    <th scope="col" className="p-4">{isEn ? 'Status' : 'Status konta'}</th>
                     <th scope="col" className="p-4">{isEn ? 'Plan & Hearts' : 'Plan & Serca'}</th>
                     <th scope="col" className="p-4">{isEn ? 'XP & Level' : 'XP & Poziom'}</th>
                     <th scope="col" className="p-4">{isEn ? 'Streak & Lessons' : 'Seria & Lekcje'}</th>
@@ -782,8 +698,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-sans">
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => {
+                  {pageUsers.length > 0 ? (
+                    pageUsers.map((user) => {
                       const isSuspended = user.status === 'suspended' || user.status === 'banned';
                       const isPending = user.status === 'pending_verification';
 
@@ -841,25 +757,6 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                                 )}
                               </div>
 
-                              {/* Anti-Bot Verification Badge */}
-                              <div className="flex items-center gap-1.5 text-[10px]">
-                                {user.antiBotVerified ? (
-                                  <span className="text-cyan-400 flex items-center gap-1">
-                                    <Bot className="h-3 w-3" />
-                                    {isEn ? `Human (${user.antiBotScore ?? 100}%)` : `Człowiek (${user.antiBotScore ?? 100}%)`}
-                                  </span>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => verifyUserAntiBot(user.id)}
-                                    title={isEn ? 'Click to approve as verified human' : 'Kliknij, aby zatwierdzić jako zweryfikowanego człowieka'}
-                                    className="text-amber-400 hover:text-amber-300 underline flex items-center gap-1"
-                                  >
-                                    <Bot className="h-3 w-3" />
-                                    {isEn ? 'Verify anti-bot' : 'Zweryfikuj anty-botem'}
-                                  </button>
-                                )}
-                              </div>
                             </div>
                           </td>
 
@@ -915,7 +812,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                               {/* Inspect details button */}
                               <button
                                 type="button"
-                                onClick={() => setSelectedUserDetail(user)}
+                                onClick={() => setSelectedUserId(user.id)}
                                 title={isEn ? 'Inspect student card' : 'Podgląd karty kursanta'}
                                 className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
                               >
@@ -923,14 +820,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                               </button>
 
                               {/* Toggle Status (Ban / Unban) */}
-                              {isSuspended ? (
+                              {isSuspended || isPending ? (
                                 <button
                                   type="button"
                                   onClick={() => setUserStatus(user.id, 'active')}
                                   title={isEn ? 'Unban user account' : 'Odblokuj konto użytkownika'}
                                   className="px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600 hover:text-white transition-colors text-[10px] font-bold"
                                 >
-                                  {isEn ? 'Unban' : 'Odblokuj'}
+                                  {isPending ? (isEn ? 'Approve' : 'Zatwierdź') : (isEn ? 'Restore access' : 'Przywróć dostęp')}
                                 </button>
                               ) : (
                                 <button
@@ -969,22 +866,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                                 </button>
                               )}
 
-                              {/* Switch to user session */}
-                              <button
-                                type="button"
-                                onClick={() => switchUser(user.id)}
-                                title={isEn ? 'Switch to this user account' : 'Zaloguj na profil tego użytkownika'}
-                                className="px-2 py-1 rounded-lg bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600 hover:text-white transition-colors text-[10px] font-bold"
-                              >
-                                {isEn ? 'Switch' : 'Zaloguj'}
-                              </button>
-
                               {/* Delete account */}
-                              {user.id !== 'user-admin' && (
+                              {user.role !== 'admin' && (
                                 <button
                                   type="button"
                                   onClick={() => setUserToDelete(user)}
-                                  title={isEn ? 'Permanently delete account' : 'Usuń trwale konto'}
+                                  title={isEn ? 'Delete learning profile' : 'Usuń profil kursanta'}
                                   className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1007,6 +894,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 </tbody>
               </table>
             </div>
+            {pageCount > 1 && <div className="flex items-center justify-between gap-3 border-t border-slate-800 p-4 text-sm text-slate-300">
+              <button type="button" disabled={pageIndex === 0} onClick={() => setAccountsPage(pageIndex - 1)}
+                className="rounded-lg bg-slate-800 px-3 py-1.5 hover:bg-slate-700 disabled:opacity-40">{isEn ? 'Previous' : 'Poprzednia'}</button>
+              <span>{pageIndex + 1} / {pageCount}</span>
+              <button type="button" disabled={pageIndex === pageCount - 1} onClick={() => setAccountsPage(pageIndex + 1)}
+                className="rounded-lg bg-slate-800 px-3 py-1.5 hover:bg-slate-700 disabled:opacity-40">{isEn ? 'Next' : 'Następna'}</button>
+            </div>}
+
           </div>
         </div>
       )}
@@ -1143,33 +1038,37 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
           onToggleLive={() => setIsTrafficLive((prev) => !prev)}
           onRefresh={() => void refreshVisitorAnalytics()}
           onClearAll={handleClearVisitorTelemetry}
-          lastSyncedAtMs={trafficLastSyncedMs}
-          errorMessage={trafficError}
+          lastSyncedAtMs={traffic?.syncedAt ?? null}
+          errorMessage={trafficError || !canReadAdminCloudTelemetry ? trafficStatus : null}
+          canRead={canReadAdminCloudTelemetry}
+          oldestEventAt={oldestEvent}
+          oldestPresenceAt={oldestPresence}
+          nowMs={nowMs}
         />
       )}
 
       {/* TAB 3: Real Quiz Analytics */}
-      {adminTab === 'analytics' && (
+      {adminTab === 'analytics' && accountReady && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-white">
-                {isEn ? 'Real Student Quiz Scores Analysis' : 'Rzeczywista Analiza Wyników Quizów Kursantów'}
+                {isEn ? 'Lesson quiz scores' : 'Wyniki quizów w lekcjach'}
               </h3>
               <p className="text-xs text-slate-400 mt-1">
                 {isEn
-                  ? 'Aggregated directly from verified student quiz scores stored in user profiles (sorted by lowest avg score first):'
-                  : 'Obliczane wyłącznie na podstawie prawdziwych wyników quizów zapisanych na kontach kursantów (od najtrudniejszych lekcji):'}
+                  ? 'One best recorded score per student and lesson. Lowest averages appear first.'
+                  : 'Jeden najlepszy zapisany wynik na kursanta i lekcję. Najniższe średnie są na górze.'}
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2">
-                <span className="text-slate-400">{isEn ? 'Submissions:' : 'Podejścia:'}</span>{' '}
-                <strong className="text-white font-mono">{realQuizAnalytics.totalQuizAttempts}</strong>
+                <span className="text-slate-400">{isEn ? 'Recorded scores' : 'Zapisane wyniki'}</span>{' '}
+                <strong className="text-white font-mono">{realQuizAnalytics.totalRecordedScores}</strong>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2">
                 <span className="text-slate-400">{isEn ? 'Overall Avg:' : 'Średnia:'}</span>{' '}
-                <strong className="text-cyan-300 font-mono">{realQuizAnalytics.overallAvgScorePercent}%</strong>
+                <strong className="text-cyan-300 font-mono">{realQuizAnalytics.totalRecordedScores ? `${realQuizAnalytics.overallAvgScorePercent}%` : '—'}</strong>
               </div>
             </div>
           </div>
@@ -1203,8 +1102,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                           : 'text-rose-400'
                       }`}
                     >
-                      {isEn ? 'Avg:' : 'Średnia:'} {row.avgScorePercent}% · {row.attemptsCount}{' '}
-                      {isEn ? 'attempts' : 'wyników'}
+                      {isEn ? 'Avg:' : 'Średnia:'} {row.avgScorePercent}% · {row.recordedScores}{' '}
+                      {isEn ? 'scores' : 'wyników'}
                     </span>
                   </div>
                   <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -1221,8 +1120,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                   </div>
                   <p className="text-[11px] text-slate-400">
                     {isEn
-                      ? `Pass rate (>=80%): ${row.passRatePercent}% • Lowest recorded score: ${row.lowestScorePercent}%`
-                      : `Zdawalność (>=80%): ${row.passRatePercent}% • Najniższy wynik: ${row.lowestScorePercent}%`}
+                      ? `Best scores ≥80%: ${row.passRatePercent}% • Lowest recorded score: ${row.lowestScorePercent}%`
+                      : `Najlepsze wyniki ≥80%: ${row.passRatePercent}% • Najniższy wynik: ${row.lowestScorePercent}%`}
                   </p>
                 </div>
               ))}
@@ -1235,7 +1134,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
       {adminTab === 'curriculum' && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
           <h3 className="text-base font-bold text-white">
-            {isEn ? '15-Module Curriculum Architecture' : 'Struktura 15 modułów kursu'}
+            {isEn ? `${metrics.moduleCount} modules · ${metrics.lessonCount} lessons` : `${metrics.moduleCount} modułów · ${metrics.lessonCount} lekcji`}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {allModules.map((m) => (
@@ -1489,7 +1388,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 text-rose-400" />
-                <span>{isEn ? 'Security Audit Log (ProtectedRoute & Anti-Bot)' : 'Rejestr Zdarzeń Bezpieczeństwa (ProtectedRoute & Anty-Bot Audit Log)'}</span>
+                <span>{isEn ? 'Security log for this browser' : 'Dziennik bezpieczeństwa tej przeglądarki'}</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
                 {isEn
@@ -1621,14 +1520,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
           <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 space-y-5">
             <div className="flex items-center gap-3 text-rose-400">
               <Trash2 className="h-6 w-6" />
-              <h3 className="text-base font-bold text-white">{isEn ? 'Delete Account' : 'Usuwanie konta'}</h3>
+              <h3 className="text-base font-bold text-white">{isEn ? 'Delete learning profile' : 'Usuwanie profilu kursanta'}</h3>
             </div>
             
             <p className="text-xs text-slate-300">
               {isEn ? (
-                <>Are you sure you want to permanently delete <strong className="text-white">{userToDelete.name}</strong>? All learning progress and quiz history will be erased.</>
+                <>Delete the Firestore profile of <strong className="text-white">{userToDelete.name}</strong> with its learning progress and quiz scores?</>
               ) : (
-                <>Czy na pewno chcesz bezpowrotnie usunąć konto <strong className="text-white">{userToDelete.name}</strong>? Wszystkie dane postępów i testów zostaną skasowane.</>
+                <>Usunąć profil <strong className="text-white">{userToDelete.name}</strong> z Firestore wraz z postępami i wynikami quizów?</>
               )}
             </p>
 
@@ -1645,7 +1544,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 onClick={handleConfirmDelete}
                 className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs"
               >
-                {isEn ? 'Yes, delete account' : 'Tak, usuń konto'}
+                {isEn ? 'Delete profile' : 'Usuń profil'}
               </button>
             </div>
           </div>
@@ -1670,7 +1569,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedUserDetail(null)}
+                onClick={() => setSelectedUserId(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -1695,7 +1594,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 <span className="text-slate-500 block text-[10px] uppercase">{isEn ? 'Anti-Bot Check:' : 'Weryfikacja Anty-Bot:'}</span>
                 <span className={`font-bold mt-0.5 block ${selectedUserDetail.antiBotVerified ? 'text-emerald-400' : 'text-amber-400'}`}>
                   {selectedUserDetail.antiBotVerified
-                    ? isEn ? `Passed (${selectedUserDetail.antiBotScore ?? 100}%)` : `Pozytywna (${selectedUserDetail.antiBotScore ?? 100}%)`
+                    ? isEn ? 'Recorded as verified' : 'Zapisano weryfikację'
                     : isEn ? 'Unverified' : 'Niezweryfikowano'}
                 </span>
               </div>
@@ -1728,7 +1627,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
                 type="button"
                 onClick={() => {
                   resetUserPassword(selectedUserDetail.email);
-                  setSelectedUserDetail(null);
+                  setSelectedUserId(null);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-medium"
               >
@@ -1738,7 +1637,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
 
               <button
                 type="button"
-                onClick={() => setSelectedUserDetail(null)}
+                onClick={() => setSelectedUserId(null)}
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
               >
                 {isEn ? 'Close preview' : 'Zamknij podgląd'}
@@ -1748,7 +1647,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onOpenAuthModal 
         </div>
       )}
 
-    </div>
+          </div>
+        </div>
+      </div>
     </ProtectedRoute>
   );
 };

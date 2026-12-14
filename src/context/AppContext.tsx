@@ -182,6 +182,8 @@ interface AppContextType {
   isSyncingCloud: boolean;
   firebaseUid: string | null;
   allUsers: User[];
+  adminDirectory: { uid: string; users: User[]; syncedAt: number | null; error: boolean } | null;
+  refreshAdminDirectory: () => void;
   activeTab: AppTab;
   selectedLessonId: string | null;
   selectedGuideSlug: string | null;
@@ -927,7 +929,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
     let unsubAnnouncements: (() => void) | null = null;
-    let unsubAllUsers: (() => void) | null = null;
 
     // Resolve any pending Google OAuth redirect sign-in (mobile TWA / Expo WebView / standalone PWA)
     const hadPendingGoogleRedirect = isGoogleRedirectPending();
@@ -1010,10 +1011,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (unsubAnnouncements) {
         unsubAnnouncements();
         unsubAnnouncements = null;
-      }
-      if (unsubAllUsers) {
-        unsubAllUsers();
-        unsubAllUsers = null;
       }
 
       if (fbUser) {
@@ -1141,37 +1138,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       unsubAuth();
       if (unsubProfile) unsubProfile();
       if (unsubAnnouncements) unsubAnnouncements();
-      if (unsubAllUsers) unsubAllUsers();
     };
   }, []);
 
-  // Lazy-subscribe to all users list ONLY when an authenticated admin opens the Admin Panel
+  const [adminDirectory, setAdminDirectory] = useState<AppContextType['adminDirectory']>(null);
+  const [directoryRevision, refreshAdminDirectory] = React.useReducer(n => n + 1, 0);
+
   useEffect(() => {
-    if (
-      !isAuthenticated ||
-      !isCloudConnected ||
-      currentUser.role !== 'admin' ||
-      activeTab !== 'admin' ||
-      isFirestoreQuotaCircuitOpen()
-    ) {
+    if (!firebaseUid || !isAuthenticated || !isCloudConnected ||
+        currentUser.id !== firebaseUid || currentUser.role !== 'admin' || activeTab !== 'admin') {
+      setAdminDirectory(null);
       return;
     }
 
-    const unsub = subscribeAllUsersForAdmin((remoteUsers) => {
-      if (remoteUsers.length === 0) return;
-      setAllUsers((prev) => {
-        const byId = new Map<string, User>();
-        for (const u of prev) byId.set(u.id, u);
-        for (const ru of remoteUsers) {
-          const existing = byId.get(ru.id);
-          byId.set(ru.id, existing ? { ...existing, ...ru } : ru);
-        }
-        return Array.from(byId.values());
-      });
-    });
+    setAdminDirectory({ uid: firebaseUid, users: [], syncedAt: null, error: false });
+    return subscribeAllUsersForAdmin(
+      users => setAdminDirectory({ uid: firebaseUid, users, syncedAt: Date.now(), error: false }),
+      () => setAdminDirectory(previous => ({
+        uid: firebaseUid, users: previous?.users ?? [], syncedAt: previous?.syncedAt ?? null, error: true,
+      })),
+    );
+  }, [firebaseUid, isAuthenticated, isCloudConnected, currentUser.id, currentUser.role, activeTab, directoryRevision]);
 
-    return () => unsub();
-  }, [isAuthenticated, isCloudConnected, currentUser.role, activeTab]);
+  const confirmedAdminDirectory = adminDirectory?.uid === firebaseUid && currentUser.id === firebaseUid &&
+    isAuthenticated && currentUser.role === 'admin' && activeTab === 'admin' ? adminDirectory : null;
 
   // Automatic real visitor telemetry & active presence tracking (Firestore, anonymized, zero PII)
   const lastTrackedVisitRef = useRef<{ key: string | null; atMs: number }>({
@@ -2506,7 +2496,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       showToast(isEn ? 'Administrator permission required.' : 'Brak uprawnień administratora.', 'danger');
       return;
     }
-    const userToDelete = allUsers.find((u) => u.id === userId);
+    const userToDelete = confirmedAdminDirectory?.users.find(u => u.id === userId) ?? allUsers.find(u => u.id === userId);
     if (!userToDelete) return;
 
     if (userId === 'user-admin' || userToDelete.role === 'admin') {
@@ -2705,7 +2695,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
     }
 
-    const foundAdmin = allUsers.find((u) => u.email.trim().toLowerCase() === cleanEmail);
+    const foundAdmin = (confirmedAdminDirectory?.users ?? allUsers).find(u => u.email.trim().toLowerCase() === cleanEmail);
     if (cleanEmail === 'zordonzordon1@gmail.com' || foundAdmin?.role === 'admin') {
       const check = canResetUserPassword(
         foundAdmin || ({ email: cleanEmail, role: 'admin', id: 'user-admin' } as User),
@@ -3768,6 +3758,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isSyncingCloud,
         firebaseUid,
         allUsers,
+        adminDirectory: confirmedAdminDirectory,
+        refreshAdminDirectory,
         activeTab,
         selectedLessonId,
         selectedGuideSlug,

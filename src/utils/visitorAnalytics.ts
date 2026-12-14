@@ -292,7 +292,7 @@ export function formatReadablePathLabel(
   if (path.startsWith('/app') || tab !== 'landing') {
     const labels: Record<string, string> = {
       dashboard: isEn ? 'Student Dashboard' : 'Pulpit Kursanta',
-      modules: isEn ? 'Course Modules (15)' : 'Moduły Kursu (15)',
+      modules: isEn ? 'Course Modules' : 'Moduły Kursu',
       lesson: isEn ? 'Interactive Lesson' : 'Lekcja Interaktywna',
       editor: isEn ? 'Code Sandbox IDE' : 'Edytor Kodu Sandbox',
       projects: isEn ? 'Portfolio Projects' : 'Projekty Portfolio',
@@ -309,78 +309,85 @@ export function formatReadablePathLabel(
   return path;
 }
 
-function getTimeframeStartMs(nowMs: number, timeframe: VisitorTimeframe): number {
-  const hourMs = 60 * 60 * 1000;
-  const dayMs = 24 * hourMs;
-  if (timeframe === '24h') return nowMs - 24 * hourMs;
-  if (timeframe === '7d') return nowMs - 7 * dayMs;
-  return nowMs - 30 * dayMs;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const REPORT_TIME_ZONE = 'Europe/Warsaw';
+const reportDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: REPORT_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function bucketKeys(nowMs: number, timeframe: VisitorTimeframe) {
+  if (timeframe === '24h') {
+    const first = Math.floor((nowMs - DAY_MS) / HOUR_MS);
+    const last = Math.floor(nowMs / HOUR_MS);
+    return Array.from({ length: last - first + 1 }, (_, index) => String(first + index));
+  }
+  const days = timeframe === '7d' ? 7 : 30;
+  const today = Date.parse(reportDay.format(nowMs));
+  return Array.from({ length: days }, (_, index) =>
+    new Date(today - (days - 1 - index) * DAY_MS).toISOString().slice(0, 10)
+  );
+}
+
+function eventBucket(at: number, timeframe: VisitorTimeframe) {
+  return timeframe === '24h' ? String(Math.floor(at / HOUR_MS)) : reportDay.format(at);
 }
 
 function buildDailyOrHourlyBuckets(
   events: VisitorEventRecord[],
-  nowMs: number,
+  keys: string[],
   timeframe: VisitorTimeframe,
   language: 'pl' | 'en'
 ): VisitorTimeSeriesPoint[] {
-  const points: VisitorTimeSeriesPoint[] = [];
-  const bucketMap = new Map<string, { pageviews: number; visitors: Set<string>; sessions: Set<string> }>();
+  const hourWindow = timeframe === '24h';
+  const formatter = new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'pl-PL', hourWindow
+    ? { timeZone: REPORT_TIME_ZONE, hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' }
+    : { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  const buckets = new Map(keys.map(key => [key, {
+    pageviews: 0, visitors: new Set<string>(), sessions: new Set<string>(),
+  }]));
 
-  if (timeframe === '24h') {
-    const endHour = new Date(nowMs);
-    endHour.setMinutes(0, 0, 0);
-    for (let i = 23; i >= 0; i--) {
-      const slot = new Date(endHour.getTime() - i * 60 * 60 * 1000);
-      const key = `${formatCalendarDateKey(slot)}-${String(slot.getHours()).padStart(2, '0')}`;
-      const label = `${String(slot.getHours()).padStart(2, '0')}:00`;
-      bucketMap.set(key, { pageviews: 0, visitors: new Set(), sessions: new Set() });
-      points.push({ key, label, pageviews: 0, uniqueVisitors: 0, sessions: 0 });
-    }
-    for (const ev of events) {
-      const d = new Date(ev.createdAtMs);
-      const key = `${formatCalendarDateKey(d)}-${String(d.getHours()).padStart(2, '0')}`;
-      const entry = bucketMap.get(key);
-      if (entry) {
-        entry.pageviews += 1;
-        entry.visitors.add(ev.visitorId);
-        entry.sessions.add(ev.sessionId);
-      }
-    }
-  } else {
-    const daysCount = timeframe === '7d' ? 7 : 30;
-    const today = new Date(nowMs);
-    today.setHours(0, 0, 0, 0);
-    for (let i = daysCount - 1; i >= 0; i--) {
-      const slot = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
-      const key = formatCalendarDateKey(slot);
-      const monthNamesPl = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-      const monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const label =
-        language === 'en'
-          ? `${monthNamesEn[slot.getMonth()]} ${slot.getDate()}`
-          : `${slot.getDate()} ${monthNamesPl[slot.getMonth()]}`;
-      bucketMap.set(key, { pageviews: 0, visitors: new Set(), sessions: new Set() });
-      points.push({ key, label, pageviews: 0, uniqueVisitors: 0, sessions: 0 });
-    }
-    for (const ev of events) {
-      const entry = bucketMap.get(ev.dateKey);
-      if (entry) {
-        entry.pageviews += 1;
-        entry.visitors.add(ev.visitorId);
-        entry.sessions.add(ev.sessionId);
-      }
-    }
+  for (const event of events) {
+    const bucket = buckets.get(eventBucket(event.createdAtMs, timeframe));
+    if (!bucket) continue;
+    bucket.pageviews++;
+    bucket.visitors.add(event.visitorId);
+    bucket.sessions.add(event.sessionId);
   }
+  return Array.from(buckets, ([key, bucket]) => ({
+    key,
+    label: formatter.format(hourWindow ? Number(key) * HOUR_MS : Date.parse(key)),
+    pageviews: bucket.pageviews,
+    uniqueVisitors: bucket.visitors.size,
+    sessions: bucket.sessions.size,
+  }));
+}
 
-  return points.map((pt) => {
-    const bucket = bucketMap.get(pt.key);
-    return {
-      ...pt,
-      pageviews: bucket?.pageviews || 0,
-      uniqueVisitors: bucket?.visitors.size || 0,
-      sessions: bucket?.sessions.size || 0,
-    };
-  });
+export function availableTrafficSeries(
+  points: VisitorTimeSeriesPoint[],
+  oldestEventAt: number,
+  timeframe: VisitorTimeframe
+) {
+  const cutoff = oldestEventAt > 0 ? eventBucket(oldestEventAt, timeframe) : null;
+  return points.map(point => cutoff && point.key < cutoff
+    ? { ...point, pageviews: null, uniqueVisitors: null, sessions: null }
+    : point);
+}
+
+export function telemetryCoverage(
+  oldestEventAt: number,
+  oldestPresenceAt: number,
+  nowMs: number,
+  timeframe: VisitorTimeframe
+) {
+  const keys = bucketKeys(nowMs, timeframe);
+  return {
+    periodIncomplete: timeframe === '24h'
+      ? oldestEventAt >= nowMs - DAY_MS
+      : reportDay.format(oldestEventAt) >= keys[0],
+    todayIncomplete: reportDay.format(oldestEventAt) >= reportDay.format(nowMs),
+    onlineIncomplete: oldestPresenceAt >= nowMs - ONLINE_PRESENCE_TTL_MS,
+  };
 }
 
 export function aggregateVisitorAnalytics(
@@ -391,13 +398,14 @@ export function aggregateVisitorAnalytics(
   searchFilter = '',
   language: 'pl' | 'en' = 'pl'
 ): VisitorAnalyticsSummary {
-  const startMs = getTimeframeStartMs(nowMs, timeframe);
+  const keys = bucketKeys(nowMs, timeframe);
   const query = searchFilter.trim().toLowerCase();
-  const todayKey = formatCalendarDateKey(new Date(nowMs));
+  const todayKey = reportDay.format(nowMs);
+  const validEvents = events.filter(ev => ev.createdAtMs > 0 && ev.createdAtMs <= nowMs);
 
   // Filter by timeframe & optional query
-  const windowEvents = events
-    .filter((ev) => ev.createdAtMs >= startMs && ev.createdAtMs <= nowMs + 60_000)
+  const windowEvents = validEvents
+    .filter(ev => timeframe === '24h' ? ev.createdAtMs >= nowMs - DAY_MS : reportDay.format(ev.createdAtMs) >= keys[0])
     .filter((ev) => {
       if (!query) return true;
       return (
@@ -482,9 +490,9 @@ export function aggregateVisitorAnalytics(
     }
   }
 
-  // Always compute Today KPIs accurately across all known events for todayKey
-  for (const ev of events) {
-    if (ev.dateKey === todayKey) {
+  // Today and online KPIs describe the whole site, independently of table filters.
+  for (const ev of validEvents) {
+    if (reportDay.format(ev.createdAtMs) === todayKey) {
       todayPageviews += 1;
       todayVisitors.add(ev.visitorId);
     }
@@ -519,7 +527,7 @@ export function aggregateVisitorAnalytics(
     .slice(0, 15);
 
   const activePresenceList = presences
-    .filter((p) => nowMs - p.lastSeenMs <= ONLINE_PRESENCE_TTL_MS)
+    .filter(p => p.lastSeenMs > 0 && p.lastSeenMs <= nowMs && nowMs - p.lastSeenMs <= ONLINE_PRESENCE_TTL_MS)
     .sort((a, b) => b.lastSeenMs - a.lastSeenMs);
 
   const onlineNowCount = activePresenceList.length;
@@ -534,7 +542,7 @@ export function aggregateVisitorAnalytics(
     todayUniqueVisitors: todayVisitors.size,
     onlineNowCount,
     activePresenceList,
-    dailySeries: buildDailyOrHourlyBuckets(windowEvents, nowMs, timeframe, language),
+    dailySeries: buildDailyOrHourlyBuckets(windowEvents, keys, timeframe, language),
     topPages,
     topSources,
     devices,
@@ -549,7 +557,7 @@ export interface RealQuizAnalyticsRow {
   lessonId: string;
   lessonTitle: string;
   moduleTitle: string;
-  attemptsCount: number;
+  recordedScores: number;
   avgScorePercent: number;
   passRatePercent: number;
   lowestScorePercent: number;
@@ -560,7 +568,7 @@ export function aggregateRealQuizAnalytics(
   modules: Module[]
 ): {
   rows: RealQuizAnalyticsRow[];
-  totalQuizAttempts: number;
+  totalRecordedScores: number;
   overallAvgScorePercent: number;
 } {
   const lessonMetaMap = new Map<string, { title: string; moduleTitle: string }>();
@@ -571,20 +579,18 @@ export function aggregateRealQuizAnalytics(
   }
 
   const statsMap = new Map<string, number[]>();
-  let totalQuizAttempts = 0;
+  let totalRecordedScores = 0;
   let scoreSum = 0;
 
   for (const user of users) {
     const scores = user.quizScores || {};
     for (const [lessonId, rawScore] of Object.entries(scores)) {
-      const score = Number(rawScore);
-      if (!Number.isFinite(score)) continue;
-      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      if (typeof rawScore !== 'number' || !Number.isFinite(rawScore) || rawScore < 0 || rawScore > 100) continue;
       const arr = statsMap.get(lessonId) || [];
-      arr.push(clamped);
+      arr.push(rawScore);
       statsMap.set(lessonId, arr);
-      totalQuizAttempts += 1;
-      scoreSum += clamped;
+      totalRecordedScores += 1;
+      scoreSum += rawScore;
     }
   }
 
@@ -597,18 +603,18 @@ export function aggregateRealQuizAnalytics(
         lessonId,
         lessonTitle: meta?.title || lessonId,
         moduleTitle: meta?.moduleTitle || 'Full Stack Curriculum',
-        attemptsCount: scores.length,
+        recordedScores: scores.length,
         avgScorePercent: Math.round(sum / scores.length),
         passRatePercent: Math.round((passed / scores.length) * 100),
-        lowestScorePercent: Math.min(...scores),
+        lowestScorePercent: scores.reduce((lowest, score) => Math.min(lowest, score), 100),
       };
     })
-    .sort((a, b) => a.avgScorePercent - b.avgScorePercent || b.attemptsCount - a.attemptsCount);
+    .sort((a, b) => a.avgScorePercent - b.avgScorePercent || b.recordedScores - a.recordedScores);
 
   return {
     rows,
-    totalQuizAttempts,
-    overallAvgScorePercent: totalQuizAttempts > 0 ? Math.round(scoreSum / totalQuizAttempts) : 0,
+    totalRecordedScores,
+    overallAvgScorePercent: totalRecordedScores > 0 ? Math.round(scoreSum / totalRecordedScores) : 0,
   };
 }
 
