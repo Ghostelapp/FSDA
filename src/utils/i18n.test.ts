@@ -36,7 +36,6 @@ import {
 import { LESSON_DETAILS_EN } from '../locales/lessonDetailsEn';
 import { getProjectInteractiveExercise, validateExerciseCode } from './codeRunner';
 import {
-  buildWeeklyLeaderboard,
   evaluateDailyChallenge,
   executeSimulatedRequest,
   generateGithubPortfolioMarkdown,
@@ -276,7 +275,7 @@ describe('i18n & curriculum English completeness', () => {
     }
   });
 
-  it('localizes all developer simulators (API, Event Loop, SQL, Flashcards, Portfolio, Leaderboard) in EN', () => {
+  it('localizes all developer simulators (API, Event Loop, SQL, Flashcards, Portfolio) in EN', () => {
     const apiMissions = getLocalizedApiMissions('en');
     assert.ok(apiMissions.length >= 4);
     for (const m of apiMissions) {
@@ -333,8 +332,6 @@ describe('i18n & curriculum English completeness', () => {
     const md = generateGithubPortfolioMarkdown(guest, [], [], 'en');
     assert.equal(POLISH_DIACRITIC_REGEX.test(md), false);
 
-    const lb = buildWeeklyLeaderboard(guest, [guest], 'en');
-    assert.ok(lb.length >= 5);
     assert.equal(POLISH_DIACRITIC_REGEX.test(verifyCertificateCode('INVALID', [guest], guest, 'en').message), false);
     assert.equal(POLISH_DIACRITIC_REGEX.test(validateBackupPayload('', 'en').error || ''), false);
   });

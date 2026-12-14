@@ -93,19 +93,18 @@ test('getDailyInsightCard rotates deterministically across languages and day shi
   assert.ok(en0.fact.length > 20);
 });
 
-test('computeLeagueSummary assigns real tier and rank based on user XP', () => {
+test('computeLeagueSummary assigns personal milestone based on user XP', () => {
   const novice = makeStudent({ xp: 120 });
   const proStudent = makeStudent({ id: 'u-pro', xp: 2700 });
 
-  const bronze = computeLeagueSummary(novice, [novice], 'pl');
+  const bronze = computeLeagueSummary(novice, 'pl');
   assert.equal(bronze.tierKey, 'bronze');
-  assert.equal(bronze.nextTierName, 'Liga Srebrna');
+  assert.equal(bronze.nextTierName, 'Odznaka Srebrna');
   assert.equal(bronze.xpToNextTier, 180);
-  assert.ok(bronze.rankPosition >= 1);
 
-  const emerald = computeLeagueSummary(proStudent, [novice, proStudent], 'en');
+  const emerald = computeLeagueSummary(proStudent, 'en');
   assert.equal(emerald.tierKey, 'emerald');
-  assert.equal(emerald.tierName, 'Emerald League');
+  assert.equal(emerald.tierName, 'Emerald Badge');
   assert.equal(emerald.xpToNextTier, 2300);
 });
 

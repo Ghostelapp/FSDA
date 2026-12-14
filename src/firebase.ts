@@ -1425,3 +1425,13 @@ export function notifyNativeLessonCompleteInterstitial() {
 }
 
 
+
+import type { BoardResponse, Period } from './utils/xpBoard';
+export async function fetchXpBoard(uid: string, period: Period, visible?: boolean) {
+  if (auth.currentUser?.uid !== uid) throw new Error('Session changed');
+  const call = httpsCallable<{ period: Period; visible?: boolean }, BoardResponse>(
+    cloudFunctions, 'getXpBoard', { timeout: 15000 });
+  const response = await call(visible === undefined ? { period } : { period, visible });
+  if (auth.currentUser?.uid !== uid) throw new Error('Session changed');
+  return response.data;
+}

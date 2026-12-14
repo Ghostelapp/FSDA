@@ -1,7 +1,6 @@
 import { User } from '../types';
 import { AppLanguage } from './i18n';
 import { MapLessonNode } from './curriculumMap';
-import { buildWeeklyLeaderboard } from './developerSimulators';
 
 export interface DailyInsightCard {
   id: string;
@@ -17,8 +16,6 @@ export interface DailyInsightCard {
 export interface LeagueSummary {
   tierName: string;
   tierKey: 'bronze' | 'silver' | 'gold' | 'emerald' | 'diamond';
-  rankPosition: number;
-  totalParticipants: number;
   xp: number;
   nextTierName: string | null;
   xpToNextTier: number;
@@ -261,7 +258,6 @@ export function getDailyInsightCard(
 
 export function computeLeagueSummary(
   user: User,
-  allUsers: User[],
   language: AppLanguage = 'pl'
 ): LeagueSummary {
   const safeXp = Math.max(0, Math.floor(user.xp ?? 0));
@@ -273,11 +269,11 @@ export function computeLeagueSummary(
     pl: string;
     en: string;
   }[] = [
-    { key: 'bronze', minXp: 0, pl: 'Liga Brązowa', en: 'Bronze League' },
-    { key: 'silver', minXp: 300, pl: 'Liga Srebrna', en: 'Silver League' },
-    { key: 'gold', minXp: 1000, pl: 'Liga Złota', en: 'Gold League' },
-    { key: 'emerald', minXp: 2500, pl: 'Liga Szmaragdowa', en: 'Emerald League' },
-    { key: 'diamond', minXp: 5000, pl: 'Liga Diamentowa', en: 'Diamond League' },
+    { key: 'bronze', minXp: 0, pl: 'Odznaka Brązowa', en: 'Bronze Badge' },
+    { key: 'silver', minXp: 300, pl: 'Odznaka Srebrna', en: 'Silver Badge' },
+    { key: 'gold', minXp: 1000, pl: 'Odznaka Złota', en: 'Gold Badge' },
+    { key: 'emerald', minXp: 2500, pl: 'Odznaka Szmaragdowa', en: 'Emerald Badge' },
+    { key: 'diamond', minXp: 5000, pl: 'Odznaka Diamentowa', en: 'Diamond Badge' },
   ];
 
   let activeIdx = 0;
@@ -288,14 +284,10 @@ export function computeLeagueSummary(
   const currentTier = tiers[activeIdx];
   const nextTier = tiers[activeIdx + 1] ?? null;
 
-  const board = buildWeeklyLeaderboard(user, allUsers, language);
-  const userIdx = board.findIndex((entry) => entry.isCurrentUser || entry.id === user.id);
 
   return {
     tierName: isEn ? currentTier.en : currentTier.pl,
     tierKey: currentTier.key,
-    rankPosition: userIdx >= 0 ? userIdx + 1 : 1,
-    totalParticipants: board.length,
     xp: safeXp,
     nextTierName: nextTier ? (isEn ? nextTier.en : nextTier.pl) : null,
     xpToNextTier: nextTier ? Math.max(0, nextTier.minXp - safeXp) : 0,

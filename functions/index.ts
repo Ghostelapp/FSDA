@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { indexed, prefix, rankRows, stateFor, xpPatch, type XpSource } from '../src/utils/xpBoard';
 import { QUIZ_VERSION } from '../src/utils/quizRollout';
 import { validatePostgresInWorker } from './validatePostgres';
 import { initializeApp } from 'firebase-admin/app';
@@ -112,9 +114,9 @@ function getNewBadges(data: Record<string, any>, changes: Partial<User>): string
   return checkBadgesToUnlock(updated).filter((badge) => !(data.unlockedBadges || []).includes(badge));
 }
 
-function applyXp(data: Record<string, any>, amount: number) {
+function applyXp(data: Record<string, any>, amount: number, source: XpSource) {
   const xp = Math.max(0, Number(data.xp) || 0) + amount;
-  return { xp, level: calculateLevel(xp).level };
+  return { xp, level: calculateLevel(xp).level, ...xpPatch(data, amount, source, Date.now()) };
 }
 
 function requireHeart(profile: Record<string, unknown>) {
@@ -139,7 +141,7 @@ export const verifyLessonExercise = onCall({ region: 'us-central1', maxInstances
     const alreadyVerified = verifiedExercises.includes(lesson.interactiveExercise.id);
     const alreadyClaimed = claimedRewards.includes(rewardId);
     if (!alreadyClaimed) requireHeart(profile);
-    const xpUpdate = alreadyClaimed ? {} : applyXp(profile, 25);
+    const xpUpdate = alreadyClaimed ? {} : applyXp(profile, 25, 'exercise');
     const badges = getNewBadges(profile, { ...xpUpdate, claimedRewards: [...claimedRewards, rewardId] });
     transaction.update(ref, {
       verifiedExercises: alreadyVerified ? verifiedExercises : [...verifiedExercises, lesson.interactiveExercise.id],
@@ -219,7 +221,7 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
     const claims: string[] = profile.claimedRewards || [];
     const exerciseReward = 'exercise-' + exerciseId;
     const includeBonus = !verified && !claims.includes(exerciseReward);
-    const xpUpdate = applyXp(profile, lesson.xpReward + (includeBonus ? 25 : 0));
+    const xpUpdate = applyXp(profile, lesson.xpReward + (includeBonus ? 25 : 0), 'lesson');
     const streak = updateStreak(
       profile.lastActiveDate || '',
       Number(profile.streakDays) || 0,
@@ -262,7 +264,7 @@ export const completeProject = onCall({ region: 'us-central1', maxInstances: 20 
     const verifyRewardId = `project-verify-${project.id}`;
     const newlyCompleted = !completedProjects.includes(project.id);
     const newlyVerified = !claimedRewards.includes(verifyRewardId);
-    const xpUpdate = applyXp(profile, (newlyCompleted ? project.xpReward : 0) + (newlyVerified ? 50 : 0));
+    const xpUpdate = applyXp(profile, (newlyCompleted ? project.xpReward : 0) + (newlyVerified ? 50 : 0), 'project');
     const changes: Partial<User> = {
       ...xpUpdate,
       completedProjects: newlyCompleted ? [...completedProjects, project.id] : completedProjects,
@@ -306,7 +308,7 @@ export const claimActivityReward = onCall({ region: 'us-central1', maxInstances:
       return;
     }
 
-    const xpUpdate = applyXp(profile, amount);
+    const xpUpdate = applyXp(profile, amount, 'activity');
     const nextClaims = claimedRewards.includes(rewardId) ? claimedRewards : [...claimedRewards, rewardId];
     const badges = getNewBadges(profile, { ...xpUpdate, claimedRewards: nextClaims });
     transaction.update(ref, {
@@ -422,9 +424,8 @@ export const updateLives = onCall({ region: 'us-central1', maxInstances: 20 }, a
     }
 
     if (xpDelta !== 0) {
-      const xpUpdate = applyXp(profile, xpDelta);
-      changes.xp = xpUpdate.xp;
-      changes.level = xpUpdate.level;
+      const xpUpdate = applyXp(profile, xpDelta, xpDelta > 0 ? 'practice' : 'shop');
+      Object.assign(changes, xpUpdate);
       const badges = getNewBadges(profile, xpUpdate);
       changes.unlockedBadges = [...(profile.unlockedBadges || []), ...badges];
     }
@@ -473,3 +474,40 @@ import { admobHearts } from './admob';
 const heartAds = admobHearts(database);
 export const beginAdmobHeart = heartAds.begin;
 export const verifyAdmobHeart = heartAds.callback;
+
+export const getXpBoard = onCall({ region: 'us-central1', maxInstances: 10 }, async request => {
+  const uid = requireUserId(request.auth?.uid);
+  const { period, visible } = request.data ?? {};
+  if ((period !== 'week' && period !== 'day' && period !== 'total') ||
+      (visible !== undefined && typeof visible !== 'boolean')) {
+    throw new HttpsError('invalid-argument', 'Invalid leaderboard request');
+  }
+  const ref = getUserRef(uid);
+  const now = Date.now();
+  const self = await database.runTransaction(async tx => {
+    const state = stateFor(requireProfile((await tx.get(ref)).data()), now);
+    if (visible !== undefined && visible !== Boolean(state.alias)) {
+      state.alias = visible ? 'FSDA-' + randomUUID().slice(0, 8) : null;
+      tx.update(ref, { xpBoard: indexed(state) });
+    }
+    return state;
+  });
+  const start = prefix(self, period);
+  const field = 'xpBoard.scores.' + period;
+  const query = database.collection('users').orderBy(field, 'desc')
+    .endAt(start + '000000000001')
+    .select(field, 'status', 'xpBoard.alias', 'xpBoard.day', 'xpBoard.week', 'xpBoard.today',
+      'xpBoard.weekly', 'xpBoard.previous', 'xpBoard.total');
+  const entries = [];
+  let page = await query.startAt(start + '999999999999').limit(50).get();
+  // Suspended accounts can still have an indexed score.
+  while (!page.empty) {
+    for (const doc of page.docs) {
+      if (doc.get('status') === 'active') entries.push({ profile: doc.data(), isMe: doc.id === uid });
+    }
+    if (entries.length >= 50 || page.size < 50) break;
+    page = await query.startAfter(page.docs[page.size - 1]).limit(50).get();
+  }
+  const rows = rankRows(entries, period, now);
+  return { self, rows };
+});

@@ -1,3 +1,4 @@
+import { xpPatch } from '../src/utils/xpBoard';
 import { randomUUID, verify } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
@@ -165,7 +166,7 @@ export function admobHearts(db: Firestore) {
       const award = 'lives' in update ? { unit: 'heart', amount: 1 }
         : 'streakFreezes' in update ? { unit: 'freeze', amount: 1 }
         : { unit: 'xp', amount: Number(update.xp) - Math.max(0, Number(profile.xp) || 0) };
-      tx.update(user, update);
+      tx.update(user, award.unit === 'xp' ? { ...update, ...xpPatch(profile, award.amount, 'ad', Date.now()) } : update);
       tx.update(ref, { redeemed: true, outcome: 'granted', award });
       tx.set(limit, { day, count: count + 1 }, { merge: true });
       console.info('[verifyAdmobHeart] Granted reward', {
