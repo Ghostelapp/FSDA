@@ -106,7 +106,7 @@ test('buildVisitorEventWritePayload and buildVisitorPresenceWritePayload produce
 });
 
 test('aggregateVisitorAnalytics computes real KPIs, online count, sources, top pages, and continuous series', () => {
-  const nowMs = new Date(2026, 10, 17, 15, 0, 0).getTime();
+  const nowMs = Date.parse("2026-11-17T14:00:00Z");
   const todayKey = formatCalendarDateKey(new Date(nowMs));
   const yesterday = new Date(nowMs - 24 * 60 * 60 * 1000);
   const yesterdayKey = formatCalendarDateKey(yesterday);
