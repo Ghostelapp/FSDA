@@ -1,3 +1,4 @@
+import { confirmedRewards } from '../utils/confirmedRewards';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -18,7 +19,8 @@ import {
 } from 'lucide-react';
 
 export const LeaderboardChallengeView: React.FC = () => {
-  const { currentUser, allUsers, awardCustomXp, language } = useApp();
+  const { currentUser, allUsers, awardCustomXp, language, firebaseUid } = useApp();
+  const rewards = confirmedRewards(currentUser, firebaseUid);
   const isEn = language === 'en';
 
   const dailyChallenges = useMemo(
@@ -39,20 +41,10 @@ export const LeaderboardChallengeView: React.FC = () => {
   });
 
   const [evalResult, setEvalResult] = useState<ChallengeEvalResult | null>(null);
-  const [localSolvedIds, setLocalSolvedIds] = useState<string[]>([]);
-
-  const solvedIds = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...localSolvedIds,
-          ...dailyChallenges
-            .filter((c) => (currentUser.claimedRewards || []).includes(`daily-${c.id}`))
-            .map((c) => c.id),
-        ])
-      ),
-    [localSolvedIds, currentUser.claimedRewards, dailyChallenges]
-  );
+  // Local tests are feedback only. A reward appears after the profile confirms it.
+  const solvedIds = dailyChallenges
+    .filter(challenge => rewards.has(`daily-${challenge.id}`))
+    .map(challenge => challenge.id);
 
   const leaderboard = useMemo(
     () => buildWeeklyLeaderboard(currentUser, allUsers, language),
@@ -64,8 +56,7 @@ export const LeaderboardChallengeView: React.FC = () => {
     const res = evaluateDailyChallenge(activeChallenge, userCode, language);
     setEvalResult(res);
 
-    if (res.passedAll) {
-      setLocalSolvedIds((prev) => (prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]));
+    if (res.passedAll && !solvedIds.includes(activeChallenge.id)) {
       awardCustomXp(
         activeChallenge.xpReward,
         isEn

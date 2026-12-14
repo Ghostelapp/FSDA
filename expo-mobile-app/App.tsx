@@ -152,8 +152,9 @@ class AppErrorBoundary extends Component<
 }
 
 const rawBannerMode = process.env.EXPO_PUBLIC_FSDA_BANNER_MODE;
+const androidLive = process.env.EXPO_PUBLIC_FSDA_ANDROID_ADS === 'live' && rawBannerMode === 'live';
 const bannerMode: 'live' | 'test' | 'off' =
-  rawBannerMode === 'off' || (Platform.OS === 'android' && !__DEV__ && rawBannerMode !== 'test')
+  rawBannerMode === 'off' || (Platform.OS === 'android' && !__DEV__ && !androidLive && rawBannerMode !== 'test')
     ? 'off'
     : rawBannerMode === 'test'
     ? 'test'

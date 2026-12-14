@@ -76,7 +76,7 @@ function getPlatformHex(color: RobloxSimulatorConfig['platformColor']): string {
 }
 
 export const RobloxJuniorView: React.FC = () => {
-  const { currentUser, awardCustomXp, language } = useApp();
+  const { currentUser, awardCustomXp, language, firebaseUid } = useApp();
   const isEn = language === 'en';
 
   // Completed missions state (persisted locally + synced via claimedRewards in user profile)
@@ -94,8 +94,9 @@ export const RobloxJuniorView: React.FC = () => {
     const fromCloud = JUNIOR_ROBLOX_MISSIONS.filter((m) =>
       claimed.includes(`junior_roblox_${m.id}`)
     ).map((m) => m.id);
+    if (firebaseUid) return currentUser.id === firebaseUid ? fromCloud : [];
     return Array.from(new Set([...localCompletedIds, ...fromCloud]));
-  }, [currentUser?.claimedRewards, localCompletedIds]);
+  }, [firebaseUid, currentUser.id, currentUser?.claimedRewards, localCompletedIds]);
 
   // Collapsible Track Tree state (6 age tracks, auto-opens the track of any deep-linked mission)
   const [selectedMissionId, setSelectedMissionId] = useState<string>(() => {
@@ -302,7 +303,7 @@ export const RobloxJuniorView: React.FC = () => {
   const isCodeGoalSatisfied = targetCheckResult.passed;
 
   const markMissionCompleted = useCallback(
-    (mission: JuniorMission, sourceLabel: string) => {
+    (mission: JuniorMission, sourceLabel: string, submittedCode = luauCode) => {
       const rewardKey = `junior_roblox_${mission.id}`;
       awardCustomXp(
         mission.xpReward,
@@ -310,8 +311,9 @@ export const RobloxJuniorView: React.FC = () => {
           isEn ? mission.titleEn : mission.titlePl
         } (${sourceLabel})`,
         rewardKey,
-        { missionId: mission.id, trackId: mission.trackId, code: luauCode }
+        { missionId: mission.id, trackId: mission.trackId, code: submittedCode }
       );
+      if (firebaseUid) return;
       setLocalCompletedIds((prev) => {
         if (prev.includes(mission.id)) return prev;
         const updated = [...prev, mission.id];
@@ -323,7 +325,7 @@ export const RobloxJuniorView: React.FC = () => {
         return updated;
       });
     },
-    [awardCustomXp, isEn, luauCode]
+    [awardCustomXp, isEn, luauCode, firebaseUid]
   );
 
   // Download real 3D Roblox Studio Place (.rbxlx) or Luau Script (.lua)
@@ -388,7 +390,7 @@ export const RobloxJuniorView: React.FC = () => {
         setLuauCode(importResult.extractedLuauCode);
         if (importResult.missionPassed) {
           soundManager.playSuccess();
-          markMissionCompleted(activeMission, 'Roblox Studio File Import (.rbxlx/.lua)');
+          markMissionCompleted(activeMission, 'Roblox Studio File Import (.rbxlx/.lua)', importResult.extractedLuauCode);
           const nextVerified = Array.from(
             new Set([...robloxProfile.verifiedInStudioMissions, activeMission.id])
           );
@@ -623,8 +625,8 @@ export const RobloxJuniorView: React.FC = () => {
             if (isCodeGoalSatisfied) {
               setGameStatusMessage(
                 isEn
-                  ? `🏆 VICTORY! You beat "${activeMission.titleEn}" and earned +${activeMission.xpReward} XP!`
-                  : `🏆 ZWYCIĘSTWO! Przeszedłeś misję „${activeMission.titlePl}” i zdobywasz +${activeMission.xpReward} XP!`
+                  ? `🏆 VICTORY! You beat "${activeMission.titleEn}"!`
+                  : `🏆 ZWYCIĘSTWO! Przeszedłeś misję „${activeMission.titlePl}”!`
               );
               markMissionCompleted(activeMission, 'Obby Trophy');
             } else {

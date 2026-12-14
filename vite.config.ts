@@ -1,3 +1,4 @@
+import { checkPublicFiles } from './scripts/releaseGuard';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -8,6 +9,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'check-public-files',
+        apply: 'build',
+        buildStart() { checkPublicFiles(path.resolve(import.meta.dirname, 'public')); },
+      },
       {
         name: 'ios-archive-source',
         enforce: 'pre',

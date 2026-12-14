@@ -16,7 +16,13 @@ function filesIn(directory: string, extensions: string[]) {
 export function writeIosPack(destination = 'public/' + archiveName) {
   const project = 'expo-mobile-app/';
   const { expo } = JSON.parse(fs.readFileSync(path.join(root, project, 'app.json'), 'utf8'));
-  const { version, ios } = expo;
+  const { version, ios, android } = expo;
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, project, 'package.json'), 'utf8'));
+  const listing = JSON.parse(fs.readFileSync(path.join(root, 'public/app-store/karta-app-store.json'), 'utf8'));
+  if (version !== pkg.version || version !== listing.version || ios.buildNumber !== listing.buildNumber ||
+      ios.bundleIdentifier !== listing.bundleId || android.package !== ios.bundleIdentifier) {
+    throw new Error('Mobile release metadata mismatch');
+  }
   const instructions = `Full Stack Academy ${version} (build ${ios.buildNumber})
 Bundle ID ${ios.bundleIdentifier}
 
@@ -38,7 +44,7 @@ Otwórz wygenerowany ios/*.xcworkspace w Xcode i użyj Product > Archive.
 Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
 `;
   const paths = [
-    ...['App.tsx', 'TestBanner.tsx', 'index.js', 'metro.config.js', 'app.json', 'eas.json', 'package.json',
+    ...['App.tsx', 'TestBanner.tsx', 'index.js', 'metro.config.js', 'app.json', 'app.config.js', 'eas.json', 'package.json',
       'tsconfig.json', '.gitignore', '.easignore', 'INSTRUKCJA_EXPO_APK.md'].map(name => project + name),
     ...filesIn(project + 'assets', ['.png']),
     ...filesIn(project + 'plugins', ['.js', '.swift']),
@@ -60,6 +66,8 @@ Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
   const output = path.resolve(root, destination);
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, archive);
+  const expoOnly = entries.filter(entry => entry.path.startsWith(project) && !entry.path.endsWith('/.env'));
+  fs.writeFileSync(path.join(path.dirname(output), 'fullstack-academy-expo-apk.zip'), buildZipArchive(expoOnly));
   console.log(`Built iOS package ${version} (${ios.buildNumber}): ${output}`);
 }
 

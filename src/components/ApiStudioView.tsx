@@ -1,3 +1,4 @@
+import { confirmedRewards } from '../utils/confirmedRewards';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -22,7 +23,8 @@ import {
 } from 'lucide-react';
 
 export const ApiStudioView: React.FC = () => {
-  const { currentUser, awardCustomXp, language } = useApp();
+  const { currentUser, awardCustomXp, language, firebaseUid } = useApp();
+  const rewards = confirmedRewards(currentUser, firebaseUid);
   const isEn = language === 'en';
 
   const missions = useMemo(() => getLocalizedApiMissions(language), [language]);
@@ -67,7 +69,6 @@ export const ApiStudioView: React.FC = () => {
       language
     )
   );
-  const [localCompletedMissions, setLocalCompletedMissions] = useState<string[]>([]);
   const [activeHintId, setActiveHintId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,12 +79,9 @@ export const ApiStudioView: React.FC = () => {
     setResponse(executeSimulatedRequest({ method, endpoint, headers: headerRecord, bodyRaw }, language));
   }, [language]);
 
-  const completedMissions = Array.from(
-    new Set([
-      ...localCompletedMissions,
-      ...missions.filter((m) => (currentUser.claimedRewards || []).includes(`api-${m.id}`)).map((m) => m.id),
-    ])
-  );
+  const completedMissions = missions
+    .filter(mission => rewards.has(`api-${mission.id}`))
+    .map(mission => mission.id);
 
   const handleSendRequest = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -105,7 +103,6 @@ export const ApiStudioView: React.FC = () => {
     // Check missions
     missions.forEach((mission) => {
       if (!completedMissions.includes(mission.id) && checkApiMissionCompleted(mission, req, res)) {
-        setLocalCompletedMissions((prev) => [...prev, mission.id]);
         awardCustomXp(
           mission.xpReward,
           isEn ? `Completed API mission: ${mission.title}` : `Ukończono misję API: ${mission.title}`,

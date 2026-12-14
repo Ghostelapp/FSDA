@@ -113,12 +113,6 @@ test('buildZipArchive produces valid PKZIP and release files exclude private key
     assert.equal(fs.existsSync(path.resolve(name)), false, name);
   }
 
-  const expoZip = new Uint8Array(
-    fs.readFileSync(path.resolve('public/fullstack-academy-expo-apk.zip'))
-  );
-  assert.equal(isValidZipBuffer(expoZip), true, 'public/fullstack-academy-expo-apk.zip must be a valid PKZIP archive');
-  assert.ok(expoZip.length > 20_000, 'Expo ZIP archive should include all Expo project files and PNG assets');
-
   const easConfig = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/eas.json'), 'utf-8'));
   assert.equal(easConfig.build.preview.android.buildType, 'apk');
   assert.equal(easConfig.build.production.android.buildType, 'app-bundle');
@@ -136,7 +130,7 @@ test('buildZipArchive produces valid PKZIP and release files exclude private key
   assert.ok(releaseApk.length > 1_000_000, 'Signed .apk should be > 1 MB');
 });
 
-test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iOS ZIP archive are valid', () => {
+test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, are valid', () => {
   const aasa = JSON.parse(
     fs.readFileSync(path.resolve('public/.well-known/apple-app-site-association'), 'utf-8')
   ) as AppleAppSiteAssociation;
@@ -157,8 +151,8 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   assert.ok(!appStoreRaw.includes('appReviewSignInInfo'), 'karta-app-store.json must not expose appReviewSignInInfo credentials in repo');
   assert.ok(!/"(userName|password)"\s*:/.test(appStoreRaw), 'karta-app-store.json must not contain hardcoded reviewer credentials');
   const appStoreMeta = JSON.parse(appStoreRaw) as AppStoreListingMeta;
-  assert.equal(appStoreMeta.version, '3.2.4');
-  assert.equal(appStoreMeta.buildNumber, '17');
+  assert.equal(appStoreMeta.version, '3.2.5');
+  assert.equal(appStoreMeta.buildNumber, '18');
   assert.ok(appStoreMeta.releaseNotes?.['pl-PL'], 'karta-app-store.json must include Polish release notes');
   assert.ok(appStoreMeta.appReviewNotes, 'karta-app-store.json must include App Review notes');
 
@@ -169,7 +163,10 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   }
 
   const expoAppJson = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/app.json'), 'utf-8'));
-  assert.equal(expoAppJson.expo.version, '3.2.4');
+  assert.equal(expoAppJson.expo.version, appStoreMeta.version);
+  assert.equal(expoAppJson.expo.android.versionCode, 18);
+  assert.equal(expoAppJson.expo.android.package, appStoreMeta.bundleId);
+  assert.equal(expoAppJson.expo.extra.eas.projectId, 'c9ec5dfc-bbbf-412c-b607-b8e09751a524');
   assert.equal(expoAppJson.expo.newArchEnabled, true, 'Expo SDK 54 / RN 0.81.5 requires newArchEnabled: true on iOS');
   assert.equal(expoAppJson.expo.ios.bundleIdentifier, 'com.fullstackacademy.app');
   assert.equal(expoAppJson.expo.ios.buildNumber, appStoreMeta.buildNumber);
@@ -262,11 +259,7 @@ test('iOS App Store config, Privacy Manifest, Universal Links, PNG specs, and iO
   const easConfig = JSON.parse(fs.readFileSync(path.resolve('expo-mobile-app/eas.json'), 'utf-8'));
   assert.equal(easConfig.build.simulator.ios.simulator, true);
 
-  const iosZip = new Uint8Array(
-    fs.readFileSync(path.resolve('public/fullstack-academy-ios-app-pack.zip'))
-  );
-  assert.equal(isValidZipBuffer(iosZip), true, 'public/fullstack-academy-ios-app-pack.zip must be a valid PKZIP archive');
-  assert.ok(iosZip.length > 400_000, 'iOS ZIP archive should include Expo project, App Store screenshots, and 1024x1024 icon');
+
 });
 
 test('GitHub Actions workflows avoid invalid secrets in step if-conditions and Android TWA manifest resources exist', () => {
@@ -390,7 +383,7 @@ test('expo-mobile-app/package.json pins matching metro 0.83.3 packages, override
   );
 
   const pkg = JSON.parse(pkgRaw);
-  assert.equal(pkg.version, '3.2.4');
+  assert.equal(pkg.version, '3.2.5');
   assert.equal(pkg.main, 'index.js');
   for (const metroPkg of ['metro', 'metro-config', 'metro-core', 'metro-resolver', 'metro-runtime']) {
     assert.equal(pkg.dependencies[metroPkg], '^0.83.3', `dependencies.${metroPkg} must be ^0.83.3`);

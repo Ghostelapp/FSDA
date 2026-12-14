@@ -161,7 +161,7 @@ npx eas-cli login
 # 3a. Opcjonalnie — build na Symulator iOS (bez płatnego Apple Developer):
 npx eas-cli build -p ios --profile simulator
 
-# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.4 build 17):
+# 3b. Zbuduj podpisany plik .IPA do TestFlight & App Store Connect (v3.2.5 build 18):
 EXPO_NO_CAPABILITY_SYNC=1 npx eas-cli build -p ios --profile production
 
 # 4. Wyślij paczkę .IPA bezpośrednio do App Store Connect (TestFlight):
@@ -169,7 +169,7 @@ npx eas-cli submit -p ios --profile production`;
 
 const IOS_AASA_CONFIG: AppleAppSiteAssociation = JSON.parse(iosAssociationSource);
 
-const IOS_RELEASE_NOTES_PL = `Wersja 3.2.4 (Build 17):
+const IOS_RELEASE_NOTES_PL = `Wersja 3.2.5 (Build 18):
 • Natywne reklamy wideo AdMob z nagrodą (+1 Serce / +20 XP / +50 XP / Tarcza Serii) z obsługą zgody RODO/UMP oraz zmianą nicku po logowaniu Apple ID.
 • Start aplikacji na iOS i iPadOS korzysta z cyklu życia UIScene z pełnym wsparciem iPadOS.
 • Osobny Moduł 16: Kurs dla Dzieci & Roblox Studio oraz 13 Poradników Eksperckich.
@@ -180,8 +180,8 @@ const IOS_APP_REVIEW_NOTES = `Full Stack Academy is an open educational platform
 const IOS_LISTING_META_CONFIG: AppStoreListingMeta = {
   platform: 'ios',
   bundleId: 'com.fullstackacademy.app',
-  version: '3.2.4',
-  buildNumber: '17',
+  version: '3.2.5',
+  buildNumber: '18',
   minimumOSVersion: '15.1',
   supportsTablet: true,
   defaultLanguage: 'pl-PL',
@@ -260,8 +260,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
           : 'Projekt Expo SDK 54 + EAS Build (Android APK/AAB & iOS IPA)',
         passed: true,
         details: isEn
-          ? 'Configured expo-mobile-app v3.2.4 (build 17) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
-          : 'Skonfigurowano expo-mobile-app v3.2.4 (build 17) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
+          ? 'Configured expo-mobile-app v3.2.5 (build 18) with SafeAreaView, Universal Links, WKWebView tuning, and Offline fallback.'
+          : 'Skonfigurowano expo-mobile-app v3.2.5 (build 18) z SafeAreaView, Universal Links, optymalizacją WKWebView i ekranem Offline.',
       },
       {
         id: 'twa-manifest',
@@ -390,8 +390,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                   <Sparkles className="h-3 w-3" />
                   <span>
                     {isEn
-                      ? 'Admin Only • Signed AAB Ready • Google Play & Apple App Store v3.2.1'
-                      : 'Tylko Administrator • Gotowe AAB • Google Play & App Store v3.2.1'}
+                      ? 'Admin Only • Expo 3.2.5 • iOS & Android'
+                      : 'Tylko Administrator • Expo 3.2.5 • iOS i Android'}
                   </span>
                 </div>
                 <h2 className="text-base sm:text-xl font-bold text-white mt-1">
@@ -661,8 +661,8 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                   <div className="space-y-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
                       {isEn
-                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 17)'
-                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.4 (Build 17)'}
+                        ? 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.5 (Build 18)'
+                        : 'Apple App Store Connect & TestFlight • Bundle com.fullstackacademy.app v3.2.5 (Build 18)'}
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
@@ -844,12 +844,12 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                 </div>
               </div>
 
-              {/* Release Notes (What's New v3.2.4) & App Review Notes */}
+              {/* Release Notes (What's New v3.2.5) & App Review Notes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-emerald-400">
-                      {isEn ? "What's New in v3.2.4 (Build 17)" : 'Co nowego w wersji 3.2.4 (Build 17)'}
+                      {isEn ? "What's New in v3.2.5 (Build 18)" : 'Co nowego w wersji 3.2.5 (Build 18)'}
                     </span>
                     <button
                       type="button"
@@ -1112,13 +1112,13 @@ export const AndroidPlayStoreModal: React.FC<AndroidPlayStoreModalProps & { init
                     </span>
                     <h3 className="text-base sm:text-lg font-extrabold text-white">
                       {isEn
-                        ? 'Ready-to-Upload Google Play Bundle (.aab) & Installer (.apk)'
-                        : 'Gotowa Paczka Google Play (.aab) i Instalator (.apk)'}
+                        ? 'Archived Google Play Bundle (.aab) & Installer (.apk)'
+                        : 'Archiwalna paczka Google Play (.aab) i Instalator (.apk)'}
                     </h3>
                     <p className="text-xs text-slate-300 leading-relaxed">
                       {isEn
-                        ? 'Signed with android.keystore (SHA-256 verified against /.well-known/assetlinks.json). Upload the .aab file directly in Google Play Console.'
-                        : 'Podpisane kluczem android.keystore (SHA-256 zgodny z /.well-known/assetlinks.json). Wgraj plik .aab bezpośrednio w Google Play Console.'}
+                        ? 'For reference only. Build a new AAB with the current upload key before publishing.'
+                        : 'Wersja archiwalna. Przed publikacją zbuduj nowy AAB z aktualnym kluczem przesyłania.'}
                     </p>
                   </div>
 
