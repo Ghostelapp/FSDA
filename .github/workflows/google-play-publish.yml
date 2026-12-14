@@ -45,7 +45,20 @@ jobs:
 
       - name: Budowanie pakietu Android App Bundle (.aab) oraz APK
         working-directory: ./android
+        id: android
+        env:
+          KEYSTORE_B64: ${{ secrets.PLAY_KEYSTORE_BASE64 }}
+          PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+          PLAY_STORE_PASSWORD: ${{ secrets.PLAY_STORE_PASSWORD }}
+          PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
         run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            export PLAY_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+            trap 'rm -f "$PLAY_KEYSTORE_PATH"' EXIT
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$PLAY_KEYSTORE_PATH"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
           gradle bundleRelease assembleRelease --no-daemon
 
       - name: Udostępnij gotowe pliki APK i AAB do pobrania (Artifacts)
@@ -55,7 +68,7 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
-            public/play-store/*
+            public/play-store/*.png
             public/.well-known/assetlinks.json
 
       - name: Sprawdź dostępność klucza Google Play Console
@@ -70,7 +83,7 @@ jobs:
           fi
 
       - name: Automatyczna publikacja w Google Play Console (gdy podano klucz PLAY_SERVICE_ACCOUNT_JSON)
-        if: steps.play-config.outputs.enabled == 'true'
+        if: steps.play-config.outputs.enabled == 'true' && steps.android.outputs.signed == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

@@ -674,10 +674,7 @@ SPOSÓB 2 — BEZPOŚREDNIA INSTALACJA NA TELEFONIE (WebAPK / Chrome):
 SPOSÓB 3 — ANDROID STUDIO / GRADLE (FOLDER android/):
 1. Otwórz folder "android" w Android Studio lub uruchom:
      cd android && gradle bundleRelease assembleRelease
-2. Dane klucza podpisu (android.keystore):
-   - Alias: android
-   - Hasło: fullstack2026
-   - SHA-256: ${SHA256_FINGERPRINT}
+2. Klucz przesyłania skonfiguruj poza repozytorium w bezpiecznym magazynie.
 ========================================================================
 `;
 
@@ -725,18 +722,8 @@ android {
         ]
     }
 
-    signingConfigs {
-        release {
-            storeFile file("../android.keystore")
-            storePassword "fullstack2026"
-            keyAlias "android"
-            keyPassword "fullstack2026"
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -857,12 +844,6 @@ export async function downloadVerifiedExpoZip(): Promise<void> {
  * a fresh PKZIP archive in memory if a proxy or cached Service Worker alters the stream.
  */
 export async function downloadVerifiedPlayStoreZip(): Promise<void> {
-  const staticZip = await fetchBinarySafe('/fullstack-academy-google-play-pack.zip');
-  if (staticZip && isValidZipBuffer(staticZip)) {
-    triggerBlobDownload(staticZip, 'fullstack-academy-google-play-pack.zip', 'application/zip');
-    return;
-  }
-
   const gitignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n*.jks\n*.p8\n*.p12\n*.key\n*.mobileprovision\n.DS_Store\n`;
   const easignoreContent = `node_modules/\n.expo/\ndist/\nweb-build/\n.git/\n/ios\n/android\n`;
   const [appConfig, scenePlugin, sceneDelegate, app, banner, eas] = await Promise.all([
@@ -902,8 +883,6 @@ export async function downloadVerifiedPlayStoreZip(): Promise<void> {
     { url: '/twa-manifest.json', zipPath: 'twa-manifest.json' },
     { url: '/.well-known/assetlinks.json', zipPath: 'public/.well-known/assetlinks.json' },
     { url: '/play-store/karta-sklepu-play.json', zipPath: 'public/play-store/karta-sklepu-play.json' },
-    { url: '/play-store/android.keystore', zipPath: 'android/android.keystore' },
-    { url: '/play-store/android.keystore', zipPath: 'public/play-store/android.keystore' },
     { url: '/pwa-192x192.png', zipPath: 'public/pwa-192x192.png' },
     { url: '/pwa-512x512.png', zipPath: 'public/pwa-512x512.png' },
     { url: '/pwa-512x512.png', zipPath: 'expo-mobile-app/assets/icon.png' },

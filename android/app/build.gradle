@@ -23,16 +23,16 @@ android {
 
     signingConfigs {
         release {
-            storeFile file("../android.keystore")
-            storePassword "fullstack2026"
-            keyAlias "android"
-            keyPassword "fullstack2026"
+            if (System.getenv("PLAY_KEYSTORE_PATH")) storeFile file(System.getenv("PLAY_KEYSTORE_PATH"))
+            storePassword System.getenv("PLAY_STORE_PASSWORD")
+            keyAlias System.getenv("PLAY_KEY_ALIAS")
+            keyPassword System.getenv("PLAY_KEY_PASSWORD")
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (System.getenv("PLAY_KEYSTORE_PATH")) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

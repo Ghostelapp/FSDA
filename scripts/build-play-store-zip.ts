@@ -44,10 +44,7 @@ SPOSÓB 2 — BEZPOŚREDNIA INSTALACJA NA TELEFONIE (WebAPK / Chrome):
 SPOSÓB 3 — ANDROID STUDIO / GRADLE (FOLDER android/):
 1. Otwórz folder "android" w Android Studio lub uruchom:
      cd android && gradle bundleRelease assembleRelease
-2. Dane klucza podpisu (android.keystore):
-   - Alias: android
-   - Hasło: fullstack2026
-   - SHA-256: A6:5D:54:DB:3F:7C:C1:DF:CF:E4:45:1D:26:21:41:15:B8:49:58:D4:D2:D8:93:9D:AF:81:34:4F:81:23:86:23
+2. Klucz przesyłania skonfiguruj poza repozytorium w bezpiecznym magazynie.
 ========================================================================
 `;
 
@@ -55,6 +52,7 @@ function collectDirectoryFiles(dirPath: string, entries: ZipEntryInput[], baseDi
   if (!fs.existsSync(dirPath)) return;
   const items = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const item of items) {
+    if (item.isSymbolicLink() || /^(?:\.env.*|credentials\.json|local\.properties)$|\.(?:keystore|jks|key|p8|p12|mobileprovision|pem)$/i.test(item.name)) continue;
     if (item.name === 'node_modules' || item.name === '.expo' || item.name === 'build' || item.name === '.gradle') continue;
     const fullPath = path.join(dirPath, item.name);
     if (item.isDirectory()) {
