@@ -233,6 +233,7 @@ export const completeLesson = onCall({ region: 'us-central1', maxInstances: 20 }
       ...(!verified ? { verifiedExercises: [...verifiedExercises, exerciseId] } : {}),
       ...(includeBonus ? { claimedRewards: [...claims, exerciseReward] } : {}),
       completedLessons: [...completedLessons, lesson.id],
+      lessonCompletedAt: { ...(profile.lessonCompletedAt ?? {}), [lesson.id]: Date.now() },
       quizScores,
       streakDays: streak.newStreak,
       streakFreezes: streak.remainingFreezes,

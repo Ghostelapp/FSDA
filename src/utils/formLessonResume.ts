@@ -26,3 +26,11 @@ export function savedFormDraft(userId: string): { html: string; css: string; js:
     if (draft && ['html', 'css', 'js'].every(key => typeof draft[key] === 'string')) return draft;
   } catch { /* Fall back to the standard saved exercise. */ }
 }
+
+export function getNextLearningLesson<T extends { id: string }>(
+  lessons: readonly T[], completed: ReadonlySet<string>, userId: string
+): T | undefined {
+  const last = readFormProgress(userId, 'lastLesson');
+  return lessons.find(lesson => lesson.id === last && !completed.has(lesson.id))
+    ?? lessons.find(lesson => !completed.has(lesson.id));
+}

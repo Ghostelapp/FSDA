@@ -715,6 +715,7 @@ export async function fetchOrCreateCloudUserProfile(
           weeklyGoalMinutes: data.weeklyGoalMinutes || 180,
           weeklySpentMinutes: data.weeklySpentMinutes || 0,
           completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
+          lessonCompletedAt: data.lessonCompletedAt,
           completedProjects: Array.isArray(data.completedProjects) ? data.completedProjects : [],
           unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : [],
           claimedRewards: Array.isArray(data.claimedRewards) ? data.claimedRewards : [],
@@ -817,6 +818,7 @@ export function subscribeToUserProfile(
               ? data.lastHeartLostTimestamp
               : undefined,
           completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
+          lessonCompletedAt: data.lessonCompletedAt,
           completedProjects: Array.isArray(data.completedProjects) ? data.completedProjects : [],
           unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : [],
           claimedRewards: Array.isArray(data.claimedRewards) ? data.claimedRewards : [],
@@ -1127,6 +1129,7 @@ export function subscribeAllUsersForAdmin(
           weeklyGoalMinutes: typeof data.weeklyGoalMinutes === 'number' ? data.weeklyGoalMinutes : 180,
           weeklySpentMinutes: typeof data.weeklySpentMinutes === 'number' ? data.weeklySpentMinutes : 0,
           completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
+          lessonCompletedAt: data.lessonCompletedAt,
           completedProjects: Array.isArray(data.completedProjects) ? data.completedProjects : [],
           unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : [],
           claimedRewards: Array.isArray(data.claimedRewards) ? data.claimedRewards : [],
