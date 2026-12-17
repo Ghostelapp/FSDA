@@ -134,9 +134,11 @@ export const GuideDetailView: React.FC<GuideDetailViewProps> = ({
               </p>
 
               <div className="pt-2 text-xs text-[#94A3B8]">
-                <span className="font-semibold text-[#E2E8F0]">{guide.authorName}</span>
+                <span className="font-semibold text-[#E2E8F0]">
+                  {isEn ? 'Full Stack Developer Academy Editorial Team' : guide.authorName}
+                </span>
                 <span aria-hidden="true"> · </span>
-                <span>{guide.authorRole}</span>
+                <span>{isEn ? 'Senior Software Engineers & Curriculum Authors' : guide.authorRole}</span>
               </div>
             </header>
 

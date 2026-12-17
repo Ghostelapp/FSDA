@@ -40,7 +40,7 @@ What's New in This Version (347/4000):
 • After watching an optional rewarded ad, see the exact reward (Hearts or XP) confirmed by the server.
 • Improved iPhone & iPad layout responsiveness and English localization.
 
-3. FULL DESCRIPTION (2664/4000)
+3. FULL DESCRIPTION (2723/4000)
 --------------------------------------------------------------------
 Learn real-world software engineering from scratch to job-ready Full-Stack Developer — 100% free, with zero paywalls and zero subscriptions.
 
@@ -72,26 +72,26 @@ JUNIOR & ROBLOX STUDIO 3D TRACK (43 MISSIONS)
 • 1-Click .rbxlx World Export to open your project directly in Roblox Studio.
 
 OPEN KNOWLEDGE BASE, PORTFOLIO & CERTIFICATE
-• 13 Engineering Guides readable immediately without sign-in.
+• 13 Engineering Guides and public lessons readable immediately without sign-in.
 • 12 GitHub Portfolio Projects with clean specifications and architecture checklists.
 • Earn a verifiable PDF Completion Certificate.
 
 PRIVACY-FIRST & FREE FOREVER
-• Start learning immediately in Guest Mode — no account required.
-• Optional Cloud Sync via Apple, Google, or Email.
+• Free account with Sign in with Apple, Google, or Email to sync progress across devices.
+• Full in-app account deletion anytime from your Profile settings.
 • No cross-app tracking (NSPrivacyTracking = false) and no mandatory subscriptions.
 
 4. APP REVIEW INFORMATION
 --------------------------------------------------------------------
-Sign-In Required: NO (Uncheck "Sign-in required" — full Guest Mode works!)
+Sign-In Required: YES — provide your dedicated Apple Review demo email & password directly in App Store Connect (never store credentials in git).
 
 Notes for App Review:
-Full Stack Academy is a 100% free interactive coding education app (no subscriptions or in-app purchases).
+Full Stack Academy is a 100% free interactive coding education app (no paid subscriptions or in-app purchases).
 
-1. Guest Access: No login is required to review the full app. All 15 modules (96 lessons), 30 Debug Lab challenges, 13 engineering guides, 7 simulators, and the Junior & Roblox Studio track are accessible immediately in Guest Mode.
-2. Optional Sign-In: Users may optionally sign in with Apple, Google, or email/password to sync progress across devices and generate a named completion certificate. Account deletion is available inside Account Settings.
+1. Public & Student Access: The Home page, Open Knowledge Base, Public Lessons, and 13 Engineering Guides are accessible without signing in. The interactive Student Workspace (15 modules, 96 lessons, 30 Debug Lab challenges, 7 simulators, and Junior & Roblox Studio track) uses a free account via Sign in with Apple, Google, or Email to persist progress, XP, and certificates.
+2. Account Deletion: Users can delete their account and cloud data directly in-app (Profile Settings -> Delete Account).
 3. Language Switcher: The app supports both English and Polish via the EN/PL switcher in the top navigation bar and automatically follows the device locale.
-4. Optional Rewarded Ads: Non-personalized Google AdMob rewarded ads are strictly optional (users can refill hearts automatically over time or via review drills). No cross-app tracking is performed (NSPrivacyTracking = false).
+4. Optional Rewarded Ads: Non-personalized Google AdMob rewarded ads are strictly optional (hearts regenerate over time and via review drills). No cross-app tracking is performed (NSPrivacyTracking = false).
 
 5. EXPORT COMPLIANCE & APP PRIVACY
 --------------------------------------------------------------------
@@ -101,27 +101,27 @@ Full Stack Academy is a 100% free interactive coding education app (no subscript
 • Optional Account Data: Email & Name (only if user creates account for Cloud Sync / Certificate)
 • Account Deletion: Supported in-app + via email (zordonzordon1@gmail.com)
 
-6. SCREENSHOTS INCLUDED (ALL 24-BIT OPAQUE RGB PNG, NO ALPHA)
+6. REAL IN-APP SCREENSHOTS INCLUDED (24-BIT OPAQUE RGB PNG, NO ALPHA)
 --------------------------------------------------------------------
-• iPhone 6.7" / 6.9" Display (1290x2796):
+• iPhone 6.7" / 6.9" Display (1290x2796 — native 3x retina):
   - iphone-67-1-landing.png
   - iphone-67-2-career-map.png
   - iphone-67-3-debug-roblox.png
   - iphone-67-4-guides-simulators.png
 
-• iPhone 6.3" Display (1206x2622):
+• iPhone 6.3" Display (1206x2622 — native 3x retina):
   - iphone-63-1-landing.png
   - iphone-63-2-career-map.png
   - iphone-63-3-debug-roblox.png
   - iphone-63-4-guides-simulators.png
 
-• iPhone 6.1" Display (1179x2556):
+• iPhone 6.1" Display (1179x2556 — native 3x retina):
   - iphone-61-1-landing.png
   - iphone-61-2-career-map.png
   - iphone-61-3-debug-roblox.png
   - iphone-61-4-guides-simulators.png
 
-• iPad 13" Display (2048x2732 — required because supportsTablet=true):
+• iPad 13" Display (2048x2732 — native 2x retina, required for supportsTablet=true):
   - ipad-13-1-landing.png
   - ipad-13-2-guides.png
   - ipad-13-3-lesson.png

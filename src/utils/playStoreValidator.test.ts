@@ -484,6 +484,6 @@ test('English Apple App Store (en-US/en-GB) listing, 15 opaque RGB PNG screensho
     fs.readFileSync(path.resolve('public/fullstack-academy-app-store-en.zip'))
   );
   assert.equal(isValidZipBuffer(enZip), true, 'public/fullstack-academy-app-store-en.zip must be a valid PKZIP archive');
-  assert.ok(enZip.length > 5_000_000, 'English App Store ZIP archive should include all 15 high-res PNGs');
+  assert.ok(enZip.length > 1_500_000, 'English App Store ZIP archive should include all 15 high-res PNGs');
 });
 

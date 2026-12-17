@@ -198,7 +198,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({ onOpenAuthModal }) => {
 
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08]">
                   <span className="text-xs text-[#94A3B8]">
-                    {featuredGuide.authorName} · {featuredGuide.sections.length}{' '}
+                    {isEn ? 'Full Stack Developer Academy Editorial Team' : featuredGuide.authorName} · {featuredGuide.sections.length}{' '}
                     {isEn ? 'sections + code examples' : 'rozdziałów + przykłady kodu'}
                   </span>
                   <a
