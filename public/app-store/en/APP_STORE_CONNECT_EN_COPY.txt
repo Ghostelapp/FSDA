@@ -1,0 +1,130 @@
+====================================================================
+APPLE APP STORE CONNECT — ENGLISH (en-US / en-GB) SUBMISSION PACK
+Full Stack Academy  •  v3.2.5 (Build 18)
+Bundle ID: com.fullstackacademy.app  •  App Store ID: 6826960835
+====================================================================
+
+1. APP INFORMATION (Localization: English (U.S.) / English (U.K.))
+--------------------------------------------------------------------
+Name (29/30):
+Full Stack Academy — Learn IT
+
+Subtitle (28/30):
+Learn Code, React, SQL & Git
+
+Primary Category:   Education
+Secondary Category: Developer Tools
+Age Rating:         4+
+Copyright:          © 2026 Full Stack Academy
+
+2. VERSION INFORMATION (iOS 3.2.5)
+--------------------------------------------------------------------
+Promotional Text (143/170):
+v3.2.5 Open Edition: 30 Debug Lab challenges, 96 lessons, Developer Career 1.0, Roblox Studio 3D & 7 simulators — 100% free with zero paywalls.
+
+Keywords (98/100):
+coding,javascript,react,html,css,sql,git,nodejs,typescript,webdev,debug,ide,bootcamp,roblox,python
+
+Support URL:
+https://fsda.tech/support-en.html
+
+Marketing URL:
+https://fsda.tech/?lang=en
+
+Privacy Policy URL:
+https://fsda.tech/privacy-policy-en.html
+
+What's New in This Version (347/4000):
+• Practice with 30 Debug Lab challenges and step-by-step progressive hints.
+• Quickly reach Updates, Release Center, and Junior & Roblox lessons right from the navigation.
+• After watching an optional rewarded ad, see the exact reward (Hearts or XP) confirmed by the server.
+• Improved iPhone & iPad layout responsiveness and English localization.
+
+3. FULL DESCRIPTION (2664/4000)
+--------------------------------------------------------------------
+Learn real-world software engineering from scratch to job-ready Full-Stack Developer — 100% free, with zero paywalls and zero subscriptions.
+
+Full Stack Academy turns your iPhone or iPad into a complete coding bootcamp, debugging lab, and virtual software house. Write real HTML, CSS, JavaScript, TypeScript, React, Node.js, SQL, and Roblox Luau code with instant automated tests and step-by-step hints.
+
+WHAT IS NEW IN v3.2.5
+• Debug Lab (30 Real Bug Challenges): Hunt down async race conditions, state bugs, SQL mistakes, and API issues with progressive hints and instant test verification.
+• Developer Career Simulator 1.0: Join a virtual Software House, pick up Jira-style client tickets, submit Pull Requests, and advance from Intern to Junior Developer.
+• Server-Verified Rewards: Clear confirmation whenever you earn bonus XP or refill hearts.
+
+COMPLETE 15-MODULE FULL-STACK CURRICULUM (96 LESSONS)
+• Frontend: Semantic HTML5, CSS Grid & Flexbox, Responsive UI, Modern JavaScript (ES2025), TypeScript, and React 19.
+• Backend & DevOps: Node.js, REST APIs, Authentication & Security, SQL Databases, Git Workflows, Docker, and CI/CD.
+• 80% Code Scaffolding: Focus on core programming logic instead of tedious boilerplate.
+• Built-In Audio Narrator (EN & PL): Listen to clear explanations while reading and coding.
+
+7 INTERACTIVE ENGINEERING SIMULATORS
+• Debug Lab — 30 realistic production debugging scenarios
+• Developer Career 1.0 — Virtual software house sprint tickets
+• Bash & Git Terminal — Practice commits, branches, merges, and rebasing
+• SQLite SQL Studio — Query live relational tables with JOINs and aggregations
+• REST API Studio — Send requests, inspect JSON responses, and test JWT auth
+• JS Event Loop Visualizer — See the call stack and microtask queue live
+• Mock Tech Interviews & Resume Builder — Prepare for HR and coding interviews
+
+JUNIOR & ROBLOX STUDIO 3D TRACK (43 MISSIONS)
+• 7 beginner-friendly game development modules teaching Luau scripting.
+• Build a complete 3D survival game ("Survive 99 Days in the Forest") with campfire mechanics, day/night cycles, inventory, and NPC AI.
+• 1-Click .rbxlx World Export to open your project directly in Roblox Studio.
+
+OPEN KNOWLEDGE BASE, PORTFOLIO & CERTIFICATE
+• 13 Engineering Guides readable immediately without sign-in.
+• 12 GitHub Portfolio Projects with clean specifications and architecture checklists.
+• Earn a verifiable PDF Completion Certificate.
+
+PRIVACY-FIRST & FREE FOREVER
+• Start learning immediately in Guest Mode — no account required.
+• Optional Cloud Sync via Apple, Google, or Email.
+• No cross-app tracking (NSPrivacyTracking = false) and no mandatory subscriptions.
+
+4. APP REVIEW INFORMATION
+--------------------------------------------------------------------
+Sign-In Required: NO (Uncheck "Sign-in required" — full Guest Mode works!)
+
+Notes for App Review:
+Full Stack Academy is a 100% free interactive coding education app (no subscriptions or in-app purchases).
+
+1. Guest Access: No login is required to review the full app. All 15 modules (96 lessons), 30 Debug Lab challenges, 13 engineering guides, 7 simulators, and the Junior & Roblox Studio track are accessible immediately in Guest Mode.
+2. Optional Sign-In: Users may optionally sign in with Apple, Google, or email/password to sync progress across devices and generate a named completion certificate. Account deletion is available inside Account Settings.
+3. Language Switcher: The app supports both English and Polish via the EN/PL switcher in the top navigation bar and automatically follows the device locale.
+4. Optional Rewarded Ads: Non-personalized Google AdMob rewarded ads are strictly optional (users can refill hearts automatically over time or via review drills). No cross-app tracking is performed (NSPrivacyTracking = false).
+
+5. EXPORT COMPLIANCE & APP PRIVACY
+--------------------------------------------------------------------
+• Uses Non-Exempt Encryption (ITSAppUsesNonExemptEncryption): NO (standard HTTPS/TLS only)
+• Tracking (NSPrivacyTracking): NO (Does not track users across apps/websites)
+• Required Reason API (PrivacyInfo.xcprivacy): NSPrivacyAccessedAPICategoryUserDefaults (CA92.1)
+• Optional Account Data: Email & Name (only if user creates account for Cloud Sync / Certificate)
+• Account Deletion: Supported in-app + via email (zordonzordon1@gmail.com)
+
+6. SCREENSHOTS INCLUDED (ALL 24-BIT OPAQUE RGB PNG, NO ALPHA)
+--------------------------------------------------------------------
+• iPhone 6.7" / 6.9" Display (1290x2796):
+  - iphone-67-1-landing.png
+  - iphone-67-2-career-map.png
+  - iphone-67-3-debug-roblox.png
+  - iphone-67-4-guides-simulators.png
+
+• iPhone 6.3" Display (1206x2622):
+  - iphone-63-1-landing.png
+  - iphone-63-2-career-map.png
+  - iphone-63-3-debug-roblox.png
+  - iphone-63-4-guides-simulators.png
+
+• iPhone 6.1" Display (1179x2556):
+  - iphone-61-1-landing.png
+  - iphone-61-2-career-map.png
+  - iphone-61-3-debug-roblox.png
+  - iphone-61-4-guides-simulators.png
+
+• iPad 13" Display (2048x2732 — required because supportsTablet=true):
+  - ipad-13-1-landing.png
+  - ipad-13-2-guides.png
+  - ipad-13-3-lesson.png
+
+• App Icon (1024x1024 opaque RGB PNG):
+  - app-store-icon-1024x1024.png

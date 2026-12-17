@@ -429,3 +429,61 @@ test('Facebook Page & Ads graphics match official Meta pixel dimensions and full
   assert.equal(isValidZipBuffer(fbZip), true, 'public/fullstack-academy-facebook-pack.zip must be a valid PKZIP archive');
   assert.ok(fbZip.length > 2_000_000, 'Facebook ZIP archive should include all 9 high-res PNG graphics');
 });
+
+test('English Apple App Store (en-US/en-GB) listing, 15 opaque RGB PNG screenshots, support/privacy pages, and ZIP pack are valid', () => {
+  const listingRaw = fs.readFileSync(
+    path.resolve('public/app-store/en/app-store-listing-en.json'),
+    'utf-8'
+  );
+  assert.ok(!listingRaw.includes('appReviewSignInInfo'), 'English listing must not hardcode sign-in credentials');
+  assert.ok(!listingRaw.includes('"password":'), 'English listing must not contain hardcoded passwords');
+
+  const listing = JSON.parse(listingRaw);
+  assert.equal(listing.defaultLanguage, 'en-US');
+  assert.equal(listing.bundleId, 'com.fullstackacademy.app');
+  assert.equal(listing.version, '3.2.5');
+  assert.equal(listing.buildNumber, '18');
+
+  const checks = validateAppStoreListing(listing);
+  for (const check of checks) {
+    assert.equal(check.passed, true, `English App Store check failed: ${check.id} (${check.details})`);
+  }
+
+  const expectedEnSpecs: Array<{ file: string; width: number; height: number }> = [
+    { file: 'public/app-store/en/iphone-67-1-landing.png', width: 1290, height: 2796 },
+    { file: 'public/app-store/en/iphone-67-2-career-map.png', width: 1290, height: 2796 },
+    { file: 'public/app-store/en/iphone-67-3-debug-roblox.png', width: 1290, height: 2796 },
+    { file: 'public/app-store/en/iphone-67-4-guides-simulators.png', width: 1290, height: 2796 },
+    { file: 'public/app-store/en/iphone-63-1-landing.png', width: 1206, height: 2622 },
+    { file: 'public/app-store/en/iphone-63-2-career-map.png', width: 1206, height: 2622 },
+    { file: 'public/app-store/en/iphone-63-3-debug-roblox.png', width: 1206, height: 2622 },
+    { file: 'public/app-store/en/iphone-63-4-guides-simulators.png', width: 1206, height: 2622 },
+    { file: 'public/app-store/en/iphone-61-1-landing.png', width: 1179, height: 2556 },
+    { file: 'public/app-store/en/iphone-61-2-career-map.png', width: 1179, height: 2556 },
+    { file: 'public/app-store/en/iphone-61-3-debug-roblox.png', width: 1179, height: 2556 },
+    { file: 'public/app-store/en/iphone-61-4-guides-simulators.png', width: 1179, height: 2556 },
+    { file: 'public/app-store/en/ipad-13-1-landing.png', width: 2048, height: 2732 },
+    { file: 'public/app-store/en/ipad-13-2-guides.png', width: 2048, height: 2732 },
+    { file: 'public/app-store/en/ipad-13-3-lesson.png', width: 2048, height: 2732 },
+  ];
+
+  for (const spec of expectedEnSpecs) {
+    const fullPath = path.resolve(spec.file);
+    assert.equal(fs.existsSync(fullPath), true, `${spec.file} must exist`);
+    const buf = fs.readFileSync(fullPath);
+    assert.equal(buf.readUInt32BE(16), spec.width, `${spec.file} width must be ${spec.width}`);
+    assert.equal(buf.readUInt32BE(20), spec.height, `${spec.file} height must be ${spec.height}`);
+    assert.equal(buf[25], 2, `${spec.file} must be opaque 24-bit RGB (colorType 2)`);
+  }
+
+  assert.equal(fs.existsSync(path.resolve('public/app-store/en/APP_STORE_CONNECT_EN_COPY.txt')), true);
+  assert.equal(fs.existsSync(path.resolve('public/privacy-policy-en.html')), true);
+  assert.equal(fs.existsSync(path.resolve('public/support-en.html')), true);
+
+  const enZip = new Uint8Array(
+    fs.readFileSync(path.resolve('public/fullstack-academy-app-store-en.zip'))
+  );
+  assert.equal(isValidZipBuffer(enZip), true, 'public/fullstack-academy-app-store-en.zip must be a valid PKZIP archive');
+  assert.ok(enZip.length > 5_000_000, 'English App Store ZIP archive should include all 15 high-res PNGs');
+});
+

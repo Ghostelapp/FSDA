@@ -49,9 +49,12 @@ Szczegóły znajdują się w IOS_APP_STORE_GUIDE.md.
     ...filesIn(project + 'assets', ['.png']),
     ...filesIn(project + 'plugins', ['.js', '.swift']),
     ...filesIn('public/app-store', ['.png', '.json']),
+    ...filesIn('public/app-store/en', ['.png', '.json', '.txt']),
     'IOS_APP_STORE_GUIDE.md',
     'public/.well-known/apple-app-site-association',
     'public/privacy-policy.html',
+    'public/privacy-policy-en.html',
+    'public/support-en.html',
     'public/apple-touch-icon.png',
     '.github/workflows/ios-app-store-publish.yml',
   ];
