@@ -120,20 +120,6 @@ export const PublicLessonView: React.FC<PublicLessonViewProps> = ({
           </span>
         </nav>
 
-        {/* Interactive Lesson Map Navigator Bar */}
-        <LessonMapNavigatorBar
-          currentLesson={lesson}
-          mode="public"
-          onSelectLesson={(targetId) => {
-            setActiveTab('public_lesson', targetId);
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          }}
-          onOpenFullMap={() => {
-            setActiveTab('knowledge_base');
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          }}
-        />
-
         {/* Article Hero Header */}
         <header className="space-y-4 pb-8 border-b border-white/[0.08]">
           <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
@@ -164,7 +150,42 @@ export const PublicLessonView: React.FC<PublicLessonViewProps> = ({
           </p>
         </header>
 
-        {/* Built-in Web Speech API Lesson Audio Narrator */}
+        {lesson.id === 'html-7' && lesson.codeExamples?.[0] && (
+          <section aria-label={isEn ? 'First HTML example' : 'Pierwszy przykład HTML'} className="space-y-3">
+            <CodeBlock
+              code={lesson.codeExamples[0].code}
+              language={lesson.codeExamples[0].language}
+              title={lesson.codeExamples[0].title}
+              showLineNumbers
+            />
+            {lesson.codeExamples[0].explanation && (
+              <p className="text-sm leading-relaxed text-slate-300">
+                <RichInlineText text={lesson.codeExamples[0].explanation} />
+              </p>
+            )}
+          </section>
+        )}
+
+        <details className="rounded-xl border border-slate-800 bg-slate-900">
+          <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold text-slate-200">
+            {isEn ? 'Show course map' : 'Pokaż mapę kursu'}
+          </summary>
+          <div className="px-3 pb-3">
+            <LessonMapNavigatorBar
+              currentLesson={lesson}
+              mode="public"
+              onSelectLesson={(targetId) => {
+                setActiveTab('public_lesson', targetId);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              onOpenFullMap={() => {
+                setActiveTab('knowledge_base');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+            />
+          </div>
+        </details>
+
         <LessonAudioNarrator
           lesson={lesson}
           beginnerAid={beginnerAid}
@@ -331,7 +352,7 @@ export const PublicLessonView: React.FC<PublicLessonViewProps> = ({
         </div>
 
         {/* Code Examples */}
-        {lesson.codeExamples && lesson.codeExamples.length > 0 && (
+        {lesson.codeExamples && lesson.codeExamples.length > (lesson.id === 'html-7' ? 1 : 0) && (
           <section aria-labelledby="lesson-code-examples-heading" className="space-y-5">
             <h2
               id="lesson-code-examples-heading"
@@ -340,7 +361,7 @@ export const PublicLessonView: React.FC<PublicLessonViewProps> = ({
               {isEn ? 'Annotated code examples' : 'Przykłady kodu z omówieniem'}
             </h2>
             <div className="space-y-6">
-              {lesson.codeExamples.map((example, idx) => (
+              {lesson.codeExamples.slice(lesson.id === 'html-7' ? 1 : 0).map((example, idx) => (
                 <div
                   key={idx}
                   className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 space-y-4"

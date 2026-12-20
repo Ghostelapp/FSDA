@@ -63,7 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
   const shortDisplayName = (currentUser.name || (isEn ? 'Student' : 'Kursant')).replace(/\s*\(.*?\)\s*/g, '').trim();
 
   return (
-    <header className="relative z-40 w-full border-b border-slate-800 bg-slate-950/95 transition-colors pt-[env(safe-area-inset-top,0px)]">
+    <header className="academy-navbar relative z-40 w-full border-b border-slate-800 bg-slate-950/95 transition-colors pt-[env(safe-area-inset-top,0px)]">
       <div className="flex h-14 sm:h-16 w-full items-center justify-between gap-1 sm:gap-4 px-2.5 sm:px-6">
         {/* Brand Logo */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
@@ -114,87 +114,91 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
           {/* Google Play Store / APK Release Center Button (visible on wide screens; also in left Sidebar) */}
           <PWAInstallButton className="hidden 2xl:inline-flex" />
 
-          {/* Hearts / Lives indicator */}
-          <button
-            type="button"
-            onClick={() => setIsLivesModalOpen(true)}
-            title={
-              isPro
-                ? isEn
-                  ? 'Unlimited lives (PRO)'
-                  : 'Nielimitowane życia (PRO)'
-                : isEn
-                ? `You have ${currentLives}/5 hearts. Click to check refill or restore hearts.`
-                : `Masz ${currentLives}/5 serc. Kliknij, aby sprawdzić odnowienie lub uzupełnić serca.`
-            }
-            className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-              isPro
-                ? 'bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:border-amber-400'
-                : currentLives === 0
-                ? 'bg-rose-500/20 border border-rose-500/50 text-rose-300'
-                : 'bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:border-rose-500/40'
-            }`}
-          >
-            <Heart className={`h-3.5 w-3.5 ${isPro ? 'fill-amber-400 text-amber-400' : 'fill-rose-500 text-rose-500'}`} />
-            {isPro ? (
-              <span className="font-bold tracking-tight">PRO</span>
-            ) : (
-              <span className="font-bold">{currentLives}/5</span>
-            )}
-          </button>
+          {isAuthenticated && (
+            <>
+              {/* Hearts / Lives indicator */}
+              <button
+                type="button"
+                onClick={() => setIsLivesModalOpen(true)}
+                title={
+                  isPro
+                    ? isEn
+                      ? 'Unlimited lives (PRO)'
+                      : 'Nielimitowane życia (PRO)'
+                    : isEn
+                    ? `You have ${currentLives}/5 hearts. Click to check refill or restore hearts.`
+                    : `Masz ${currentLives}/5 serc. Kliknij, aby sprawdzić odnowienie lub uzupełnić serca.`
+                }
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                  isPro
+                    ? 'bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:border-amber-400'
+                    : currentLives === 0
+                    ? 'bg-rose-500/20 border border-rose-500/50 text-rose-300'
+                    : 'bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:border-rose-500/40'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isPro ? 'fill-amber-400 text-amber-400' : 'fill-rose-500 text-rose-500'}`} />
+                {isPro ? (
+                  <span className="font-bold tracking-tight">PRO</span>
+                ) : (
+                  <span className="font-bold">{currentLives}/5</span>
+                )}
+              </button>
 
-          {/* Streak indicator */}
-          <div
-            title={
-              isEn
-                ? `Your learning streak: ${currentUser.streakDays ?? 0} days in a row!`
-                : `Twoja seria nauki: ${currentUser.streakDays ?? 0} dni z rzędu!`
-            }
-            className="hidden sm:flex items-center gap-1 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2 py-1 text-xs font-semibold text-amber-400 whitespace-nowrap shrink-0"
-          >
-            <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span>{currentUser.streakDays ?? 0}d</span>
-          </div>
+              {/* Streak indicator */}
+              <div
+                title={
+                  isEn
+                    ? `Your learning streak: ${currentUser.streakDays ?? 0} days in a row!`
+                    : `Twoja seria nauki: ${currentUser.streakDays ?? 0} dni z rzędu!`
+                }
+                className="hidden sm:flex items-center gap-1 rounded-lg bg-amber-500/10 border border-amber-500/20 px-2 py-1 text-xs font-semibold text-amber-400 whitespace-nowrap shrink-0"
+              >
+                <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <span>{currentUser.streakDays ?? 0}d</span>
+              </div>
 
-          {/* XP & Level Indicator */}
-          <div
-            title={
-              isEn
-                ? `Level ${levelInfo.level}: ${levelInfo.title} (${currentUser.xp ?? 0} XP)`
-                : `Poziom ${levelInfo.level}: ${levelInfo.title} (${currentUser.xp ?? 0} XP)`
-            }
-            className="hidden sm:flex items-center gap-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-xs whitespace-nowrap shrink-0"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-            <span className="font-bold text-indigo-300 tabular-nums">{currentUser.xp ?? 0} XP</span>
-          </div>
+              {/* XP & Level Indicator */}
+              <div
+                title={
+                  isEn
+                    ? `Level ${levelInfo.level}: ${levelInfo.title} (${currentUser.xp ?? 0} XP)`
+                    : `Poziom ${levelInfo.level}: ${levelInfo.title} (${currentUser.xp ?? 0} XP)`
+                }
+                className="hidden sm:flex items-center gap-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-xs whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+                <span className="font-bold text-indigo-300 tabular-nums">{currentUser.xp ?? 0} XP</span>
+              </div>
 
-          {/* Sound FX Toggle (desktop / tablet) */}
-          <button
-            type="button"
-            onClick={toggleSound}
-            title={
-              isSoundMuted
-                ? isEn
-                  ? 'Enable sound effects (SFX)'
-                  : 'Włącz efekty dźwiękowe (SFX)'
-                : isEn
-                ? 'Mute sound effects (SFX)'
-                : 'Wycisz efekty dźwiękowe (SFX)'
-            }
-            aria-label={
-              isSoundMuted
-                ? isEn
-                  ? 'Unmute sounds'
-                  : 'Włącz dźwięki'
-                : isEn
-                ? 'Mute sounds'
-                : 'Wycisz dźwięki'
-            }
-            className="hidden sm:inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors shrink-0"
-          >
-            {isSoundMuted ? <VolumeX className="h-4 w-4 text-slate-500" /> : <Volume2 className="h-4 w-4 text-cyan-400" />}
-          </button>
+              {/* Sound FX Toggle (desktop / tablet) */}
+              <button
+                type="button"
+                onClick={toggleSound}
+                title={
+                  isSoundMuted
+                    ? isEn
+                      ? 'Enable sound effects (SFX)'
+                      : 'Włącz efekty dźwiękowe (SFX)'
+                    : isEn
+                    ? 'Mute sound effects (SFX)'
+                    : 'Wycisz efekty dźwiękowe (SFX)'
+                }
+                aria-label={
+                  isSoundMuted
+                    ? isEn
+                      ? 'Unmute sounds'
+                      : 'Włącz dźwięki'
+                    : isEn
+                    ? 'Mute sounds'
+                    : 'Wycisz dźwięki'
+                }
+                className="hidden sm:inline-flex rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors shrink-0"
+              >
+                {isSoundMuted ? <VolumeX className="h-4 w-4 text-slate-500" /> : <Volume2 className="h-4 w-4 text-cyan-400" />}
+              </button>
+            </>
+          )}
 
           {/* Language Switcher (PL / EN) — always visible on mobile when signed out */}
           <LanguageToggle variant="compact" className={isAuthenticated ? 'hidden sm:inline-flex' : 'inline-flex'} />
@@ -217,7 +221,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
 
           {isAuthenticated && <ReleaseBell onOpen={() => {setMobileMenuOpen(false); setUserDropdownOpen(false)}} />}
           {/* Profile Switcher Dropdown */}
-          <div className={`relative shrink-0 ${!isAuthenticated ? 'hidden sm:block' : ''}`}>
+          <div className={`relative shrink-0 ${!isAuthenticated ? 'hidden' : ''}`}>
             <button
               type="button"
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -320,41 +324,42 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
       {/* Mobile & Tablet Drawer Menu (shown below lg) */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-b border-slate-800 bg-slate-900 px-3 sm:px-4 py-2.5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-2 max-h-[calc(100dvh-3.5rem-env(safe-area-inset-top,0px))] overflow-y-auto overscroll-contain">
-          {/* Mobile Hearts, Streak & Plan Bar */}
-          <div className="grid grid-cols-3 gap-1.5 pb-2 border-b border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                setIsLivesModalOpen(true);
-                setMobileMenuOpen(false);
-              }}
-              className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl border text-[11px] font-bold transition-all whitespace-nowrap ${
-                isPro
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-              }`}
-            >
-              <Heart className={`h-3.5 w-3.5 shrink-0 ${isPro ? 'fill-amber-400' : 'fill-rose-500'}`} />
-              <span>{isPro ? '∞ PRO' : `${currentLives}/5`}</span>
-            </button>
+          {isAuthenticated && (
+            <div className="grid grid-cols-3 gap-1.5 pb-2 border-b border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLivesModalOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl border text-[11px] font-bold transition-all whitespace-nowrap ${
+                  isPro
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 shrink-0 ${isPro ? 'fill-amber-400' : 'fill-rose-500'}`} />
+                <span>{isPro ? '∞ PRO' : `${currentLives}/5`}</span>
+              </button>
 
-            <div className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold whitespace-nowrap">
-              <Flame className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
-              <span>{currentUser.streakDays ?? 0}d</span>
+              <div className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold whitespace-nowrap">
+                <Flame className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
+                <span>{currentUser.streakDays ?? 0}d</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSubModalOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold whitespace-nowrap"
+              >
+                <Crown className={`h-3.5 w-3.5 shrink-0 ${isPro ? 'text-amber-400 fill-amber-400' : 'text-emerald-400'}`} />
+                <span>{isPro ? 'PRO' : (isEn ? 'Free' : 'Darmowy')}</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsSubModalOpen(true);
-                setMobileMenuOpen(false);
-              }}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold whitespace-nowrap"
-            >
-              <Crown className={`h-3.5 w-3.5 shrink-0 ${isPro ? 'text-amber-400 fill-amber-400' : 'text-emerald-400'}`} />
-              <span>{isPro ? 'PRO' : (isEn ? 'Free' : 'Darmowy')}</span>
-            </button>
-          </div>
+          )}
 
           {/* Quick Sound FX, Language & 3-Mode Theme Toggle for Mobile */}
           <div className="space-y-1.5 py-1 border-b border-slate-800">

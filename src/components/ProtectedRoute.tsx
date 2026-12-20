@@ -8,7 +8,7 @@ import {
   isGuestUser,
 } from '../utils/authValidation';
 import { activeFirebaseConfig } from '../firebase';
-import { ShieldAlert, Lock, LogIn, ArrowLeft, UserCheck, UserPlus, AlertCircle, Check, Globe } from 'lucide-react';
+import { ShieldAlert, Lock, LogIn, ArrowLeft, UserCheck, UserPlus, AlertCircle, Check } from 'lucide-react';
 
 export interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -27,7 +27,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   fallbackTitle,
   fallbackMessage,
 }) => {
-  const { currentUser, isAuthenticated, isSyncingCloud, loginWithGoogle, loginWithApple, setActiveTab, language, setLanguage } = useApp();
+  const { currentUser, isAuthenticated, isSyncingCloud, loginWithGoogle, loginWithApple, setActiveTab, language } = useApp();
   const isEn = language === 'en';
   const [googleAuthIssue, setGoogleAuthIssue] = React.useState<GoogleAuthErrorClassification | null>(null);
   const [copiedHost, setCopiedHost] = React.useState<string | null>(null);
@@ -141,54 +141,55 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
               {fallbackTitle ||
                 (isStudentAuthGate
                   ? isEn
-                    ? 'Sign in to start learning'
-                    : 'Zaloguj się, aby rozpocząć naukę'
+                    ? 'Sign in to save your progress'
+                    : 'Zaloguj się, aby zapisywać postępy'
                   : access.title)}
             </h1>
             <p className="text-xs sm:text-base text-slate-300 leading-relaxed max-w-xl">
               {fallbackMessage ||
                 (isStudentAuthGate
                   ? isEn
-                    ? 'Access to the 15 course modules, 96 interactive lessons, code editor, and projects is available to signed-in users. Sign in with Apple, Google, or create a free email account.'
-                    : 'Dostęp do 15 modułów kursu, 96 interaktywnych lekcji, edytora kodu oraz projektów jest dostępny wyłącznie dla zalogowanych użytkowników. Zaloguj się przez Apple, Google lub utwórz darmowe konto e-mail.'
+                    ? 'Read lessons without an account. Sign in to do exercises, work on projects, and save your progress.'
+                    : 'Czytaj lekcje bez konta. Zaloguj się, aby robić ćwiczenia, pracować nad projektami i zapisywać postępy.'
                   : access.message)}
             </p>
           </div>
         </div>
 
-        {/* Clean Unboxed Diagnostic Metadata */}
-        <div className="border-y border-slate-800/80 py-2.5 sm:py-3.5 px-2 sm:px-4 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs text-slate-400 text-center">
-          <span>
-            {isEn ? 'Session status:' : 'Status sesji:'}{' '}
-            <strong className={isGuest ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
-              {isGuest
-                ? isEn
-                  ? 'Signed out (Account required)'
-                  : 'Niezalogowany (Wymagane konto)'
-                : isEn
-                ? 'Signed-in user'
-                : 'Zalogowany użytkownik'}
-            </strong>
-          </span>
-          <span aria-hidden="true" className="hidden sm:inline">·</span>
-          <span>
-            {isEn ? 'Workspace access:' : 'Dostęp do nauki:'}{' '}
-            <strong className="text-slate-200 font-semibold">
-              {isEn ? 'Signed-in students only' : 'Tylko dla zalogowanych kursantów'}
-            </strong>
-          </span>
-          {requiredRole === 'admin' && (
-            <>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <span>
-                {isEn ? 'Required role:' : 'Wymagana rola:'}{' '}
-                <strong className="text-rose-300 font-semibold">
-                  {isEn ? 'Administrator' : 'Administrator'}
-                </strong>
-              </span>
-            </>
-          )}
-        </div>
+        {!isStudentAuthGate && (
+          <div className="border-y border-slate-800/80 py-2.5 sm:py-3.5 px-2 sm:px-4 flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs text-slate-400 text-center">
+            <span>
+              {isEn ? 'Session status:' : 'Status sesji:'}{' '}
+              <strong className={isGuest ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
+                {isGuest
+                  ? isEn
+                    ? 'Signed out (Account required)'
+                    : 'Niezalogowany (Wymagane konto)'
+                  : isEn
+                  ? 'Signed-in user'
+                  : 'Zalogowany użytkownik'}
+              </strong>
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
+            <span>
+              {isEn ? 'Workspace access:' : 'Dostęp do nauki:'}{' '}
+              <strong className="text-slate-200 font-semibold">
+                {isEn ? 'Signed-in students only' : 'Tylko dla zalogowanych kursantów'}
+              </strong>
+            </span>
+            {requiredRole === 'admin' && (
+              <>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span>
+                  {isEn ? 'Required role:' : 'Wymagana rola:'}{' '}
+                  <strong className="text-rose-300 font-semibold">
+                    {isEn ? 'Administrator' : 'Administrator'}
+                  </strong>
+                </span>
+              </>
+            )}
+          </div>
+        )}
 
         {googleAuthIssue && (
           <div
@@ -310,42 +311,6 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           </div>
         )}
 
-        {/* Visible Language Switcher (English / Polski) directly above Login Buttons */}
-        <div
-          data-testid="protected-route-language-bar"
-          className="flex flex-col items-center justify-center gap-1.5 pt-1"
-        >
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/90 p-1 shadow-sm">
-            <button
-              type="button"
-              data-testid="protected-route-lang-en"
-              onClick={() => setLanguage('en')}
-              aria-pressed={isEn}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isEn
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 hover:text-white border border-indigo-500/30'
-              }`}
-            >
-              <Globe className="h-3.5 w-3.5 shrink-0" />
-              <span>English</span>
-            </button>
-            <button
-              type="button"
-              data-testid="protected-route-lang-pl"
-              onClick={() => setLanguage('pl')}
-              aria-pressed={!isEn}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                !isEn
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              }`}
-            >
-              <span>Polski</span>
-            </button>
-          </div>
-        </div>
-
         {/* Actions */}
         <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-2.5 pt-1">
           {access.reason === 'guest_blocked' ? (
@@ -439,6 +404,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
             </>
           )}
         </div>
+        {isStudentAuthGate && (
+          <div className="text-center">
+            <a href="/baza-wiedzy" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-300 underline underline-offset-4 hover:text-indigo-300">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {isEn ? 'Browse free lessons' : 'Przejdź do darmowych lekcji'}
+            </a>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -65,6 +65,9 @@ const EXPLORE_SECTIONS = [
 
 type LandingSection = typeof EXPLORE_SECTIONS[number]['id'];
 
+const PRIMARY_EXPLORE_SECTIONS = EXPLORE_SECTIONS.slice(0, 3);
+const MORE_EXPLORE_SECTIONS = EXPLORE_SECTIONS.slice(3);
+
 const FEATURED_GUIDE_SLUGS = [
   'jak-zostac-full-stack-developerem-plan-nauki',
   'javascript-event-loop-async-await-kompendium',
@@ -497,7 +500,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
         aria-label={isEn ? 'Explore the course' : 'Poznaj kurs'}
         className="scroll-mt-20 border-b border-white/10 bg-[#080C15]">
         <div className="mx-auto flex max-w-[1280px] flex-wrap gap-1 px-4 py-3 sm:gap-1.5 sm:px-8">
-          {EXPLORE_SECTIONS.map(section => {
+          {PRIMARY_EXPLORE_SECTIONS.map(section => {
             const isSelected = activeLandingSection === section.id;
             return (
               <button key={section.id} type="button" onClick={() => setActiveLandingSection(section.id)}
@@ -509,6 +512,20 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onOpenAuthModa
               </button>
             );
           })}
+          <select
+            aria-label={isEn ? 'More course sections' : 'Więcej sekcji kursu'}
+            value={MORE_EXPLORE_SECTIONS.some(section => section.id === activeLandingSection) ? activeLandingSection : ''}
+            onChange={event => {
+              const section = MORE_EXPLORE_SECTIONS.find(item => item.id === event.target.value);
+              if (section) setActiveLandingSection(section.id);
+            }}
+            className="min-h-10 max-w-full rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs font-semibold text-slate-200 focus-visible:outline-2 focus-visible:outline-indigo-400 sm:text-sm"
+          >
+            <option value="" disabled>{isEn ? 'More' : 'Więcej'}</option>
+            {MORE_EXPLORE_SECTIONS.map(section => (
+              <option key={section.id} value={section.id}>{section[language]}</option>
+            ))}
+          </select>
         </div>
       </nav>
 

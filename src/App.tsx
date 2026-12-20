@@ -200,7 +200,7 @@ const MainContent: React.FC = () => {
         </main>
       ) : (
         <div className="flex flex-1 items-stretch min-w-0">
-          {!isJunior && <Sidebar />}
+          {!isJunior && isAuthenticated && <Sidebar />}
 
           <main className="flex-1 min-w-0 overflow-x-clip pb-16 print:pb-0">
             <React.Suspense
