@@ -967,3 +967,17 @@ html.light .landing-intro section.fsda-keep-dark button:not(:disabled):hover {
   background-color: #eef2ff;
   color: #312e81;
 }
+
+/* Keep light workspace navigation opaque over the page background. */
+html.light header.academy-navbar {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .academy-navbar button[aria-label*="Ctrl+K"] {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .academy-navbar button[aria-label*="Ctrl+K"]:hover {
+  background-color: #e2e8f0 !important;
+}
