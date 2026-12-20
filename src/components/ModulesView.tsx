@@ -59,7 +59,7 @@ export const ModulesView: React.FC = () => {
   const { currentUser, setActiveTab, selectedLessonId, allModules, language } = useApp();
   const isEn = language === 'en';
 
-  const [viewMode, setViewMode] = useState<'path' | 'map' | 'list'>('path');
+  const [viewMode, setViewMode] = useState<'path' | 'map' | 'list'>('list');
   const [treeBranchStyle, setTreeBranchStyle] = useState<'compact' | 'winding'>('compact');
   const [singleBranchMode, setSingleBranchMode] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
@@ -345,10 +345,10 @@ export const ModulesView: React.FC = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 isEn
-                  ? 'Search lesson in tree (e.g. Flexbox, HTML tags, async, SQL, Docker, React)...'
-                  : 'Szukaj lekcji w drzewku (np. znaczniki HTML, Flexbox, async, SQL, Docker, React)...'
+                  ? 'Search lessons (e.g. Flexbox, HTML tags, async, SQL, Docker, React)...'
+                  : 'Szukaj lekcji (np. znaczniki HTML, Flexbox, async, SQL, Docker, React)...'
               }
-              aria-label={isEn ? 'Search lessons in the tree' : 'Szukaj lekcji w drzewku'}
+              aria-label={isEn ? 'Search lessons' : 'Szukaj lekcji'}
               className="w-full rounded-xl border border-slate-800 bg-slate-950 pl-10 pr-4 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
             />
           </div>

@@ -30,6 +30,7 @@ interface LessonAudioNarratorProps {
   lesson: Lesson;
   beginnerAid: BeginnerLessonAid;
   language: AppLanguage;
+  compact?: boolean;
 }
 
 type PlaybackStatus = 'idle' | 'playing' | 'paused';
@@ -38,6 +39,7 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
   lesson,
   beginnerAid,
   language,
+  compact = false,
 }) => {
   const isEn = language === 'en';
 
@@ -326,6 +328,8 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
           )
         );
 
+  const showPlaybackDetails = !compact || status !== 'idle' || isDrawerOpen;
+
   return (
     <section
       aria-label={isEn ? 'Audio lesson narrator' : 'Lektor audio lekcji'}
@@ -333,10 +337,10 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
       data-status={status}
       className="rounded-2xl border border-indigo-500/30 bg-slate-900/80 shadow-lg overflow-hidden"
     >
-      <div className="p-4 sm:p-5 space-y-3.5">
+      <div className={compact ? 'space-y-2 px-3 py-2 sm:px-4' : 'p-4 sm:p-5 space-y-3.5'}>
         {/* Top Row: Title + Primary Playback Controls */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
+        <div className={compact ? 'flex flex-wrap items-center justify-between gap-2' : 'flex flex-col md:flex-row md:items-center justify-between gap-3.5'}>
+          <div className={compact ? 'flex flex-1 min-w-0 items-center gap-2' : 'flex min-w-0 items-start gap-3 sm:items-center'}>
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                 status === 'playing'
@@ -360,15 +364,15 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
                 <span className="font-mono tabular-nums text-slate-400">
                   ~{formatNarrationTime(totalEstimatedSeconds)}
                 </span>
-                <span aria-hidden="true" className="text-slate-500">·</span>
-                <span className="text-slate-400 tabular-nums">
+                <span aria-hidden="true" className={showPlaybackDetails ? 'text-slate-500' : 'hidden'}>·</span>
+                <span className={showPlaybackDetails ? 'text-slate-400 tabular-nums' : 'hidden'}>
                   {isEn
                     ? `Chapter ${currentSegmentIdx + 1}/${segments.length}`
                     : `Rozdział ${currentSegmentIdx + 1}/${segments.length}`}
                 </span>
               </div>
 
-              <p className="text-xs sm:text-sm font-semibold text-white truncate">
+              <p className={showPlaybackDetails ? 'text-xs sm:text-sm font-semibold text-white truncate' : 'hidden'}>
                 {activeSegment.title}
               </p>
             </div>
@@ -376,13 +380,13 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
 
           {/* Transport Controls */}
           {isSupported ? (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => handleStepSegment(-1)}
                 disabled={currentSegmentIdx === 0}
                 aria-label={isEn ? 'Previous narration chapter' : 'Poprzedni rozdział lektora'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
+                className={`${showPlaybackDetails ? 'inline-flex' : 'hidden'} h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition-colors cursor-pointer`}
               >
                 <SkipBack className="h-4 w-4" />
               </button>
@@ -418,10 +422,16 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
                 onClick={() => handleStepSegment(1)}
                 disabled={currentSegmentIdx >= segments.length - 1}
                 aria-label={isEn ? 'Next narration chapter' : 'Następny rozdział lektora'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
+                className={`${showPlaybackDetails ? 'inline-flex' : 'hidden'} h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-950/80 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition-colors cursor-pointer`}
               >
                 <SkipForward className="h-4 w-4" />
               </button>
+
+              {compact && !showPlaybackDetails && (
+                <button type="button" aria-expanded={false} onClick={() => setIsDrawerOpen(true)} className="min-h-10 px-2 text-xs font-semibold text-slate-300 hover:text-white">
+                  {isEn ? 'Audio settings' : 'Ustawienia audio'}
+                </button>
+              )}
 
               {status !== 'idle' && (
                 <button
@@ -444,7 +454,7 @@ export const LessonAudioNarrator: React.FC<LessonAudioNarratorProps> = ({
         </div>
 
         {/* Progress Bar & Secondary Controls Row (Speed + Chapter/Voice Drawer Toggle) */}
-        {isSupported && (
+        {isSupported && showPlaybackDetails && (
           <div className="space-y-2.5">
             <div
               role="progressbar"
