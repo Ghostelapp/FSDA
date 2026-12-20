@@ -267,7 +267,6 @@ async function captureRealAppScreen(cdp, {
   mobile,
   outPath,
   setupExpression,
-  waitMs = 1800,
 }) {
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width: cssWidth,
@@ -286,52 +285,37 @@ async function captureRealAppScreen(cdp, {
     platform: mobile ? 'iPhone' : 'iPad',
   });
 
-  // Ensure English language, dismissed cookie banner, and realistic student session for real in-app captures
-  const demoStudent = {
-    id: 'student-preview-en',
-    name: 'Alex Carter',
-    email: 'alex.carter@example.com',
-    role: 'student',
-    xp: 2850,
-    level: 7,
-    streakDays: 9,
-    streakFreezes: 2,
-    lives: 5,
-    maxLives: 5,
-    completedLessons: [
-      'fund-1', 'fund-2', 'fund-3', 'fund-4', 'fund-6', 'fund-5',
-      'html-7', 'html-10', 'html-8', 'html-11', 'html-4', 'html-12',
-    ],
-    completedProjects: ['proj-1', 'proj-2'],
-    badges: ['first_lesson', 'streak_7', 'html_master'],
-    weeklyGoalMinutes: 120,
-    weeklySpentMinutes: 85,
-    language: 'en',
-  };
-
-  await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `
-      try {
-        window.localStorage.setItem('fsda_language_v1', 'en');
-        window.localStorage.setItem('fs_academy_theme_v1', 'dark');
-        window.localStorage.setItem('fsda_cookie_consent_v1', 'essential');
-        window.localStorage.setItem('fsda_is_authenticated_v7', 'true');
-        window.localStorage.setItem('fsda_current_user_v7', ${JSON.stringify(JSON.stringify(demoStudent))});
-        Object.defineProperty(navigator, 'language', { get: () => 'en-US' });
-        Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en'] });
-      } catch (e) {}
-    `,
-  });
-
   await cdp.send('Page.navigate', { url });
-  await sleep(waitMs);
 
-  // Wait for React render + fonts + images
-  await cdp.send('Runtime.evaluate', {
+  // Poll until React + lazy Suspense chunk + fonts + images have completely finished rendering
+  const renderCheck = await cdp.send('Runtime.evaluate', {
     awaitPromise: true,
+    returnByValue: true,
     expression: `
       (async () => {
-        window.localStorage.setItem('fsda_language_v1', 'en');
+        const deadline = Date.now() + 20000;
+        while (Date.now() < deadline) {
+          const text = (document.body?.innerText || '').trim();
+          const hasLoadingStatus =
+            text.includes('Loading view...') ||
+            text.includes('Ładowanie widoku...') ||
+            Boolean(document.querySelector('[role="status"]'));
+          const mainEl = document.querySelector('main');
+          const mainText = (mainEl?.innerText || '').trim();
+          const mainHeight = mainEl ? mainEl.getBoundingClientRect().height : 0;
+          const hasHeading = Boolean(document.querySelector('main h1, main h2'));
+          if (
+            document.readyState === 'complete' &&
+            !hasLoadingStatus &&
+            mainText.length > 120 &&
+            mainHeight > 220 &&
+            hasHeading
+          ) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 200));
+        }
+
         if (document.fonts && document.fonts.ready) {
           await document.fonts.ready;
         }
@@ -339,18 +323,34 @@ async function captureRealAppScreen(cdp, {
         await Promise.all(imgs.map((img) => img.complete ? Promise.resolve() : new Promise((r) => {
           img.onload = r;
           img.onerror = r;
-          setTimeout(r, 2500);
+          setTimeout(r, 3000);
         })));
+        await new Promise((r) => setTimeout(r, 450));
+
+        const finalText = (document.body?.innerText || '').trim();
+        const mainText = (document.querySelector('main')?.innerText || '').trim();
+        return {
+          hasLoading: finalText.includes('Loading view...') || finalText.includes('Ładowanie widoku...'),
+          mainTextLength: mainText.length,
+          sample: mainText.slice(0, 140),
+        };
       })()
     `,
   });
+
+  const checkVal = renderCheck?.result?.value;
+  if (!checkVal || checkVal.hasLoading || checkVal.mainTextLength < 80) {
+    throw new Error(
+      `Page did not finish rendering real UI for ${url} (${path.basename(outPath)}): ${JSON.stringify(checkVal)}`
+    );
+  }
 
   if (setupExpression) {
     await cdp.send('Runtime.evaluate', {
       awaitPromise: true,
       expression: setupExpression,
     });
-    await sleep(900);
+    await sleep(600);
   }
 
   // Ensure top scroll & hide scrollbars cleanly
@@ -368,7 +368,7 @@ async function captureRealAppScreen(cdp, {
       })()
     `,
   });
-  await sleep(300);
+  await sleep(250);
 
   const { data } = await cdp.send('Page.captureScreenshot', {
     format: 'png',
@@ -714,16 +714,53 @@ async function main() {
     await cdp.send('Runtime.enable');
     await cdp.send('Network.enable');
 
+    const demoStudent = {
+      id: 'student-preview-en',
+      name: 'Alex Carter',
+      email: 'alex.carter@example.com',
+      role: 'student',
+      xp: 2850,
+      level: 7,
+      streakDays: 9,
+      streakFreezes: 2,
+      lives: 5,
+      maxLives: 5,
+      completedLessons: [
+        'fund-1', 'fund-2', 'fund-3', 'fund-4', 'fund-6', 'fund-5',
+        'html-7', 'html-10', 'html-8', 'html-11', 'html-4', 'html-12',
+      ],
+      completedProjects: ['proj-1', 'proj-2'],
+      badges: ['first_lesson', 'streak_7', 'html_master'],
+      weeklyGoalMinutes: 120,
+      weeklySpentMinutes: 85,
+      language: 'en',
+    };
+
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `
+        try {
+          window.__FSDA_MOBILE_APP__ = true;
+          window.localStorage.setItem('fsda_language_v1', 'en');
+          window.localStorage.setItem('fs_academy_theme_v1', 'dark');
+          window.localStorage.setItem('fsda_cookie_consent_v1', 'essential');
+          window.localStorage.setItem('fsda_is_authenticated_v7', 'true');
+          window.localStorage.setItem('fsda_current_user_v7', ${JSON.stringify(JSON.stringify(demoStudent))});
+          Object.defineProperty(navigator, 'language', { get: () => 'en-US' });
+          Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en'] });
+        } catch (e) {}
+      `,
+    });
+
     // Real live app screens in English:
-    // 1. Dashboard (actual main app screen users see upon opening the iOS app)
-    // 2. Learning Path / Modules (15-module full-stack roadmap)
-    // 3. Debug Lab (30 real bug-fixing challenges with live editor)
-    // 4. Junior & Roblox Studio 3D (or Guides / SQL Studio)
+    // 1. Dashboard (My learning — actual main screen users see upon opening the iOS app)
+    // 2. Syllabus / Modules (15-module full-stack curriculum)
+    // 3. Interactive Lesson (Audio Narrator, Practice & Code Workshop)
+    // 4. Debug Lab (30 real bug-fixing challenges with live editor)
     const iphoneScreens = [
       { suffix: '1-landing.png', url: `${BASE_URL}/?tab=dashboard` },
       { suffix: '2-career-map.png', url: `${BASE_URL}/?tab=modules` },
-      { suffix: '3-debug-roblox.png', url: `${BASE_URL}/?tab=debug_lab` },
-      { suffix: '4-guides-simulators.png', url: `${BASE_URL}/?tab=roblox_junior` },
+      { suffix: '3-debug-roblox.png', url: `${BASE_URL}/?tab=lesson` },
+      { suffix: '4-guides-simulators.png', url: `${BASE_URL}/?tab=debug_lab` },
     ];
 
     const iphoneDevices = [
