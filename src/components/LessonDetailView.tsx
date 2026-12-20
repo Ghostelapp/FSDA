@@ -487,14 +487,6 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
         </div>
       </div>
 
-      {/* Interactive Lesson Map Navigator Bar (Connected Stations & 15-Zone Atlas Drawer) */}
-      <LessonMapNavigatorBar
-        currentLesson={lesson}
-        mode="app"
-        onSelectLesson={(lessonId) => setActiveTab('lesson', lessonId)}
-        onOpenFullMap={() => setActiveTab('modules')}
-      />
-
       {/* Directional Slide Transition Viewport for Lesson Content */}
       <div className="overflow-x-hidden">
         <AnimatePresence mode="wait" custom={slideDirection} initial={false}>
@@ -507,12 +499,12 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
             exit="exit"
             data-testid="lesson-slide-container"
             data-slide-direction={slideDirection > 0 ? 'forward' : 'backward'}
-            className="space-y-8 will-change-transform"
+            className="space-y-4 sm:space-y-6 will-change-transform"
           >
             {/* Lesson Hero Header */}
-            <header className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 sm:p-8 shadow-xl space-y-3.5 sm:space-y-5">
+            <header className="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 sm:p-6 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-400">
-          <span>{parentModule?.title || lesson.moduleTitle}</span>
+          <span className="hidden sm:inline">{parentModule?.title || lesson.moduleTitle}</span>
           <span>{isEn ? 'Lesson' : 'Lekcja'} {lessonIndexInModule}/{moduleLessons.length}</span>
           <span>{estimatedMinutes} min</span>
           <span>{difficultyMeta.label}</span>
@@ -521,17 +513,13 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
           <h1 className="text-lg sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-snug sm:leading-tight">
             <RichInlineText text={lesson.title} />
           </h1>
-          <p className="text-slate-300 text-xs sm:text-base leading-relaxed max-w-[72ch]">
+          <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-[72ch]">
             <RichInlineText text={lesson.summary} />
           </p>
         </div>
 
         {/* Sticky 4-Stage Guided Learning Switcher */}
-        <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">
-            {isEn ? 'Lesson view mode:' : 'Tryb przeglądania lekcji:'}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label={isEn ? 'Lesson sections' : 'Sekcje lekcji'} className="flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-3">
             {[
               { id: '1-teoria', label: isEn ? `1. Theory (${theorySections.length})` : `1. Teoria (${theorySections.length})`, done: false },
               { id: '2-przyklady', label: isEn ? '2. Examples & mistakes' : '2. Przykłady i błędy', done: false },
@@ -545,7 +533,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                   key={tab.id}
                   type="button"
                   onClick={() => handleStepChange(tab.id as LessonStepId)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 tabular-nums ${
+                  aria-pressed={active}
+                  className={`inline-flex min-h-10 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all tabular-nums ${
                     active
                       ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-950'
                       : 'bg-slate-950/90 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white'
@@ -560,9 +549,22 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 </button>
               );
             })}
-          </div>
         </div>
       </header>
+
+      <details key={lesson.id} className="rounded-xl border border-slate-800 bg-slate-900/75">
+        <summary className="cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200">
+          {isEn ? 'Course map' : 'Mapa kursu'}
+        </summary>
+        <div className="px-2 pb-2 sm:px-3 sm:pb-3">
+          <LessonMapNavigatorBar
+            currentLesson={lesson}
+            mode="app"
+            onSelectLesson={(lessonId) => setActiveTab('lesson', lessonId)}
+            onOpenFullMap={() => setActiveTab('modules')}
+          />
+        </div>
+      </details>
 
       {formPilot && stepFilter === '1-teoria' && <CourseFormDemo isEn={isEn} onStart={() => handleStepChange('3-cwiczenie', true)} />}
       {/* Built-in Web Speech API Lesson Audio Narrator (persists across Theory/Examples/Editor tabs) */}
@@ -570,6 +572,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
         lesson={lesson}
         beginnerAid={beginnerAid}
         language={language}
+        compact
       />
 
       <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
