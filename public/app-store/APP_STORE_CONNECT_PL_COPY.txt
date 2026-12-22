@@ -1,0 +1,84 @@
+====================================================================
+APPLE APP STORE CONNECT — POLSKA PACZKA (pl-PL)
+Full Stack Academy  •  v3.2.5 (Build 18)
+Bundle ID: com.fullstackacademy.app
+====================================================================
+
+1. INFORMACJE O APLIKACJI (Lokalizacja: Polski / pl-PL)
+--------------------------------------------------------------------
+Nazwa (28/30):
+Full Stack Academy — Kurs IT
+
+Podtytuł (28/30):
+Nauka Kodu, React, SQL i Git
+
+Kategoria główna:    Education
+Kategoria dodatkowa: Developer Tools
+Kategoria wiekowa:   4+
+
+2. INFORMACJE O WERSJI (iOS 3.2.5)
+--------------------------------------------------------------------
+Tekst promocyjny (117/170):
+Naprawiaj błędy w Debug Lab, testuj rozwiązania i zdobywaj XP. Do wyboru masz 30 zadań na trzech poziomach trudności.
+
+Słowa kluczowe (94/100):
+programowanie,javascript,react,html,css,sql,git,nodejs,typescript,fullstack,kurs it,nauka kodu
+
+URL wsparcia (Support URL):
+https://fsda.tech/kontakt
+
+URL marketingowy:
+https://fsda.tech
+
+URL polityki prywatności:
+https://fsda.tech/privacy-policy.html
+
+Co nowego w tej wersji (164/4000):
+Debug Lab zawiera 30 zadań z podpowiedziami. W nawigacji łatwiej znajdziesz nowości i kurs Junior. Po obejrzeniu reklamy zobaczysz, jaką nagrodę potwierdził serwer.
+
+3. PEŁNY OPIS (1602/4000)
+--------------------------------------------------------------------
+Zostań profesjonalnym Full Stack Developerem z aplikacją mobilną Full Stack Academy na iPhone'a i iPada!
+
+Ucz się programowania krok po kroku poprzez Developer Career Simulator 1.0 (wirtualny software house ze zleceniami klientów), Interaktywną Mapę Kursu z 96 lekcjami w 15 strefach, 13 autorskich Poradników Eksperckich z przykładami produkcyjnego kodu, praktyczne zadania w edytorze kodu na żywo oraz 7 interaktywnych symulatorów.
+
+GŁÓWNE FUNKCJE APLIKACJI (WERSJA 3.2.5):
+• NOWOŚĆ: Developer Career Simulator 1.0 — wciel się w programistę w wirtualnym software house, wykonuj zlecenia klientów (Fix the Bug, Build a Feature, Mobile Emergency), przechodź automatyczne testy i awansuj (Intern -> Junior -> Junior II).
+• Interaktywna Mapa Kursu (15 stref i 96 lekcji) z metodyką rusztowania kodu 80%, analogiami z życia i lektorem audio PL/EN.
+• Osobna Strefa Junior & Roblox Studio (7 modułów i 43 misje dla dzieci 7–16 lat, w tym kampania survivalowa Przetrwać 99 Dni w Lesie oraz eksport świata 3D .rbxlx).
+• 13 autorskich Poradników Eksperckich (architektura Full Stack, Event Loop, React 19, PostgreSQL, bezpieczeństwo JWT/OWASP, Docker, CI/CD, Playwright).
+• 7 symulatorów w przeglądarce: Developer Career 1.0, Terminal UNIX/Bash & Git, Studio Bazy Danych SQL (JOIN), Studio REST API, Wizualizator JS Event Loop, Egzaminy Live Coding oraz Kreator CV IT.
+• Grywalizacja: punkty XP, ligi tygodniowe, Wyzwanie Dnia, 12 projektów na GitHub oraz imienny Certyfikat Ukończenia Kursu.
+• Edycja Otwarta 0 zł z pełnym wsparciem trybu jasnego i ciemnego, bez barier logowania w bazie wiedzy i poradnikach.
+
+4. UWAGI DLA RECENZENTA (App Review Notes)
+--------------------------------------------------------------------
+Full Stack Academy is an open educational platform (0 PLN / Free) for learning Full Stack web development. Reviewers can browse all 96 lessons in /baza-wiedzy and 13 technical guides in /poradniki without creating an account. To test authenticated student features (XP progress, Interactive Code Sandbox, Resume Builder, GitHub sync, Cloud Firestore sync, and self-service Account Deletion under Career & Backup -> Danger Zone -> Delete My Account), sign in using the dedicated reviewer credentials configured directly in App Store Connect (Sign-In Information) or register a new test account via Email & Password.
+
+5. PRAWDZIWE ZRZUTY EKRANU W PACZCE (24-BIT RGB PNG BEZ ALFA)
+--------------------------------------------------------------------
+• iPhone 6.7" / 6.9" (1290x2796):
+  - iphone-67-1-landing.png
+  - iphone-67-2-map.png
+  - iphone-67-3-lesson.png
+  - iphone-67-4-guides.png
+
+• iPhone 6.3" (1206x2622):
+  - iphone-63-1-landing.png
+  - iphone-63-2-map.png
+  - iphone-63-3-lesson.png
+  - iphone-63-4-guides.png
+
+• iPhone 6.1" (1179x2556):
+  - iphone-61-1-landing.png
+  - iphone-61-2-map.png
+  - iphone-61-3-lesson.png
+  - iphone-61-4-guides.png
+
+• iPad 13" (2048x2732):
+  - ipad-13-1-landing.png
+  - ipad-13-2-guides.png
+  - ipad-13-3-lesson.png
+
+• Ikona aplikacji (1024x1024 RGB PNG bez alfa):
+  - app-store-icon-1024x1024.png

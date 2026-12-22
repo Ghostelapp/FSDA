@@ -462,7 +462,204 @@ async function captureRealAppScreen(cdp, {
   console.log(`Captured REAL Polish screenshot: ${path.relative(ROOT, outPath)} (${cssWidth * dpr}x${cssHeight * dpr} RGB24)`);
 }
 
+function buildPolishCopyPasteGuide(meta) {
+  return `====================================================================
+APPLE APP STORE CONNECT — POLSKA PACZKA (pl-PL)
+Full Stack Academy  •  v${meta.version} (Build ${meta.buildNumber})
+Bundle ID: ${meta.bundleId}
+====================================================================
+
+1. INFORMACJE O APLIKACJI (Lokalizacja: Polski / pl-PL)
+--------------------------------------------------------------------
+Nazwa (${meta.title.length}/30):
+${meta.title}
+
+Podtytuł (${meta.subtitle.length}/30):
+${meta.subtitle}
+
+Kategoria główna:    ${meta.category}
+Kategoria dodatkowa: ${meta.secondaryCategory}
+Kategoria wiekowa:   ${meta.ageRating}
+
+2. INFORMACJE O WERSJI (iOS ${meta.version})
+--------------------------------------------------------------------
+Tekst promocyjny (${meta.promotionalText.length}/170):
+${meta.promotionalText}
+
+Słowa kluczowe (${meta.keywords.length}/100):
+${meta.keywords}
+
+URL wsparcia (Support URL):
+${meta.supportUrl}
+
+URL marketingowy:
+${meta.marketingUrl}
+
+URL polityki prywatności:
+${meta.privacyPolicyUrl}
+
+Co nowego w tej wersji (${(meta.releaseNotes?.['pl-PL'] || '').length}/4000):
+${meta.releaseNotes?.['pl-PL'] || ''}
+
+3. PEŁNY OPIS (${meta.description.length}/4000)
+--------------------------------------------------------------------
+${meta.description}
+
+4. UWAGI DLA RECENZENTA (App Review Notes)
+--------------------------------------------------------------------
+${meta.appReviewNotes}
+
+5. PRAWDZIWE ZRZUTY EKRANU W PACZCE (24-BIT RGB PNG BEZ ALFA)
+--------------------------------------------------------------------
+• iPhone 6.7" / 6.9" (1290x2796):
+  - iphone-67-1-landing.png
+  - iphone-67-2-map.png
+  - iphone-67-3-lesson.png
+  - iphone-67-4-guides.png
+
+• iPhone 6.3" (1206x2622):
+  - iphone-63-1-landing.png
+  - iphone-63-2-map.png
+  - iphone-63-3-lesson.png
+  - iphone-63-4-guides.png
+
+• iPhone 6.1" (1179x2556):
+  - iphone-61-1-landing.png
+  - iphone-61-2-map.png
+  - iphone-61-3-lesson.png
+  - iphone-61-4-guides.png
+
+• iPad 13" (2048x2732):
+  - ipad-13-1-landing.png
+  - ipad-13-2-guides.png
+  - ipad-13-3-lesson.png
+
+• Ikona aplikacji (1024x1024 RGB PNG bez alfa):
+  - app-store-icon-1024x1024.png
+`;
+}
+
+function createZipArchive(entries, outZipPath) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const { zipPath, filePath } of entries) {
+    const data = fs.readFileSync(filePath);
+    const compressed = zlib.deflateRawSync(data, { level: 6 });
+    const crc = crc32(data);
+    const nameBuf = Buffer.from(zipPath, 'utf8');
+
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(8, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(compressed.length, 18);
+    localHeader.writeUInt32LE(data.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+
+    localParts.push(localHeader, nameBuf, compressed);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(8, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(compressed.length, 20);
+    centralHeader.writeUInt32LE(data.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(offset, 42);
+
+    centralParts.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + compressed.length;
+  }
+
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  fs.writeFileSync(outZipPath, Buffer.concat([...localParts, centralDir, eocd]));
+}
+
+function writePolishZipBundle() {
+  const plJsonPath = path.join(appStoreDir, 'karta-app-store.json');
+  const plTxtPath = path.join(appStoreDir, 'APP_STORE_CONNECT_PL_COPY.txt');
+  const plZipOut = path.join(ROOT, 'public', 'fullstack-academy-app-store-pl.zip');
+
+  const meta = JSON.parse(fs.readFileSync(plJsonPath, 'utf8'));
+  fs.writeFileSync(plTxtPath, buildPolishCopyPasteGuide(meta), 'utf8');
+
+  const screenshotFiles = [
+    'iphone-67-1-landing.png',
+    'iphone-67-2-map.png',
+    'iphone-67-3-lesson.png',
+    'iphone-67-4-guides.png',
+    'iphone-63-1-landing.png',
+    'iphone-63-2-map.png',
+    'iphone-63-3-lesson.png',
+    'iphone-63-4-guides.png',
+    'iphone-61-1-landing.png',
+    'iphone-61-2-map.png',
+    'iphone-61-3-lesson.png',
+    'iphone-61-4-guides.png',
+    'ipad-13-1-landing.png',
+    'ipad-13-2-guides.png',
+    'ipad-13-3-lesson.png',
+  ];
+
+  const zipEntries = [
+    { zipPath: 'APP_STORE_CONNECT_PL_COPY.txt', filePath: plTxtPath },
+    { zipPath: 'karta-app-store.json', filePath: plJsonPath },
+    { zipPath: 'app-store-icon-1024x1024.png', filePath: path.join(appStoreDir, 'app-store-icon-1024x1024.png') },
+  ];
+
+  for (const file of screenshotFiles) {
+    const folder = file.startsWith('iphone-67-')
+      ? 'screenshots/iphone-6.7-1290x2796'
+      : file.startsWith('iphone-63-')
+      ? 'screenshots/iphone-6.3-1206x2622'
+      : file.startsWith('iphone-61-')
+      ? 'screenshots/iphone-6.1-1179x2556'
+      : 'screenshots/ipad-13-2048x2732';
+    zipEntries.push({
+      zipPath: `${folder}/${file}`,
+      filePath: path.join(appStoreDir, file),
+    });
+  }
+
+  createZipArchive(zipEntries, plZipOut);
+  console.log(
+    `Generated ready-to-upload Polish ZIP bundle: ${path.relative(ROOT, plZipOut)} (${(fs.statSync(plZipOut).size / 1024 / 1024).toFixed(2)} MB)`
+  );
+}
+
 async function main() {
+  if (process.argv.includes('--zip-only')) {
+    writePolishZipBundle();
+    return;
+  }
+
   const iosIconBuffer = generateOpaqueIosIconPng(1024);
   fs.writeFileSync(path.join(appStoreDir, 'app-store-icon-1024x1024.png'), iosIconBuffer);
   fs.writeFileSync(path.join(expoAssetsDir, 'ios-icon-1024x1024.png'), iosIconBuffer);
@@ -569,6 +766,7 @@ async function main() {
     }
 
     console.log(`Generated 15 REAL Polish App Store screenshots in ${path.relative(ROOT, appStoreDir)}`);
+    writePolishZipBundle();
   } finally {
     if (cdp) cdp.close();
     if (chrome?.proc) {
