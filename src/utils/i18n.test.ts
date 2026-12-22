@@ -119,9 +119,9 @@ describe('i18n & curriculum English completeness', () => {
     }
   });
 
-  it('covers all 96 lessons in LESSONS_META_EN and localized interactive rules without Polish diacritics', () => {
+  it('covers all 100 lessons in LESSONS_META_EN and localized interactive rules without Polish diacritics', () => {
     const allLessons = MODULES_DATA.flatMap((m) => m.lessons);
-    assert.equal(allLessons.length, 96);
+    assert.equal(allLessons.length, 100);
     for (const lesson of allLessons) {
       const en = LESSONS_META_EN[lesson.id];
       assert.ok(en, `Missing LESSONS_META_EN entry for lesson ${lesson.id}`);

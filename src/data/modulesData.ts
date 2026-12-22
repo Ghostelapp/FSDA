@@ -35,6 +35,10 @@ export const PEDAGOGICAL_LESSON_ORDER: Record<number, string[]> = {
     'html-6',
     'html-14',
     'html-5',
+    'html-15',
+    'html-16',
+    'html-17',
+    'html-18',
   ],
   3: ['css-7', 'css-6', 'css-1', 'css-2', 'css-8', 'css-3', 'css-4', 'css-5', 'css-9'],
   4: ['js-1', 'js-6', 'js-8', 'js-7', 'js-9', 'js-3', 'js-2', 'js-4', 'js-5', 'js-10'],
@@ -78,6 +82,10 @@ const FRIENDLY_LESSON_TITLES: Record<string, string> = {
   'html-6': 'Multimedia na stronie: odtwarzacz wideo (<video>), dźwięk (<audio>) i ikony <svg>',
   'html-14': 'Natywne komponenty interaktywne HTML5: Akordeony FAQ (<details>, <summary>), <dialog> i <iframe>',
   'html-5': 'Dostępność stron (WCAG) i widoczność w wyszukiwarce Google (Podstawy SEO)',
+  'html-15': 'Zaawansowany HTML: Obrazy responsywne (<picture>, srcset, sizes) i wydajność LCP (fetchpriority)',
+  'html-16': 'Zaawansowane formularze: <datalist>, <output>, walidacja pattern, inputmode i autocomplete',
+  'html-17': 'Nowoczesny HTML bez JS: Popover API (popover), <template> i atrybut inert',
+  'html-18': 'Zaawansowany HTML: ARIA Live Regions, dane strukturalne JSON-LD (Schema.org) i bezpieczeństwo linków',
 
   // Module 3: CSS od kolorów i czcionek do układów Flexbox i Grid
   'css-7': 'Pierwsze kroki w CSS: Kolory tekstu, tła, czcionki i proste gradienty',

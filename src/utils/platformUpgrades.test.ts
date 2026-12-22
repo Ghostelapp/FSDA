@@ -229,7 +229,7 @@ test('Pillar 4: all 15 independent Module Final Exams pass with solutionCode and
 test('Pillar 5: automated translation audit passes with 0 errors and 0 warnings across entire curriculum', () => {
   const report = auditCurriculumTranslations(MODULES_DATA, PROJECTS_DATA);
   assert.equal(report.checkedModules, 15);
-  assert.equal(report.checkedLessons, 96);
+  assert.equal(report.checkedLessons, 100);
   assert.equal(report.checkedExams, 15);
   assert.equal(report.checkedProjects, 12);
   assert.equal(report.errorCount, 0, `Audit errors: ${JSON.stringify(report.issues.slice(0, 10))}`);

@@ -1266,6 +1266,357 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     ],
   }),
 
+  'html-15': buildLocalizedLessonDetail({
+    topic: 'Advanced HTML: Responsive Images (<picture>, srcset, sizes) & LCP Priority',
+    focus: 'Serve AVIF/WebP variants with <picture> and <source>, pick optimal widths with srcset/sizes, and boost LCP using fetchpriority="high".',
+    objectives: [
+      'Deliver next-gen AVIF/WebP formats with clean fallbacks using <picture> and <source>',
+      'Match image resolution to screen width using srcset width descriptors and sizes',
+      'Improve Core Web Vitals (LCP and CLS) using width, height, and fetchpriority="high"',
+    ],
+    theorySections: [
+      {
+        heading: 'Art Direction & Format Fallbacks (<picture> and <source>)',
+        body: 'The <picture> container lets the browser pick the first matching <source> (such as image/avif, image/webp, or a desktop media query) and render it through the final fallback <img> element carrying the alt attribute.',
+      },
+      {
+        heading: 'Resolution Switching (srcset, sizes) & LCP Optimization',
+        body: 'Pairing srcset width descriptors (400w, 800w, 1200w) with sizes prevents mobile devices from downloading huge desktop files. For the primary above-the-fold hero image, avoid loading="lazy" and set explicit width, height, and fetchpriority="high".',
+      },
+    ],
+    codeExampleTitle: 'Production hero image with <picture>, WebP, srcset, and fetchpriority="high"',
+    codeExampleExplanation: 'Browsers with WebP support pick the optimized <source>, while fallback <img> reserves layout dimensions and prioritizes LCP.',
+    steps: [
+      ['Wrap in <picture>', 'Place modern format <source> elements inside <picture>.'],
+      ['Add srcset and type', 'Configure <source srcset="..." type="image/webp" /> before <img>.'],
+      ['Optimize <img> for LCP', 'Add alt, width, height, and fetchpriority="high" on the fallback <img>.'],
+    ],
+    hints: [
+      'Start with <picture> containing <source srcset="..." type="image/webp" />.',
+      'Place <img src="..." alt="..." width="900" height="420" fetchpriority="high" /> last inside <picture>.',
+      'Run the validator to verify every responsive image and LCP rule.',
+    ],
+    mistake: [
+      'Putting loading="lazy" on the primary hero image',
+      'Lazy-loading above-the-fold media delays Largest Contentful Paint (LCP) significantly.',
+      'Reserve loading="lazy" for below-the-fold images and use fetchpriority="high" on the hero image.',
+    ],
+    independent: [
+      'Add an AVIF source above WebP',
+      'Insert <source srcset="..." type="image/avif" /> as the first child inside <picture>.',
+      'Supporting browsers automatically prefer AVIF, then WebP, then PNG/JPG.',
+      'Always order <source> elements from most compressed to widest fallback.',
+    ],
+    practical: {
+      title: 'LCP-Ready Responsive Hero Image',
+      brief: 'Build a modern <picture> hero image with WebP <source>, srcset, and fetchpriority="high".',
+      steps: [
+        'Add <picture> and <source srcset="..." type="image/webp">.',
+        'Include fallback <img> with alt, dimensions, and fetchpriority="high".',
+      ],
+      deliverable: 'A production-optimized responsive hero component.',
+    },
+    quiz: [
+      {
+        id: 'q-h15-1',
+        question: 'Why must a <picture> element always contain a standard <img> element at the end?',
+        options: [
+          'The <img> renders the chosen source, supplies alt text, and acts as the fallback for older browsers',
+          'Without <img>, CSS stylesheets are ignored',
+          '<picture> requires two separate visible images on screen',
+          '<img> is only used for SVG icons inside <picture>',
+        ],
+        explanation: '<picture> delegates actual rendering and accessibility metadata to its inner <img> element.',
+      },
+      {
+        id: 'q-h15-2',
+        question: 'How should you optimize the main above-the-fold Hero image (LCP element)?',
+        options: [
+          'Set width, height, and fetchpriority="high" (and avoid loading="lazy")',
+          'Always apply loading="lazy" to the top banner',
+          'Omit width and height so the browser guesses dimensions',
+          'Embed the hero image inside a hidden <iframe>',
+        ],
+        explanation: 'fetchpriority="high" accelerates LCP while explicit dimensions prevent Cumulative Layout Shift (CLS).',
+      },
+      {
+        id: 'q-h15-3',
+        question: 'What does sizes="(max-width: 600px) 100vw, 50vw" tell the browser alongside srcset?',
+        options: [
+          'The rendered slot width so the browser can select the best srcset file before CSS finishes loading',
+          'How to crop the image file on the server',
+          'To convert PNG images into SVG vectors',
+          'To disable 2x Retina image selection',
+        ],
+        explanation: 'sizes lets the HTML preload scanner choose the smallest sharp image candidate immediately.',
+      },
+    ],
+  }),
+
+  'html-16': buildLocalizedLessonDetail({
+    topic: 'Advanced Forms: <datalist>, <output>, pattern, inputmode & autocomplete',
+    focus: 'Enhance form UX natively using <datalist> suggestions, regex pattern validation, mobile inputmode keypads, autofill tokens, and <output>.',
+    objectives: [
+      'Connect <input list="..."> to <datalist> suggestions while still permitting free-text input',
+      'Enforce formats with pattern and trigger tailored mobile keypads with inputmode',
+      'Render calculated form values semantically inside <output> and enable autofill via autocomplete',
+    ],
+    theorySections: [
+      {
+        heading: 'Native Autocomplete (<datalist>) & Mobile UX (inputmode, pattern)',
+        body: 'Unlike a rigid <select>, <input list="cities"> paired with <datalist id="cities"> offers filterable suggestions while accepting custom text. Use inputmode="numeric" on postal or SMS codes to show a mobile number pad without the formatting quirks of type="number", and add pattern for native regex validation.',
+      },
+      {
+        heading: 'Autofill Tokens (autocomplete) & Semantic Results (<output>)',
+        body: 'Standard autocomplete values like "postal-code", "email", and "one-time-code" let browsers and OS autofill fill forms in one tap. Display live totals inside <output>, which carries an implicit ARIA status role.',
+      },
+    ],
+    codeExampleTitle: 'Accessible HTML5 form with <datalist>, pattern, inputmode, and <output>',
+    codeExampleExplanation: 'Combines native autocomplete suggestions, mobile numeric keypad hints, regex validation, and semantic calculation output.',
+    steps: [
+      ['Attach <datalist>', 'Link <input list="city-list"> with <datalist id="city-list"> and <option> items.'],
+      ['Add inputmode and pattern', 'Set inputmode="numeric" and pattern="[0-9]{2}-[0-9]{3}" on the postal code field.'],
+      ['Display result in <output>', 'Wrap the calculated shipping or total value inside <output>.'],
+    ],
+    hints: [
+      'Match list="city-list" on the input with id="city-list" on <datalist>.',
+      'Add inputmode="numeric" and pattern="[0-9]{2}-[0-9]{3}" on the postal code input.',
+      'Add <output name="shipping">0 PLN</output> inside the form.',
+    ],
+    mistake: [
+      'Using name="..." instead of id="..." on <datalist>',
+      'The input list attribute only binds to a matching id attribute on <datalist>.',
+      'Always ensure <input list="x"> matches <datalist id="x">.',
+    ],
+    independent: [
+      'Add a 2FA one-time code field',
+      'Add an input with inputmode="numeric" and autocomplete="one-time-code".',
+      'Mobile browsers automatically suggest incoming SMS verification codes.',
+      'Keep type="text" so leading zeros are never stripped.',
+    ],
+    practical: {
+      title: 'Mobile-First Native HTML5 Checkout Form',
+      brief: 'Upgrade a delivery form with <datalist>, inputmode, pattern, and <output>.',
+      steps: [
+        'Link <datalist> to the city input.',
+        'Add inputmode="numeric" and pattern to postal code.',
+        'Render total inside <output>.',
+      ],
+      deliverable: 'A smooth, mobile-friendly form powered entirely by native HTML5.',
+    },
+    quiz: [
+      {
+        id: 'q-h16-1',
+        question: 'How does <input list="..."> with <datalist> differ from a standard <select>?',
+        options: [
+          '<datalist> offers searchable suggestions while still allowing users to type any custom value',
+          '<datalist> disables keyboard input completely',
+          '<datalist> only works with checkboxes',
+          'There is no difference between them',
+        ],
+        explanation: '<datalist> blends autocomplete convenience with the flexibility of a standard text input.',
+      },
+      {
+        id: 'q-h16-2',
+        question: 'Why prefer type="text" with inputmode="numeric" over type="number" for postal or SMS codes?',
+        options: [
+          'It preserves leading zeros and hyphens, hides spinner arrows, and still opens the numeric keypad on mobile',
+          'inputmode="numeric" encrypts form fields with AES-256',
+          'type="number" is removed from modern browsers',
+          'inputmode automatically submits the form via POST',
+        ],
+        explanation: 'Postal and verification codes are formatted strings rather than math quantities, so inputmode gives great UX without stripping characters.',
+      },
+      {
+        id: 'q-h16-3',
+        question: 'What is the purpose of the semantic <output> element in HTML5 forms?',
+        options: [
+          'Displaying calculated results (such as cart totals or slider values) with an implicit ARIA status role',
+          'Running SQL queries directly from HTML',
+          'Masking password inputs',
+          'Downloading files from the server',
+        ],
+        explanation: '<output> semantically represents the result of a calculation or user interaction inside a form.',
+      },
+    ],
+  }),
+
+  'html-17': buildLocalizedLessonDetail({
+    topic: 'Modern Zero-JS HTML: Popover API (popover), <template> & inert',
+    focus: 'Build Top-Layer popovers with popover and popovertarget, define inert DOM fragments with <template>, and lock background subtrees with inert.',
+    objectives: [
+      'Create Top-Layer popovers with automatic light-dismiss and Escape handling using popover and popovertarget',
+      'Store reusable offscreen DOM markup cleanly inside <template>',
+      'Disable pointer events, Tab focus, and screen-reader access on background containers using inert',
+    ],
+    theorySections: [
+      {
+        heading: 'Zero-JavaScript Overlays with the Popover API',
+        body: 'Adding popover to a panel and popovertarget="panel-id" to a button promotes the panel onto the browser Top Layer without z-index conflicts, automatically supporting light-dismiss when clicking outside or pressing Escape.',
+      },
+      {
+        heading: 'Reusable Markup (<template>) & Subtree Locking (inert)',
+        body: 'Markup inside <template> is parsed without rendering or fetching nested assets until cloned into the DOM. Meanwhile, adding the boolean inert attribute freezes an entire container against clicks, Tab navigation, and assistive tools.',
+      },
+    ],
+    codeExampleTitle: 'Native Popover API help panel and reusable <template>',
+    codeExampleExplanation: 'Toggles a Top-Layer panel without any JavaScript while holding a ready-to-clone toast template.',
+    steps: [
+      ['Add trigger button', 'Create <button type="button" popovertarget="tip-popover">Show tip</button>.'],
+      ['Add popover panel', 'Add <div id="tip-popover" popover>Panel content</div> matching the target ID.'],
+      ['Define <template>', 'Include a <template> element storing a reusable notification snippet.'],
+    ],
+    hints: [
+      'Set popovertarget="tip-popover" on your button without a # prefix.',
+      'Add id="tip-popover" and popover on the target panel element.',
+      'Include a <template> tag and run the validator.',
+    ],
+    mistake: [
+      'Adding a # symbol inside popovertarget="#menu"',
+      'popovertarget takes the raw ID value, not a CSS selector.',
+      'Write popovertarget="menu" to match id="menu".',
+    ],
+    independent: [
+      'Test the inert attribute on a wrapper',
+      'Add <div inert><button>Locked</button></div> and try clicking or tabbing into it.',
+      'The browser blocks focus and pointer events across the entire inert subtree.',
+      'Pair inert with drawers or custom overlays to keep keyboard focus trapped cleanly.',
+    ],
+    practical: {
+      title: 'Zero-JS Top-Layer Popover & DOM Template',
+      brief: 'Combine popovertarget, popover, and <template> into a clean native interactive widget.',
+      steps: [
+        'Add a button with popovertarget.',
+        'Add the matching popover panel.',
+        'Define a reusable <template>.',
+      ],
+      deliverable: 'A working Top-Layer popover powered purely by modern HTML.',
+    },
+    quiz: [
+      {
+        id: 'q-h17-1',
+        question: 'What does a native element with the popover attribute (auto mode) provide out of the box?',
+        options: [
+          'Top-Layer rendering plus automatic light-dismiss on outside clicks or Escape with zero JavaScript',
+          'Automatic persistence into a SQL database',
+          'Exporting the page to a PDF file',
+          'Requiring manual z-index: 999999 rules on every element',
+        ],
+        explanation: 'The Popover API handles Top-Layer stacking, light-dismiss, and Escape key closing natively.',
+      },
+      {
+        id: 'q-h17-2',
+        question: 'How does the browser treat content inside a <template> tag on page load?',
+        options: [
+          'It parses the markup but does not render it or fetch resources until cloned into the live DOM',
+          'It displays it immediately at the bottom of the footer',
+          'It deletes it as a syntax error',
+          'It executes nested scripts before <head> loads',
+        ],
+        explanation: '<template> holds an inert DocumentFragment ready for efficient cloning via JavaScript.',
+      },
+      {
+        id: 'q-h17-3',
+        question: 'What does adding the boolean inert attribute to a container (e.g. <main inert>) do?',
+        options: [
+          'Blocks pointer clicks, keyboard Tab focus, and screen-reader navigation across the entire subtree',
+          'Speeds up CSS animations by 200%',
+          'Removes the element from browser memory immediately',
+          'Turns the element into a Popover overlay',
+        ],
+        explanation: 'inert freezes interactivity and accessibility on background content in a single attribute.',
+      },
+    ],
+  }),
+
+  'html-18': buildLocalizedLessonDetail({
+    topic: 'Advanced HTML: ARIA Live Regions, JSON-LD (Schema.org) & Link Security',
+    focus: 'Announce dynamic status updates with aria-live="polite", ship Schema.org JSON-LD structured data, and harden external links with rel="noopener noreferrer".',
+    objectives: [
+      'Announce dynamic UI status messages to screen readers using role="status" and aria-live="polite"',
+      'Expose toggle state cleanly with aria-expanded and aria-controls',
+      'Embed Schema.org JSON-LD in <script type="application/ld+json"> and secure target="_blank" links with rel="noopener noreferrer"',
+    ],
+    theorySections: [
+      {
+        heading: 'First Rule of ARIA & Live Status Regions',
+        body: 'Always prefer native semantic HTML elements over custom ARIA roles. Reserve ARIA for dynamic state that HTML alone cannot express: use role="status" with aria-live="polite" for non-intrusive feedback messages and aria-expanded/aria-controls for toggle widgets.',
+      },
+      {
+        heading: 'Technical SEO (Canonical, Open Graph, JSON-LD) & Link Security',
+        body: 'Combine <link rel="canonical">, Open Graph meta tags, and <script type="application/ld+json"> Schema.org objects so search engines understand your content structure. Always pair target="_blank" links with rel="noopener noreferrer" to isolate window.opener and referrer headers.',
+      },
+    ],
+    codeExampleTitle: 'Accessible ARIA status region, secure external link, and Schema.org JSON-LD',
+    codeExampleExplanation: 'Demonstrates polite screen-reader notifications, hardened new-tab links, and machine-readable SEO metadata.',
+    steps: [
+      ['Add ARIA status region', 'Insert <div role="status" aria-live="polite">...</div>.'],
+      ['Harden external link', 'Add rel="noopener noreferrer" to the target="_blank" anchor.'],
+      ['Embed JSON-LD', 'Add a <script type="application/ld+json"> block describing the Article.'],
+    ],
+    hints: [
+      'Add <div role="status" aria-live="polite">Article ready to publish.</div>.',
+      'Add rel="noopener noreferrer" onto the <a> element.',
+      'Add <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article"}</script>.',
+    ],
+    mistake: [
+      'Building clickable controls with <div role="button"> instead of <button>',
+      'A div lacks built-in focus, Enter/Space activation, and disabled handling.',
+      'Use a native <button type="button"> and add ARIA only for dynamic states like aria-expanded.',
+    ],
+    independent: [
+      'Add an accessible expandable button',
+      'Add <button aria-expanded="false" aria-controls="toc">Table of contents</button>.',
+      'Screen readers announce both the button name and whether its controlled panel is expanded.',
+      'Toggle aria-expanded between "true" and "false" when the panel opens or closes.',
+    ],
+    practical: {
+      title: 'Production Accessibility & Structured SEO Audit',
+      brief: 'Equip an article snippet with ARIA live feedback, secure external links, and JSON-LD.',
+      steps: [
+        'Add role="status" and aria-live="polite".',
+        'Add rel="noopener noreferrer" on target="_blank".',
+        'Embed valid <script type="application/ld+json">.',
+      ],
+      deliverable: 'A production-ready article block passing accessibility, SEO, and security checks.',
+    },
+    quiz: [
+      {
+        id: 'q-h18-1',
+        question: 'What does aria-live="polite" do on a status notification container?',
+        options: [
+          'Instructs screen readers to announce dynamically inserted text once the current utterance finishes',
+          'Automatically refreshes the page every 5 seconds',
+          'Hides the element from all visitors',
+          'Converts a div into a form element',
+        ],
+        explanation: 'aria-live="polite" announces updates like "Saved" smoothly without interrupting the user.',
+      },
+      {
+        id: 'q-h18-2',
+        question: 'What is the purpose of a <script type="application/ld+json"> block on a web page?',
+        options: [
+          'Providing Schema.org structured data (JSON-LD) so search engines can display rich results',
+          'Running JavaScript faster than standard script tags',
+          'Loading Tailwind CSS stylesheets',
+          'Blocking Google crawlers from indexing the page',
+        ],
+        explanation: 'Browsers do not execute application/ld+json as JS; search crawlers parse it to understand page entities.',
+      },
+      {
+        id: 'q-h18-3',
+        question: 'Why add rel="noopener noreferrer" on external links using target="_blank"?',
+        options: [
+          'It prevents the opened tab from accessing window.opener and avoids leaking the Referer URL',
+          'It forces the link to open in full-screen mode',
+          'It increases RAM allocation for the new tab',
+          'It replaces HTTPS encryption on the target domain',
+        ],
+        explanation: 'rel="noopener noreferrer" isolates the new browsing context and protects referrer privacy.',
+      },
+    ],
+  }),
+
   'html-5': buildLocalizedLessonDetail({
     topic: 'Digital Accessibility (WCAG / ARIA) & SEO Foundations',
     focus: 'Apply WCAG AA contrast rules, label icon-only controls with aria-label, and write clear SEO meta descriptions.',

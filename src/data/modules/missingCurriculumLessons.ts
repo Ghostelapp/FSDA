@@ -682,6 +682,549 @@ Znacznik **\`<iframe>\`** tworzy na Twojej stronie wydzieloną ramkę ładując�
       },
       completionCriteria: ['Stworzenie akordeonu <details> i <summary>', 'Zaliczenie quizu'],
     },
+    {
+      id: 'html-15',
+      moduleId: 2,
+      moduleTitle: 'HTML5 od Podstaw do Poziomu Zaawansowanego',
+      title: 'Zaawansowany HTML: Obrazy responsywne (<picture>, srcset, sizes) i wydajność LCP (fetchpriority)',
+      slug: 'zaawansowany-html-obrazy-responsywne-picture-srcset-lcp',
+      durationMinutes: 25,
+      xpReward: 90,
+      order: 15,
+      summary: 'Naucz się serwować obrazy nowej generacji (AVIF, WebP) i dopasowywać ich rozmiar do ekranu za pomocą <picture>, <source>, srcset, sizes oraz priorytetu fetchpriority="high".',
+      objectives: [
+        'Dostarczać nowoczesne formaty AVIF i WebP z bezpiecznym fallbackiem dzięki <picture> i <source>',
+        'Dobierzać rozdzielczość obrazu do szerokości ekranu przez atrybuty srcset oraz sizes',
+        'Przyspieszać wskaźnik Core Web Vitals (LCP i CLS) używając width, height oraz fetchpriority="high"',
+      ],
+      prerequisites: ['Lekcja 14: Dostępność stron (WCAG) i widoczność w wyszukiwarce Google (Podstawy SEO)'],
+      theoryMarkdown: `W profesjonalnych aplikacjach webowych pojedynczy znacznik \`<img src="hero.jpg">\` to za mało. Wysyłanie ważącego 2 MB zdjęcia 4K na smartfon z ekranem 390 px marnuje pakiet danych użytkownika i drastycznie pogarsza wynik **Core Web Vitals (LCP — Largest Contentful Paint)**, co bezpośrednio obniża pozycję strony w Google.
+
+**1. Art direction i nowoczesne formaty (\`<picture>\` oraz \`<source>\`):**
+Znacznik **\`<picture>\`** jest kontenerem decyzyjnym. Przeglądarka czyta jego dzieci \`<source>\` od góry do dołu i wybiera **pierwsze dopasowanie**, które obsługuje (np. lekki format \`image/avif\` lub \`image/webp\`, albo inny kadr zdjęcia dla ekranu \`media="(min-width: 768px)"\`). Na samym końcu zawsze musi znaleźć się zwykły znacznik \`<img>\` — to on faktycznie renderuje grafikę i przechowuje atrybut \`alt\`:
+\`\`\`html
+<picture>
+  <source srcset="/img/hero.avif" type="image/avif" />
+  <source srcset="/img/hero.webp" type="image/webp" />
+  <img src="/img/hero.jpg" alt="Studio programistyczne" width="1200" height="630" fetchpriority="high" />
+</picture>
+\`\`\`
+
+**2. Dobór rozdzielczości (\`srcset\` i \`sizes\`):**
+Zamiast zgadywać szerokość ekranu w JavaScript, podajesz przeglądarce listę gotowych rozmiarów pliku z deskryptorem szerokości \`w\` (np. \`400w\`, \`800w\`, \`1200w\`) oraz podpowiedź \`sizes\` mówiącą, ile miejsca obrazek zajmie w układzie strony:
+- \`srcset="card-400.webp 400w, card-800.webp 800w"\` — przeglądarka sama mnoży szerokość przez gęstość ekranu (np. Retina 2x) i pobiera najmniejszy wystarczająco ostry plik.
+- \`sizes="(max-width: 600px) 100vw, 50vw"\` — na telefonie zdjęcie ma 100% szerokości ekranu, a na desktopie połowę.
+
+**3. Optymalizacja LCP i eliminacja przesunięć układu (CLS):**
+- **Nigdy nie dawaj \`loading="lazy"\` na głównym zdjęciu Hero** widocznym od razu po otwarciu strony — to sztucznie opóźnia LCP! Zamiast tego użyj **\`fetchpriority="high"\`** oraz **\`decoding="async"\`**.
+- **Zawsze podawaj \`width\` i \`height\`** (proporcje zdjęcia), dzięki czemu przeglądarka rezerwuje miejsce zanim plik się pobierze i eliminuje skakanie strony (CLS = 0).`,
+      codeExamples: [
+        {
+          title: 'Produkcyjny obraz Hero z <picture>, WebP, srcset i fetchpriority="high"',
+          language: 'html',
+          code: `<picture>
+  <source
+    media="(min-width: 800px)"
+    srcset="https://placehold.co/1200x500/0f172a/38bdf8.webp?text=Hero+Desktop 1200w"
+    type="image/webp"
+  />
+  <img
+    src="https://placehold.co/600x400/0f172a/38bdf8.png?text=Hero+Mobile"
+    alt="Stanowisko pracy Full Stack Developera"
+    width="1200"
+    height="500"
+    fetchpriority="high"
+  />
+</picture>`,
+          explanation: 'Na ekranach >= 800 px przeglądarka z obsługą WebP pobiera szeroki wariant, a starsze przeglądarki lub telefony bezpiecznie korzystają z <img> z priorytetem fetchpriority="high".',
+        },
+      ],
+      stepByStepGuide: [
+        { step: 1, title: 'Otwórz kontener <picture>', description: 'Zapakuj źródła grafiki w znacznik <picture>...</picture>.' },
+        { step: 2, title: 'Dodaj <source> z srcset i type', description: 'Wstaw element <source srcset="..." type="image/webp" /> przed obrazkiem zapasowym.' },
+        { step: 3, title: 'Skonfiguruj <img> pod LCP', description: 'Dodaj fallbackowy <img> z opisowym alt, wymiarami oraz fetchpriority="high".' },
+      ],
+      interactiveExercise: {
+        id: 'ex-html-15',
+        title: 'Zbuduj responsywny obraz Hero w <picture> z priorytetem LCP',
+        instructions: 'W edytorze zastąp komentarz kompletnym blokiem <picture> zawierającym <source srcset="..." type="image/webp" /> oraz element <img> z atrybutami alt i fetchpriority="high".',
+        task: 'Dodaj znacznik <picture>, w środku <source> z atrybutem srcset oraz <img> z atrybutem fetchpriority="high".',
+        starterCode: {
+          html: '<section class="hero">\n  <h1>Szybka strona internetowa</h1>\n  <!-- 👇 DODAJ PONIŻEJ <picture> Z <source srcset="..."> ORAZ <img fetchpriority="high"> -->\n</section>\n',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.hero { max-width: 680px; margin: 0 auto; }\nimg { width: 100%; height: auto; border-radius: 14px; border: 1px solid #334155; display: block; }',
+          js: 'console.log("Sprawdzam konfigurację obrazu responsywnego...");',
+        },
+        solutionCode: {
+          html: '<section class="hero">\n  <h1>Szybka strona internetowa</h1>\n  <picture>\n    <source srcset="https://placehold.co/900x420/1e293b/38bdf8.webp?text=WebP+Hero 900w" type="image/webp" />\n    <img src="https://placehold.co/900x420/1e293b/38bdf8.png?text=Fallback+Hero" alt="Baner kursu Full Stack" width="900" height="420" fetchpriority="high" />\n  </picture>\n</section>',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.hero { max-width: 680px; margin: 0 auto; }\nimg { width: 100%; height: auto; border-radius: 14px; border: 1px solid #334155; display: block; }',
+          js: 'console.log("Sprawdzam konfigurację obrazu responsywnego...");',
+        },
+        hints: [
+          'Zacznij od <picture> i umieść wewnątrz najpierw <source srcset="..." type="image/webp" />.',
+          'Jako ostatni element w <picture> wstaw <img src="..." alt="..." width="900" height="420" fetchpriority="high" />.',
+          'Kliknij „Sprawdź kod”, aby zweryfikować wszystkie reguły LCP.',
+        ],
+        rules: [
+          { id: 'r1', description: 'Użyto kontenera obrazów responsywnych <picture>', ruleType: 'html_tag_exists', target: 'picture' },
+          { id: 'r2', description: 'Dodano wariant źródła <source>', ruleType: 'html_tag_exists', target: 'source' },
+          { id: 'r3', description: 'Skonfigurowano atrybut srcset', ruleType: 'html_attr_exists', target: 'srcset' },
+          { id: 'r4', description: 'Ustawiono priorytet ładowania fetchpriority="high"', ruleType: 'html_attr_exists', target: 'fetchpriority', param: 'high' },
+        ],
+      },
+      independentTask: {
+        title: 'Dodaj drugie źródło <source> dla formatu AVIF',
+        instructions: 'Nad źródłem WebP dopisz jeszcze jedną linijkę <source srcset="..." type="image/avif" />, aby nowoczesne przeglądarki wybierały najlżejszy format AVIF.',
+        expectedOutcome: 'Przeglądarka testuje kolejno AVIF -> WebP -> PNG/JPG.',
+        starterHint: 'Umieść <source type="image/avif"> jako pierwsze dziecko <picture>.',
+      },
+      quiz: [
+        {
+          id: 'q-h15-1',
+          question: 'Dlaczego w elemencie <picture> zawsze umieszczamy na końcu standardowy znacznik <img>?',
+          options: [
+            'Element <img> faktycznie wyświetla obraz, dostarcza atrybut alt i stanowi bezpieczny fallback dla starszych przeglądarek',
+            'Bez <img> przeglądarka ignoruje arkusz stylów CSS',
+            'Element <picture> wymaga minimum dwóch osobnych obrazków na ekranie',
+            'Służy wyłącznie do ładowania ikon SVG',
+          ],
+          correctAnswer: 0,
+          explanation: '<picture> sam w sobie nic nie rysuje — tylko przekazuje wybrane źródło z <source> do wewnętrznego elementu <img>.',
+        },
+        {
+          id: 'q-h15-2',
+          question: 'Jak najlepiej zoptymalizować główne zdjęcie Hero widoczne od razu po otwarciu strony (element LCP)?',
+          options: [
+            'Nadać atrybuty width, height oraz fetchpriority="high" (i unikać loading="lazy")',
+            'Zawsze dodać loading="lazy" na samym górnym banerze',
+            'Usunąć atrybuty width i height, aby przeglądarka sama zgadywała rozmiar',
+            'Osadzić zdjęcie wewnątrz ukrytego elementu <iframe>',
+          ],
+          correctAnswer: 0,
+          explanation: 'loading="lazy" opóźnia pobieranie głównego obrazu Hero i psuje LCP, podczas gdy fetchpriority="high" sygnalizuje najwyższy priorytet sieciowy.',
+        },
+      ],
+      commonMistakes: [
+        {
+          mistake: 'Dodawanie loading="lazy" do głównego zdjęcia Hero nad linią zgięcia',
+          whyItHappens: 'Kopiowanie tego samego atrybutu leniwego ładowania na wszystkie obrazy na stronie bez wyjątku.',
+          howToFix: 'Na obrazie Hero używaj fetchpriority="high", a loading="lazy" zostaw wyłącznie dla zdjęć niżej na stronie.',
+          badCode: '<img src="hero.webp" alt="Baner" loading="lazy" />',
+          goodCode: '<img src="hero.webp" alt="Baner" width="1200" height="630" fetchpriority="high" />',
+        },
+      ],
+      practicalTask: {
+        title: 'Zbuduj kontener <picture> dla banera głównego',
+        brief: 'Połącz nowoczesny format WebP w <source> z fallbackiem <img> i priorytetem fetchpriority="high".',
+        steps: ['Dodaj <picture> i <source srcset="..." type="image/webp">', 'Dodaj <img> z alt, width, height i fetchpriority="high"'],
+        deliverable: 'Zoptymalizowany komponent obrazu Hero gotowy pod wysokie wyniki Lighthouse.',
+      },
+      completionCriteria: ['Poprawne użycie <picture>, <source> i srcset', 'Ustawienie fetchpriority="high" i zaliczenie quizu'],
+    },
+    {
+      id: 'html-16',
+      moduleId: 2,
+      moduleTitle: 'HTML5 od Podstaw do Poziomu Zaawansowanego',
+      title: 'Zaawansowane formularze: <datalist>, <output>, pattern, inputmode i autocomplete',
+      slug: 'zaawansowane-formularze-html5-datalist-output-pattern-inputmode',
+      durationMinutes: 25,
+      xpReward: 95,
+      order: 16,
+      summary: 'Twórz formularze na poziomie seniora bez ciężkich bibliotek: autouzupełnianie <datalist>, walidacja regex (pattern), mobilne klawiatury (inputmode), autofill (autocomplete) oraz pole wyniku <output>.',
+      objectives: [
+        'Łączyć pole <input list="..."> z listą podpowiedzi <datalist> zachowując możliwość wpisania własnej wartości',
+        'Wymuszać format danych (np. kod pocztowy) przez atrybut pattern oraz dopasowywać klawiaturę na telefonie przez inputmode',
+        'Prezentować obliczone wartości formularza semantycznie w elemencie <output> i ułatwiać autouzupełnianie przez autocomplete',
+      ],
+      prerequisites: ['Lekcja 15: Zaawansowany HTML: Obrazy responsywne (<picture>, srcset, sizes) i wydajność LCP'],
+      theoryMarkdown: `Formularze to serce aplikacji biznesowych — rejestracji, koszyków zakupowych i paneli administracyjnych. Zanim sięgniesz po zewnętrzne komponenty JavaScript, sprawdź jak wiele potrafi natywny, **zaawansowany HTML5**.
+
+**1. Natywne podpowiedzi wpisywania (\`<datalist>\`):**
+W przeciwieństwie do sztywnego \`<select>\`, para \`<input list="cities">\` + \`<datalist id="cities">\` daje użytkownikowi wygodną wyszukiwarkę podpowiedzi, ale nadal pozwala wpisać dowolną własną wartość. Przeglądarka sama filtruje pasujące \`<option>\` podczas pisania!
+\`\`\`html
+<label for="city">Miasto</label>
+<input id="city" name="city" list="cities" autocomplete="address-level2" />
+<datalist id="cities">
+  <option value="Warszawa"></option>
+  <option value="Kraków"></option>
+  <option value="Gdańsk"></option>
+</datalist>
+\`\`\`
+
+**2. Walidacja wzorcem (\`pattern\`), mobilna klawiatura (\`inputmode\`) i \`autocomplete\`:**
+- **\`pattern="[0-9]{2}-[0-9]{3}"\`** — sprawdza wpisany tekst wyrażeniem regularnym przed wysłaniem formularza; atrybut \`title\` podpowiada wymagany format.
+- **\`inputmode="numeric"\`** (lub \`"decimal"\`, \`"email"\`, \`"tel"\`) — nie zmienia typu pola na uciążliwy \`type="number"\` (bez niechcianych strzałek góra/dół), lecz otwiera na smartfonie dużą klawiaturę numeryczną!
+- **\`autocomplete="postal-code"\`**, \`"email"\`, \`"given-name"\`, \`"one-time-code"\` — pozwala menedżerom haseł i przeglądarkom wypełnić formularz jednym tapnięciem (oraz podpowiada kod SMS 2FA!).
+
+**3. Semantyczny wynik obliczeń (\`<output>\`) i grupowanie (\`<fieldset>\` / \`<legend>\`):**
+Gdy formularz wylicza na żywo cenę, rabat lub wartość suwaka, zamiast zwykłego \`<span>\` użyj **\`<output name="total" for="qty price">\`**. Czytniki ekranu rozpoznają \`<output>\` jako region \`role="status"\` i potrafią ogłaszać aktualizacje bez przerywania wpisywania.
+Dłuższe formularze zawsze dziel na logiczne sekcje (np. dane dostawy i metoda płatności) za pomocą **\`<fieldset>\`** oraz opisowego **\`<legend>\`** — w razie potrzeby pojedynczy atrybut \`<fieldset disabled>\` błyskawicznie blokuje całą grupę pól jednym kliknięciem. Ponadto natywne atrybuty \`required\`, \`minlength\` i \`pattern\` współpracują z pseudoklasą CSS \`:user-invalid\` oraz metodą \`form.checkValidity()\`, dając natychmiastowy feedback bez zewnętrznych walidatorów.`,
+      codeExamples: [
+        {
+          title: 'Formularz z <datalist>, pattern, inputmode oraz <output>',
+          language: 'html',
+          code: `<form>
+  <label for="stack">Główna technologia</label>
+  <input id="stack" name="stack" list="stack-list" autocomplete="off" required />
+  <datalist id="stack-list">
+    <option value="TypeScript"></option>
+    <option value="React"></option>
+    <option value="Node.js"></option>
+  </datalist>
+
+  <label for="zip">Kod pocztowy</label>
+  <input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{2}-[0-9]{3}" title="Format: 00-001" autocomplete="postal-code" required />
+
+  <p>Szacowany koszt: <output id="total">199 PLN</output></p>
+</form>`,
+          explanation: 'Atrybut list łączy input z <datalist>, inputmode="numeric" uruchamia klawiaturę cyfrową na mobile, pattern pilnuje formatu, a <output> semantycznie pokazuje wynik.',
+        },
+      ],
+      stepByStepGuide: [
+        { step: 1, title: 'Powiąż input z <datalist>', description: 'Nadaj polu atrybut list="tech-options" i utwórz <datalist id="tech-options"> z elementami <option>.' },
+        { step: 2, title: 'Dodaj pattern i inputmode', description: 'W polu kodu pocztowego dodaj pattern="[0-9]{2}-[0-9]{3}" oraz inputmode="numeric".' },
+        { step: 3, title: 'Dodaj element <output>', description: 'Wyświetl podsumowanie kalkulacji w znaczniku <output>.' },
+      ],
+      interactiveExercise: {
+        id: 'ex-html-16',
+        title: 'Zbuduj formularz z <datalist>, pattern, inputmode i <output>',
+        instructions: 'Uzupełnij formularz w edytorze: dodaj listę podpowiedzi <datalist> podpiętą do pola input, dopisz do pola kodu pocztowego atrybuty inputmode="numeric" i pattern="[0-9]{2}-[0-9]{3}" oraz umieść wynik w znaczniku <output>.',
+        task: 'Dodaj w formularzu <datalist>, atrybuty inputmode="numeric" oraz pattern, a także znacznik <output>.',
+        starterCode: {
+          html: '<form class="card">\n  <label for="city">Miasto dostawy</label>\n  <input id="city" name="city" placeholder="Wpisz lub wybierz..." />\n\n  <label for="zip">Kod pocztowy (00-001)</label>\n  <input id="zip" name="zip" placeholder="00-001" required />\n\n  <!-- 👇 DODAJ <datalist> ORAZ <output> I ATRYBUTY inputmode / pattern -->\n</form>\n',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.card { max-width: 460px; display: grid; gap: 10px; background: #1e293b; padding: 20px; border-radius: 14px; }\ninput { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; }\noutput { font-weight: 700; color: #38bdf8; }',
+          js: 'console.log("Waliduję zaawansowany formularz HTML5...");',
+        },
+        solutionCode: {
+          html: '<form class="card">\n  <label for="city">Miasto dostawy</label>\n  <input id="city" name="city" list="city-list" autocomplete="address-level2" placeholder="Wpisz lub wybierz..." />\n  <datalist id="city-list">\n    <option value="Warszawa"></option>\n    <option value="Kraków"></option>\n    <option value="Wrocław"></option>\n  </datalist>\n\n  <label for="zip">Kod pocztowy (00-001)</label>\n  <input id="zip" name="zip" inputmode="numeric" pattern="[0-9]{2}-[0-9]{3}" autocomplete="postal-code" placeholder="00-001" required />\n\n  <p>Koszt dostawy: <output name="shipping">0 PLN</output></p>\n</form>',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.card { max-width: 460px; display: grid; gap: 10px; background: #1e293b; padding: 20px; border-radius: 14px; }\ninput { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; }\noutput { font-weight: 700; color: #38bdf8; }',
+          js: 'console.log("Waliduję zaawansowany formularz HTML5...");',
+        },
+        hints: [
+          'Dodaj list="city-list" na polu #city oraz <datalist id="city-list"><option value="Warszawa"></option></datalist>.',
+          'Na polu #zip dopisz inputmode="numeric" oraz pattern="[0-9]{2}-[0-9]{3}".',
+          'Na dole formularza dodaj <p>Koszt dostawy: <output name="shipping">0 PLN</output></p>.',
+        ],
+        rules: [
+          { id: 'r1', description: 'Dodano listę podpowiedzi <datalist>', ruleType: 'html_tag_exists', target: 'datalist' },
+          { id: 'r2', description: 'Użyto mobilnej klawiatury inputmode="numeric"', ruleType: 'html_attr_exists', target: 'inputmode', param: 'numeric' },
+          { id: 'r3', description: 'Dodano walidację wzorcem pattern', ruleType: 'html_attr_exists', target: 'pattern' },
+          { id: 'r4', description: 'Dodano semantyczny znacznik wyniku <output>', ruleType: 'html_tag_exists', target: 'output' },
+        ],
+      },
+      independentTask: {
+        title: 'Dodaj autouzupełnianie kodu 2FA',
+        instructions: 'Dopisz w formularzu pole na jednorazowy kod SMS z atrybutami inputmode="numeric" oraz autocomplete="one-time-code".',
+        expectedOutcome: 'Na telefonach iOS i Android system podpowie kod prosto z wiadomości SMS.',
+        starterHint: 'Wpisz <input inputmode="numeric" autocomplete="one-time-code" />.',
+      },
+      quiz: [
+        {
+          id: 'q-h16-1',
+          question: 'Czym różni się <input list="..."> z <datalist> od klasycznego <select>?',
+          options: [
+            '<datalist> podpowiada opcje z listy, ale pozwala też użytkownikowi wpisać dowolną własną wartość',
+            '<datalist> blokuje klawiaturę i pozwala tylko na wybór myszką',
+            '<datalist> działa wyłącznie z polami typu checkbox',
+            'Nie ma żadnej różnicy między nimi',
+          ],
+          correctAnswer: 0,
+          explanation: '<datalist> łączy wygodę autouzupełniania z elastycznością zwykłego pola tekstowego.',
+        },
+        {
+          id: 'q-h16-2',
+          question: 'Dlaczego dla kodu pocztowego lub numeru karty często wolimy type="text" + inputmode="numeric" zamiast type="number"?',
+          options: [
+            'Zachowuje zera wiodące i myślniki, nie pokazuje strzałek inkrementacji, a na telefonie otwiera klawiaturę numeryczną',
+            'inputmode="numeric" szyfruje wartość algorytmem AES-256',
+            'type="number" nie działa w nowoczesnych przeglądarkach',
+            'inputmode automatycznie wysyła formularz metodą POST',
+          ],
+          correctAnswer: 0,
+          explanation: 'Kody pocztowe czy kody SMS to ciągi znaków (np. "00-001"), nie wartości matematyczne — inputmode daje wygodną klawiaturę bez psucia formatu.',
+        },
+      ],
+      commonMistakes: [
+        {
+          mistake: 'Brak zgodności między atrybutem list="..." na <input> a id="..." na <datalist>',
+          whyItHappens: 'Podanie atrybutu name zamiast id na elemencie <datalist>.',
+          howToFix: 'Atrybut list w <input> musi wskazywać dokładnie ten sam identyfikator, co id w <datalist>.',
+          badCode: '<input list="cities" />\n<datalist name="cities"><option value="Gdańsk"></option></datalist>',
+          goodCode: '<input list="cities" />\n<datalist id="cities"><option value="Gdańsk"></option></datalist>',
+        },
+      ],
+      practicalTask: {
+        title: 'Ulepsz formularz dostawy natywnymi atrybutami UX',
+        brief: 'Zastosuj <datalist>, inputmode, pattern i <output>, aby zminimalizować błędy użytkowników na telefonach.',
+        steps: ['Podłącz <datalist> do pola miasta', 'Dodaj inputmode="numeric" i pattern na kodzie pocztowym', 'Pokaż wynik w <output>'],
+        deliverable: 'Nowoczesny, przyjazny mobilnie formularz HTML5.',
+      },
+      completionCriteria: ['Poprawne podłączenie <datalist> i <output>', 'Konfiguracja inputmode i pattern oraz zaliczenie quizu'],
+    },
+    {
+      id: 'html-17',
+      moduleId: 2,
+      moduleTitle: 'HTML5 od Podstaw do Poziomu Zaawansowanego',
+      title: 'Nowoczesny HTML bez JS: Popover API (popover), <template> i atrybut inert',
+      slug: 'nowoczesny-html-popover-api-template-inert',
+      durationMinutes: 25,
+      xpReward: 95,
+      order: 17,
+      summary: 'Poznaj najnowsze standardy HTML używane w produkcyjnych aplikacjach: natywne wyskakujące panele Popover API (popover + popovertarget), szablony DOM (<template>) oraz blokowanie tła atrybutem inert.',
+      objectives: [
+        'Tworzyć natywne menu i dymki w warstwie Top Layer przy pomocy atrybutów popover oraz popovertarget bez JavaScriptu',
+        'Rozumieć działanie nieaktywnych szablonów <template> przygotowanych do wydajnego klonowania w DOM',
+        'Blokować interakcję klawiatury i czytników ekranu na nieaktywnej części strony za pomocą atrybutu inert',
+      ],
+      prerequisites: ['Lekcja 16: Zaawansowane formularze: <datalist>, <output>, pattern, inputmode i autocomplete'],
+      theoryMarkdown: `Przez lata stworzenie prostego menu kontekstowego, tooltipa lub powiadomienia wymagało walki z \`z-index: 9999\`, nasłuchiwania kliknięć poza oknem i ręcznego zarządzania klawiszem \`Escape\`. Nowoczesny HTML rozwiązuje te problemy natywnie!
+
+**1. Natywne Popover API (\`popover\` i \`popovertarget\`):**
+Wystarczy nadać panelowi atrybut \`popover\` oraz \`id\`, a przyciskowi atrybut \`popovertarget="id-panelu"\`. Przeglądarka automatycznie:
+- przenosi otwarty panel na najwyższą warstwę **Top Layer** (nigdy nie zostanie ucięty przez \`overflow: hidden\` ani zasłonięty przez cudzy \`z-index\`),
+- obsługuje **light dismiss** (kliknięcie poza panelem lub naciśnięcie \`Esc\` automatycznie go zamyka),
+- zamyka inne otwarte popovery typu \`auto\`, więc dwa menu nie nakładają się na siebie.
+\`\`\`html
+<button popovertarget="help-box">Pokaż skróty</button>
+<div id="help-box" popover>
+  <p>Naciśnij <strong>Ctrl+K</strong>, aby otworzyć wyszukiwarkę.</p>
+</div>
+\`\`\`
+
+**2. Szablony DOM (\`<template>\`):**
+Treść umieszczona w **\`<template>\`** jest parsowana przez przeglądarkę, ale **nie renderuje się** na ekranie, nie pobiera ukrytych obrazków ani nie uruchamia skryptów, dopóki nie sklonujesz jej w JavaScript (\`tpl.content.cloneNode(true)\`). To idealny sposób na czyste powielanie kart lub wierszy tabeli.
+
+**3. Atrybut logiczny \`inert\`:**
+Dodanie \`inert\` do kontenera (np. \`<div inert>\` dla tła pod otwartym panelem bocznym) sprawia, że przeglądarka traktuje całą gałąź jak zamrożoną: nie można w nią kliknąć, nie da się wejść tabulatorem (\`Tab\`), a czytniki ekranu ją pomijają. Jedno słowo zastępuje dziesiątki linijek kodu pułapki fokusu!`,
+      codeExamples: [
+        {
+          title: 'Panel pomocy Popover API bez JS + szablon <template>',
+          language: 'html',
+          code: `<button type="button" popovertarget="shortcuts-panel">Skróty klawiszowe</button>
+
+<aside id="shortcuts-panel" popover>
+  <h3>Przydatne skróty</h3>
+  <p>Ctrl+K — szybkie wyszukiwanie, Esc — zamknij panel.</p>
+</aside>
+
+<template id="toast-template">
+  <div class="toast">Zapisano zmiany</div>
+</template>`,
+          explanation: 'Przycisk otwiera i zamyka panel #shortcuts-panel bez ani jednej linijki JavaScriptu, a <template> bezpiecznie przechowuje gotowy wzorzec DOM.',
+        },
+      ],
+      stepByStepGuide: [
+        { step: 1, title: 'Dodaj przycisk wyzwalający', description: 'Utwórz <button popovertarget="info-pop">Otwórz panel</button>.' },
+        { step: 2, title: 'Stwórz panel z atrybutem popover', description: 'Dodaj <div id="info-pop" popover>Treść panelu</div> — ID musi pasować do popovertarget.' },
+        { step: 3, title: 'Dodaj szablon <template>', description: 'Zdefiniuj nieaktywny szablon <template id="card-tpl"> dla przyszłych kart.' },
+      ],
+      interactiveExercise: {
+        id: 'ex-html-17',
+        title: 'Zbuduj natywny panel Popover API i szablon <template>',
+        instructions: 'W edytorze dopisz przycisk z atrybutem popovertarget="tip-popover", panel o takim samym id z atrybutem popover oraz szablon <template> przechowujący wzorzec powiadomienia.',
+        task: 'Dodaj przycisk z popovertarget, element z atrybutem popover oraz znacznik <template>.',
+        starterCode: {
+          html: '<section class="demo">\n  <h2>Natywne Popover API</h2>\n  <!-- 👇 DODAJ PRZYCISK Z popovertarget="tip-popover", PANEL Z popover ORAZ <template> -->\n</section>\n',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\nbutton { background: #0284c7; color: #fff; border: 0; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }\n[popover] { background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8; border-radius: 14px; padding: 16px 20px; max-width: 320px; }',
+          js: 'console.log("Testuję Popover API i <template>...");',
+        },
+        solutionCode: {
+          html: '<section class="demo">\n  <h2>Natywne Popover API</h2>\n  <button type="button" popovertarget="tip-popover">Pokaż wskazówkę</button>\n  <div id="tip-popover" popover>\n    <p>Ten panel działa w warstwie Top Layer bez JavaScriptu!</p>\n  </div>\n  <template id="notice-template">\n    <p class="notice">Gotowy szablon powiadomienia</p>\n  </template>\n</section>',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\nbutton { background: #0284c7; color: #fff; border: 0; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }\n[popover] { background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8; border-radius: 14px; padding: 16px 20px; max-width: 320px; }',
+          js: 'console.log("Testuję Popover API i <template>...");',
+        },
+        hints: [
+          'Dodaj <button type="button" popovertarget="tip-popover">Pokaż wskazówkę</button>.',
+          'Pod przyciskiem dodaj <div id="tip-popover" popover><p>Treść panelu</p></div>.',
+          'Dopisz na końcu <template id="notice-template"><p>Wzorzec</p></template> i sprawdź kod!',
+        ],
+        rules: [
+          { id: 'r1', description: 'Dodano przycisk wyzwalający z atrybutem popovertarget', ruleType: 'html_attr_exists', target: 'popovertarget' },
+          { id: 'r2', description: 'Dodano panel z natywnym atrybutem popover', ruleType: 'html_attr_exists', target: 'popover' },
+          { id: 'r3', description: 'Zdefiniowano szablon DOM w znaczniku <template>', ruleType: 'html_tag_exists', target: 'template' },
+        ],
+      },
+      independentTask: {
+        title: 'Dodaj sekcję nieaktywną z atrybutem inert',
+        instructions: 'Dopisz obok przycisk w kontenerze <div inert><button>Zablokowany</button></div> i spróbuj w niego kliknąć lub przejść tabulatorem.',
+        expectedOutcome: 'Przeglądarka całkowicie ignoruje kliknięcia i fokus wewnątrz kontenera inert.',
+        starterHint: 'Wpisz <div inert><button>Zablokowany</button></div>.',
+      },
+      quiz: [
+        {
+          id: 'q-h17-1',
+          question: 'Co automatycznie zapewnia natywny element z atrybutem popover (tryb auto)?',
+          options: [
+            'Renderowanie w warstwie Top Layer oraz zamykanie po kliknięciu poza panelem lub naciśnięciu Esc bez pisania JS',
+            'Automatyczne zapisywanie danych w bazie SQL',
+            'Konwersję dokumentu HTML do pliku PDF',
+            'Wymuszenie ręcznego ustawiania z-index: 999999 na każdym elemencie',
+          ],
+          correctAnswer: 0,
+          explanation: 'Popover API przenosi element do Top Layer i wbudowuje obsługę light-dismiss oraz klawisza Escape.',
+        },
+        {
+          id: 'q-h17-2',
+          question: 'Jak zachowuje się zawartość umieszczona wewnątrz znacznika <template> po załadowaniu strony?',
+          options: [
+            'Jest sparsowana, lecz nie wyświetla się na stronie i nie pobiera zasobów dopóki nie zostanie sklonowana do DOM',
+            'Wyświetla się natychmiast na samym dole stopki',
+            'Jest automatycznie usuwana przez przeglądarkę jako błąd składni',
+            'Uruchamia wszystkie skrypty wewnątrz jeszcze przed <head>',
+          ],
+          correctAnswer: 0,
+          explanation: 'Element <template> przechowuje nieaktywny fragment dokumentu (DocumentFragment) gotowy do szybkiego klonowania.',
+        },
+      ],
+      commonMistakes: [
+        {
+          mistake: 'Zapomnienie o dopasowaniu wartości popovertarget do id panelu popover',
+          whyItHappens: 'Podanie nazwy klasy CSS zamiast id w atrybucie popovertarget.',
+          howToFix: 'popovertarget zawsze wskazuje dokładną wartość atrybutu id bez znaku #.',
+          badCode: '<button popovertarget="#menu">Menu</button>\n<div id="menu" popover>Opcje</div>',
+          goodCode: '<button popovertarget="menu">Menu</button>\n<div id="menu" popover>Opcje</div>',
+        },
+      ],
+      practicalTask: {
+        title: 'Zbuduj menu podpowiedzi bez JavaScriptu',
+        brief: 'Połącz popovertarget, popover oraz <template> i przetestuj otwieranie i zamykanie klawiszem Esc w podglądzie.',
+        steps: ['Dodaj przycisk popovertarget', 'Dodaj panel z atrybutem popover', 'Zdefiniuj <template>'],
+        deliverable: 'Działający panel Top Layer zbudowany czystym HTML.',
+      },
+      completionCriteria: ['Poprawne użycie popovertarget i popover', 'Dodanie <template> i zaliczenie quizu'],
+    },
+    {
+      id: 'html-18',
+      moduleId: 2,
+      moduleTitle: 'HTML5 od Podstaw do Poziomu Zaawansowanego',
+      title: 'Zaawansowany HTML: ARIA Live Regions, dane strukturalne JSON-LD (Schema.org) i bezpieczeństwo linków',
+      slug: 'zaawansowany-html-aria-live-json-ld-seo-bezpieczenstwo',
+      durationMinutes: 25,
+      xpReward: 100,
+      order: 18,
+      summary: 'Zwieńczenie modułu HTML na poziomie produkcyjnym: dynamiczne komunikaty dla czytników ekranu (aria-live, aria-expanded), karty społecznościowe Open Graph, dane strukturalne JSON-LD dla Google oraz zabezpieczenie linków zewnętrznych.',
+      objectives: [
+        'Ogłaszać dynamiczne zmiany stanu (np. zapis formularza) osobom niewidomym przez aria-live="polite" oraz role="status"',
+        'Opisywać rozwijane kontrolki stanem aria-expanded oraz powiązaniem aria-controls',
+        'Dodawać dane strukturalne Schema.org w <script type="application/ld+json"> i chronić linki zewnętrzne przez rel="noopener noreferrer"',
+      ],
+      prerequisites: ['Lekcja 17: Nowoczesny HTML bez JS: Popover API (popover), <template> i atrybut inert'],
+      theoryMarkdown: `Ostatnia lekcja modułu HTML łączy trzy filary stron klasy produkcyjnej: **zaawansowaną dostępność (WAI-ARIA)**, **techniczne SEO nowej generacji (JSON-LD)** oraz **bezpieczeństwo w przeglądarce**.
+
+**1. WAI-ARIA — pierwsza zasada i regiony dynamiczne (\`aria-live\`):**
+Pierwsza zasada ARIA brzmi: *„Jeśli istnieje natywny znacznik HTML (\`<button>\`, \`<nav>\`, \`<dialog>\`), użyj go zamiast doklejać role do \`<div>\`”*. ARIA używamy tam, gdzie sam HTML nie wystarcza — np. przy dynamicznych powiadomieniach:
+- **\`role="status"\` i \`aria-live="polite"\`**: gdy JavaScript wpisze komunikat *„Zapisano profil”*, czytnik ekranu przeczyta go spokojnie po dokończeniu bieżącego zdania (dla pilnych błędów używamy \`role="alert"\` / \`aria-live="assertive"\`).
+- **\`aria-expanded="false"\` i \`aria-controls="panel-id"\`**: informują czytnik ekranu, czy przycisk sterujący otworzył powiązany panel.
+
+**2. Techniczne SEO: Canonical, Open Graph i JSON-LD (Schema.org):**
+Wyszukiwarki i komunikatory (Messenger, LinkedIn, Slack) czytają ustrukturyzowane metadane:
+- \`<link rel="canonical" href="https://twojadomena.pl/artykul" />\` — wskazuje Google jedyny główny adres, unikając kary za duplikację treści.
+- \`<meta property="og:title" content="..." />\` — ustawia tytuł i opis karty podglądu po wklejeniu linku w social mediach.
+- **\`<script type="application/ld+json">\`** — przekazuje wyszukiwarce czysty JSON w standardzie **Schema.org** (np. \`Course\`, \`Article\`, \`FAQPage\`), co pozwala wyświetlać bogate wyniki (*Rich Snippets*) w Google!
+
+**3. Bezpieczeństwo linków zewnętrznych:**
+Przy każdym linku otwieranym w nowej karcie (\`target="_blank"\`) warto dopisać **\`rel="noopener noreferrer"\`**, aby otwarta strona zewnętrzna nie miała dostępu do obiektu \`window.opener\` ani nagłówka Referer.`,
+      codeExamples: [
+        {
+          title: 'Dostępny region statusu ARIA + dane strukturalne JSON-LD i bezpieczny link',
+          language: 'html',
+          code: `<div role="status" aria-live="polite">
+  Zapisano postęp lekcji!
+</div>
+
+<a href="https://developer.mozilla.org" target="_blank" rel="noopener noreferrer">
+  Dokumentacja MDN
+</a>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Zaawansowany HTML5"
+}
+</script>`,
+          explanation: 'aria-live="polite" powiadamia czytniki ekranu o zmianach statusu, rel="noopener noreferrer" zabezpiecza nową kartę, a JSON-LD opisuje kurs dla wyszukiwarki Google.',
+        },
+      ],
+      stepByStepGuide: [
+        { step: 1, title: 'Dodaj region statusu ARIA', description: 'Utwórz kontener z atrybutami role="status" oraz aria-live="polite".' },
+        { step: 2, title: 'Zabezpiecz link zewnętrzny', description: 'Dodaj atrybut rel="noopener noreferrer" przy linku target="_blank".' },
+        { step: 3, title: 'Dodaj blok JSON-LD', description: 'Wstaw znacznik <script type="application/ld+json"> z danymi Schema.org.' },
+      ],
+      interactiveExercise: {
+        id: 'ex-html-18',
+        title: 'Wdróż ARIA Live Region, bezpieczny link i dane JSON-LD',
+        instructions: 'Uzupełnij sekcję artykułu: dodaj powiadomienie statusu z atrybutami role="status" i aria-live="polite", dopisz rel="noopener noreferrer" do zewnętrznego linku oraz umieść blok <script type="application/ld+json"> ze schematem Schema.org.',
+        task: 'Dodaj aria-live="polite", rel="noopener noreferrer" oraz <script type="application/ld+json">.',
+        starterCode: {
+          html: '<article class="post">\n  <h1>Przewodnik po nowoczesnym HTML5</h1>\n  <a href="https://web.dev" target="_blank">Czytaj na web.dev</a>\n  <!-- 👇 DODAJ <div role="status" aria-live="polite">, rel="noopener noreferrer" ORAZ <script type="application/ld+json"> -->\n</article>\n',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.post { max-width: 560px; display: grid; gap: 14px; }\na { color: #38bdf8; }\n[role="status"] { padding: 10px 14px; border-radius: 10px; background: #064e3b; color: #a7f3d0; font-size: 0.9rem; }',
+          js: 'console.log("Audyt dostępności ARIA i SEO JSON-LD...");',
+        },
+        solutionCode: {
+          html: '<article class="post">\n  <h1>Przewodnik po nowoczesnym HTML5</h1>\n  <div role="status" aria-live="polite">Artykuł gotowy do publikacji.</div>\n  <a href="https://web.dev" target="_blank" rel="noopener noreferrer">Czytaj na web.dev</a>\n  <script type="application/ld+json">\n  {\n    "@context": "https://schema.org",\n    "@type": "Article",\n    "headline": "Przewodnik po nowoczesnym HTML5"\n  }\n  </script>\n</article>',
+          css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.post { max-width: 560px; display: grid; gap: 14px; }\na { color: #38bdf8; }\n[role="status"] { padding: 10px 14px; border-radius: 10px; background: #064e3b; color: #a7f3d0; font-size: 0.9rem; }',
+          js: 'console.log("Audyt dostępności ARIA i SEO JSON-LD...");',
+        },
+        hints: [
+          'Dodaj <div role="status" aria-live="polite">Artykuł gotowy do publikacji.</div>.',
+          'W znaczniku <a> dopisz rel="noopener noreferrer".',
+          'Na dole dodaj <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article"}</script>.',
+        ],
+        rules: [
+          { id: 'r1', description: 'Dodano region dynamiczny aria-live="polite"', ruleType: 'html_attr_exists', target: 'aria-live', param: 'polite' },
+          { id: 'r2', description: 'Zabezpieczono link zewnętrzny przez rel="noopener noreferrer"', ruleType: 'html_attr_exists', target: 'rel', param: 'noopener noreferrer' },
+          { id: 'r3', description: 'Dodano blok danych strukturalnych type="application/ld+json"', ruleType: 'html_attr_exists', target: 'type', param: 'application/ld+json' },
+        ],
+      },
+      independentTask: {
+        title: 'Dodaj przycisk z aria-expanded',
+        instructions: 'Dopisz przycisk <button aria-expanded="false" aria-controls="toc">Spis treści</button>, aby czytniki ekranu znały stan rozwijanego menu.',
+        expectedOutcome: 'Kontrolka przekazuje stan rozwinięcia i ID kontrolowanego panelu.',
+        starterHint: 'Użyj atrybutów aria-expanded="false" i aria-controls="toc".',
+      },
+      quiz: [
+        {
+          id: 'q-h18-1',
+          question: 'Do czego służy atrybut aria-live="polite" na kontenerze powiadomienia statusu?',
+          options: [
+            'Nakazuje czytnikowi ekranu przeczytać dynamicznie wstawioną wiadomość po zakończeniu bieżącej kwestii',
+            'Automatycznie odświeża całą stronę co 5 sekund',
+            'Ukrywa element przed wszystkimi użytkownikami',
+            'Zamienia div w znacznik formularza',
+          ],
+          correctAnswer: 0,
+          explanation: 'Regiony aria-live="polite" ogłaszają aktualizacje (np. „Zapisano zmiany”) bez agresywnego przerywania użytkownikowi.',
+        },
+        {
+          id: 'q-h18-2',
+          question: 'Jaką rolę pełni blok <script type="application/ld+json"> na stronie internetowej?',
+          options: [
+            'Przekazuje wyszukiwarkom ustrukturyzowane dane Schema.org (JSON-LD) na potrzeby rozszerzonych wyników Google',
+            'Wykonuje kod JavaScript szybciej niż zwykły <script>',
+            'Służy do ładowania arkuszy stylów Tailwind CSS',
+            'Blokuje indeksowanie strony przez roboty Google',
+          ],
+          correctAnswer: 0,
+          explanation: 'Przeglądarka nie uruchamia bloku application/ld+json jako JS — służy on robotom wyszukiwarek do zrozumienia encji (artykułu, kursu, FAQ).',
+        },
+      ],
+      commonMistakes: [
+        {
+          mistake: 'Używanie <div role="button"> zamiast natywnego <button>',
+          whyItHappens: 'Zbyt szybkie sięganie po ARIA bez znajomości pierwszej zasady WAI-ARIA.',
+          howToFix: 'Natywny <button> daje obsługę klawiszy Enter/Spacja i fokusu za darmo — ARIA dodawaj tylko tam, gdzie HTML nie ma własnego elementu.',
+          badCode: '<div role="button" onclick="save()">Zapisz</div>',
+          goodCode: '<button type="button" onclick="save()">Zapisz</button>',
+        },
+      ],
+      practicalTask: {
+        title: 'Zastosuj standardy produkcyjne ARIA i JSON-LD',
+        brief: 'Zabezpiecz linki zewnętrzne, dodaj dostępny status aria-live oraz dane strukturalne Schema.org.',
+        steps: ['Dodaj role="status" i aria-live="polite"', 'Dodaj rel="noopener noreferrer"', 'Dodaj blok <script type="application/ld+json">'],
+        deliverable: 'Gotowy do wdrożenia fragment artykułu zgodny z WCAG i technicznym SEO.',
+      },
+      completionCriteria: ['Poprawne użycie aria-live, rel bezpieczeństwa i JSON-LD', 'Zaliczenie quizu końcowego'],
+    },
   ],
 
   // Module 3 (CSS): 9th lesson — Tailwind CSS & Utility-First Architecture

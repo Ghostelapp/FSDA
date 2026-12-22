@@ -107,18 +107,18 @@ test('getPublicRouteSeoMetadata produces lesson-specific and guide-specific meta
   assert.equal(guideDetailMeta.description, 'Kompletne kompendium asynchroniczności w JS.');
 });
 
-test('all 96 lessons across 15 modules (including 14 HTML5 lessons) have valid interactive exercises', async () => {
+test('all 100 lessons across 15 modules (including 18 HTML5 lessons) have valid interactive exercises', async () => {
   const { MODULES_DATA } = await import('../data/modulesData');
   const { validateExerciseCodeAsync } = await import('./codeRunner');
 
   assert.equal(MODULES_DATA.length, 15);
   assert.equal(MODULES_DATA[0].lessons.length, 6);
   assert.equal(MODULES_DATA[0].lessons[0].id, 'fund-1');
-  assert.equal(MODULES_DATA[1].lessons.length, 14);
+  assert.equal(MODULES_DATA[1].lessons.length, 18);
   assert.equal(MODULES_DATA[1].lessons[0].id, 'html-7');
 
   const allLessons = MODULES_DATA.flatMap((m) => m.lessons);
-  assert.equal(allLessons.length, 96);
+  assert.equal(allLessons.length, 100);
 
   for (const lesson of allLessons) {
     assert.ok(lesson.theoryMarkdown.length > 500, `Lesson ${lesson.id} theory too short`);

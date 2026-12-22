@@ -65,11 +65,11 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
     projectBrief: 'Configuring a clean developer workspace before writing your first HTML page.',
   },
   2: {
-    title: 'HTML Foundations — Building Your First Pages from Scratch',
+    title: 'HTML5 — From Foundations to Advanced Level',
     description:
-      'Step by step, without confusing jargon and with ready hints, learn to add headings, text, lists, images, links, tables, and accessible forms.',
+      'Complete HTML5 path: from first headings, lists, images, and forms to advanced <picture>/srcset (LCP), <datalist>/<output>, Popover API, <template>, inert, ARIA Live Regions, and JSON-LD structured data.',
     categoryLabel: 'Foundations',
-    badgeName: 'HTML Foundations Master',
+    badgeName: 'HTML5 Master',
     topics: [
       'First tags: headings (h1-h6), text paragraphs (p), and strong emphasis (strong)',
       'Text formatting: italics (em), highlighting (mark), quotes (blockquote), code (code, pre), and dividers (br, hr)',
@@ -85,6 +85,10 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
       'Multimedia on the page: video player (video), audio player (audio), and vector graphics (SVG)',
       'Native interactive components: FAQ accordion (details, summary), modal dialog (dialog), and iframe',
       'Digital accessibility (WCAG / aria-label) and Google search visibility (SEO Basics)',
+      'Advanced responsive images: <picture>, <source>, srcset, sizes, and LCP priority (fetchpriority)',
+      'Advanced forms: <datalist>, <output>, pattern validation, inputmode, and autocomplete',
+      'Modern zero-JS HTML: Popover API (popover, popovertarget), <template>, and inert attribute',
+      'Advanced ARIA (aria-live, aria-expanded), Schema.org JSON-LD, and external link security',
     ],
     projectBrief:
       'Module Capstone: Your first online business card with a headline, photo, skills list, and contact form.',
@@ -363,7 +367,23 @@ export const LESSONS_META_EN: Record<string, LocalizedLessonMeta> = {
   },
   'html-5': {
     title: 'Web Accessibility (WCAG) and Google Search Visibility (SEO Basics)',
-    summary: 'Final HTML module lesson! Learn how two clean lines of metadata make your site friendly for Google search crawlers and screen readers used by blind visitors.',
+    summary: 'Learn how clean metadata and ARIA labels make your site friendly for Google search crawlers and screen readers used by blind visitors.',
+  },
+  'html-15': {
+    title: 'Advanced HTML: Responsive Images (<picture>, srcset, sizes) & LCP Performance (fetchpriority)',
+    summary: 'Serve next-gen AVIF/WebP images and adapt resolutions per viewport using <picture>, <source>, srcset, sizes, and fetchpriority="high" for fast Core Web Vitals.',
+  },
+  'html-16': {
+    title: 'Advanced Forms: <datalist>, <output>, pattern Validation, inputmode & autocomplete',
+    summary: 'Build production-grade forms with zero heavy libraries: native <datalist> autocomplete, regex pattern validation, mobile inputmode keypads, autofill tokens, and <output>.',
+  },
+  'html-17': {
+    title: 'Modern Zero-JS HTML: Popover API (popover), <template> & inert Attribute',
+    summary: 'Use modern browser-native HTML standards: Top-Layer overlays via popover and popovertarget, inert DOM templates (<template>), and background locking with inert.',
+  },
+  'html-18': {
+    title: 'Advanced HTML: ARIA Live Regions, Schema.org JSON-LD & External Link Security',
+    summary: 'Finish HTML5 at production level with screen-reader live regions (aria-live, aria-expanded), Open Graph and JSON-LD structured data, and rel="noopener noreferrer" security.',
   },
 
   // Module 2 (9)
@@ -849,6 +869,46 @@ export const CURATED_BEGINNER_AIDS_EN: Record<
       { term: '<details> & <summary>', simpleDefinition: 'Creates a native collapsible FAQ accordion with zero JavaScript required.' },
       { term: '<dialog>', simpleDefinition: 'Built-in HTML5 modal popup element supporting accessible open/close controls.' },
       { term: '<iframe src="..." title="...">', simpleDefinition: 'Safely embeds another document (such as a map or video player) inside your page.' },
+    ],
+  },
+  'html-15': {
+    analogyTitle: 'Smart Poster Warehouse (<picture> + srcset)',
+    analogyText:
+      'You would never hand a two-meter billboard to someone shopping on a smartphone. <picture> and srcset automatically serve compact WebP/AVIF versions sized for each screen while fetchpriority="high" speeds up your hero image.',
+    glossary: [
+      { term: '<picture> & <source>', simpleDefinition: 'Selects lighter AVIF/WebP formats or alternate crops depending on viewport width.' },
+      { term: 'srcset & sizes', simpleDefinition: 'Tells the browser which image widths exist and how wide the slot is.' },
+      { term: 'fetchpriority="high"', simpleDefinition: 'Signals the browser to download the primary LCP hero image first.' },
+    ],
+  },
+  'html-16': {
+    analogyTitle: 'Tailored Mobile Keypad (inputmode) & Live Calculator (<output>)',
+    analogyText:
+      'When typing a postal code on a phone, inputmode="numeric" pops up a big numeric keypad without breaking leading zeros, pattern verifies the format, and <output> announces calculated totals cleanly.',
+    glossary: [
+      { term: '<datalist>', simpleDefinition: 'Native autocomplete list linked via list="id" that still allows custom user text.' },
+      { term: 'inputmode="numeric"', simpleDefinition: 'Opens a mobile numeric keypad without the drawbacks of type="number".' },
+      { term: '<output>', simpleDefinition: 'Semantic HTML5 element representing a live calculated form result.' },
+    ],
+  },
+  'html-17': {
+    analogyTitle: 'Top-Layer Sticky Note (popover) & Frozen Background (inert)',
+    analogyText:
+      'A popover sits in the browser Top Layer so nothing can clip or cover it, and clicking outside dismisses it automatically. <template> stores reusable markup offscreen, while inert freezes background clicks and Tab focus.',
+    glossary: [
+      { term: 'popover & popovertarget', simpleDefinition: 'Native Top-Layer menus and tooltips with zero JavaScript required.' },
+      { term: '<template>', simpleDefinition: 'Inert DOM template parsed by the browser and ready for fast cloning.' },
+      { term: 'inert', simpleDefinition: 'Disables pointer events, keyboard Tab focus, and screen-reader navigation on a subtree.' },
+    ],
+  },
+  'html-18': {
+    analogyTitle: 'Polite Status Announcer (aria-live) & Google Catalog Card (JSON-LD)',
+    analogyText:
+      'aria-live="polite" reads status messages like "Saved!" to screen-reader users without cutting them off mid-sentence, while JSON-LD hands Google a structured catalog card describing your article or course.',
+    glossary: [
+      { term: 'aria-live="polite"', simpleDefinition: 'Announces dynamic DOM status updates politely to assistive technology.' },
+      { term: 'application/ld+json', simpleDefinition: 'Schema.org JSON-LD structured data powering rich search results.' },
+      { term: 'rel="noopener noreferrer"', simpleDefinition: 'Protects target="_blank" links from window.opener access and referrer leaks.' },
     ],
   },
   'html-9': {

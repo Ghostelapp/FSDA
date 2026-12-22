@@ -278,6 +278,62 @@ export const EXTRA_LESSON_QUIZZES: Record<string, QuizQuestion[]> = {
       explanation: 'Meta opis (<meta name="description">) podsumowuje zawartość strony dla wyszukiwarek i zachęca użytkowników do kliknięcia linku w wynikach SERP.',
     },
   ],
+  'html-15': [
+    {
+      id: 'q-h15-3',
+      question: 'Co mówi przeglądarce atrybut sizes="(max-width: 600px) 100vw, 50vw" połączony z srcset?',
+      options: [
+        'Określa szerokość, jaką obraz zajmie na ekranie, aby przeglądarka mogła dobrać najlepszy wariant z srcset przed pobraniem CSS',
+        'Przycina obraz w Photoshopie przed wysłaniem na serwer',
+        'Zmienia format zdjęcia z PNG na SVG',
+        'Wyłącza obsługę ekranów Retina 2x',
+      ],
+      correctAnswer: 0,
+      explanation: 'sizes pozwala parserowi HTML wybrać właściwy plik z srcset jeszcze zanim arkusz CSS zostanie w pełni sparsowany.',
+    },
+  ],
+  'html-16': [
+    {
+      id: 'q-h16-3',
+      question: 'Do czego służy semantyczny znacznik <output> w formularzach HTML5?',
+      options: [
+        'Do wyświetlania wyniku obliczeń lub operacji użytkownika (np. sumy koszyka lub wartości suwaka) z wbudowaną rolą statusu',
+        'Do wysyłania zapytań SQL prosto z przeglądarki',
+        'Do ukrywania haseł w polu tekstowym',
+        'Do pobierania plików z dysku użytkownika',
+      ],
+      correctAnswer: 0,
+      explanation: '<output> semantycznie reprezentuje wynik wyliczony na podstawie pól formularza i ma domyślną rolę ARIA status.',
+    },
+  ],
+  'html-17': [
+    {
+      id: 'q-h17-3',
+      question: 'Jak działa atrybut logiczny inert dodany do kontenera HTML (np. <main inert>)?',
+      options: [
+        'Blokuje kliknięcia, fokus klawiatury (Tab) oraz odczyt przez czytniki ekranu dla całej zawartości tego kontenera',
+        'Przyspiesza animacje CSS o 200%',
+        'Automatycznie usuwa element z pamięci RAM przeglądarki',
+        'Zmienia element w okno modalne Popover',
+      ],
+      correctAnswer: 0,
+      explanation: 'inert zamraża interaktywność i dostępność całej podgałęzi DOM — idealne do blokowania tła za panelem lub szufladą.',
+    },
+  ],
+  'html-18': [
+    {
+      id: 'q-h18-3',
+      question: 'Dlaczego przy linkach zewnętrznych otwieranych przez target="_blank" dodajemy rel="noopener noreferrer"?',
+      options: [
+        'Chroni kartę źródłową przed dostępem przez window.opener i zapobiega wyciekowi adresu w nagłówku Referer',
+        'Wymusza otwarcie strony w trybie pełnoekranowym',
+        'Zwiększa limit pamięci RAM dla nowej karty',
+        'Zastępuje certyfikat HTTPS na stronie docelowej',
+      ],
+      correctAnswer: 0,
+      explanation: 'rel="noopener noreferrer" odcina otwartą zewnętrzną kartę od window.opener oraz ukrywa nagłówek Referer.',
+    },
+  ],
 
   // ==================== MODUŁ 2: CSS3 (9 lekcji) ====================
   'css-7': [

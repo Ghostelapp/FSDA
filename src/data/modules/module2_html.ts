@@ -2,13 +2,13 @@ import { Module } from '../../types';
 
 export const MODULE_2: Module = {
   id: 2,
-  title: 'Podstawy HTML — Tworzenie Pierwszych Stron od Zera',
+  title: 'HTML5 — od Podstaw do Poziomu Zaawansowanego',
   category: 'Podstawy',
-  description: 'Najprostszy start w świat tworzenia stron! Krok po kroku, bez trudnych pojęć i z gotowymi podpowiedziami nauczysz się wstawiać tytuły, teksty, listy, zdjęcia, linki oraz formularze.',
-  badgeName: 'Mistrz Podstaw HTML',
+  description: 'Kompletna ścieżka HTML5: od pierwszych nagłówków, list, obrazów i formularzy aż po zaawansowane <picture>/srcset (LCP), <datalist>/<output>, Popover API, <template>, inert, ARIA Live Regions i dane strukturalne JSON-LD.',
+  badgeName: 'Mistrz HTML5',
   badgeIcon: 'FileCode2',
-  durationHours: 16,
-  totalXp: 960,
+  durationHours: 20,
+  totalXp: 1340,
   prerequisites: ['Brak — zaczynamy całkowicie od zera!'],
   topics: [
     'Pierwsze znaczniki: nagłówki (h1–h6), akapity tekstu (p) i pogrubienie (strong)',
@@ -25,6 +25,10 @@ export const MODULE_2: Module = {
     'Multimedia na stronie: odtwarzacz wideo (video), dźwięk (audio) i grafika wektorowa SVG',
     'Natywne komponenty interaktywne: akordeon FAQ (details, summary), okno modalne (dialog) i iframe',
     'Dostępność cyfrowa (WCAG / aria-label) i widoczność w wyszukiwarce Google (Podstawy SEO)',
+    'Zaawansowane obrazy responsywne: <picture>, <source>, srcset, sizes i priorytet LCP (fetchpriority)',
+    'Zaawansowane formularze: <datalist>, <output>, walidacja pattern, inputmode i autocomplete',
+    'Nowoczesny HTML bez JS: Popover API (popover, popovertarget), <template> i atrybut inert',
+    'Zaawansowana dostępność ARIA (aria-live, aria-expanded), JSON-LD Schema.org i bezpieczeństwo linków',
   ],
   projectBrief: 'Projekt końcowy modułu: Twoja pierwsza wizytówka internetowa z tytułem, zdjęciem, listą umiejętności i formularzem kontaktowym.',
   lessons: [

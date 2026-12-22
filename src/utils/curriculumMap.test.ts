@@ -26,7 +26,7 @@ test('computeNodeLaneOffset produces smooth winding S-curve pattern', () => {
   assert.ok(sixth.offsetPx < 0);
 });
 
-test('buildCurriculumMap builds 15 module zones and 96 nodes with accurate target and statuses', () => {
+test('buildCurriculumMap builds 15 module zones and 100 nodes with accurate target and statuses', () => {
   const firstModFirstLesson = MODULES_DATA[0].lessons[0].id;
   const firstModSecondLesson = MODULES_DATA[0].lessons[1].id;
 
@@ -38,7 +38,7 @@ test('buildCurriculumMap builds 15 module zones and 96 nodes with accurate targe
   });
 
   assert.equal(summary.zones.length, 15);
-  assert.equal(summary.totalLessonsCount, 96);
+  assert.equal(summary.totalLessonsCount, 100);
   assert.equal(summary.completedLessonsCount, 1);
   assert.equal(summary.zones[0].nodes[0].status, 'completed');
   assert.equal(summary.zones[0].nodes[0].quizScore, 100);
@@ -58,7 +58,7 @@ test('buildCurriculumMap supports category and search filtering while preserving
 
   assert.ok(summary.zones.length >= 1);
   assert.ok(summary.zones.every((z) => z.module.category === 'Bazy danych'));
-  assert.equal(summary.totalLessonsCount, 96);
+  assert.equal(summary.totalLessonsCount, 100);
 });
 
 test('getLessonTransitionContext detects module boundary crossings and next uncompleted lesson', () => {

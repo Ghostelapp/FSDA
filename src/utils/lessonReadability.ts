@@ -490,6 +490,46 @@ const CURATED_BEGINNER_AIDS: Record<
       { term: '<iframe src="..." title="...">', simpleDefinition: 'Osadza na stronie zewnętrzny element (np. mapę Google lub film z YouTube).' },
     ],
   },
+  'html-15': {
+    analogyTitle: 'Inteligentny magazyn zdjęć (<picture> + srcset)',
+    analogyText:
+      'Wyobraź sobie sklep z plakatami: klientowi w kieszeni (smartfon) nie wręczasz dwumetrowego billboardu, lecz poręczną wersję w ultralekkim formacie WebP/AVIF. <picture> i srcset robią to automatycznie w przeglądarce.',
+    glossary: [
+      { term: '<picture> i <source>', simpleDefinition: 'Pozwalają serwować lżejsze formaty AVIF/WebP lub różne kadry zależnie od szerokości ekranu.' },
+      { term: 'srcset i sizes', simpleDefinition: 'Informują przeglądarkę o dostępnych rozmiarach pliku i szerokości miejsca w układzie.' },
+      { term: 'fetchpriority="high"', simpleDefinition: 'Sygnał dla przeglądarki, by główny obraz Hero (LCP) pobrała jako pierwszy.' },
+    ],
+  },
+  'html-16': {
+    analogyTitle: 'Klawiatura szyta na miarę (inputmode) i żywy kalkulator (<output>)',
+    analogyText:
+      'Kiedy wpisujesz kod pocztowy na telefonie, nie chcesz szukać cyfr na małej klawiaturze QWERTY — inputmode="numeric" podsuwa dużą klawiaturę cyfrową, pattern pilnuje formatu, a <output> czytelnie pokazuje wynik wyliczeń.',
+    glossary: [
+      { term: '<datalist>', simpleDefinition: 'Lista podpowiedzi podpięta przez list="id" do <input>, która wciąż pozwala wpisać własny tekst.' },
+      { term: 'inputmode="numeric"', simpleDefinition: 'Otwiera mobilną klawiaturę cyfrową bez wad pola type="number".' },
+      { term: '<output>', simpleDefinition: 'Semantyczny znacznik pokazujący wyliczony wynik w formularzu.' },
+    ],
+  },
+  'html-17': {
+    analogyTitle: 'Wyskakująca karteczka na samej górze (popover) i zamrożone tło (inert)',
+    analogyText:
+      'Popover działa jak karteczka samoprzylepna przyklejona na wierzchu biurka (Top Layer) — nic jej nie zasłoni, a jedno kliknięcie obok od razu ją zdejmuje. Z kolei <template> to gotowa pieczątka czekająca w szufladzie, a inert zamraża klikanie w tło.',
+    glossary: [
+      { term: 'popover i popovertarget', simpleDefinition: 'Natywne panele i menu wyskakujące bez JavaScriptu i bez walki z z-index.' },
+      { term: '<template>', simpleDefinition: 'Niewidoczny szablon HTML gotowy do szybkiego klonowania w DOM.' },
+      { term: 'inert', simpleDefinition: 'Wyłącza kliknięcia, fokus klawiatury i czytniki ekranu dla wybranej sekcji.' },
+    ],
+  },
+  'html-18': {
+    analogyTitle: 'Lektor statusu (aria-live) i wizytówka dla robotów Google (JSON-LD)',
+    analogyText:
+      'aria-live="polite" to uprzejmy asystent, który odczytuje osobie niewidomej napis „Zapisano!” bez przerywania w pół słowa. Natomiast blok JSON-LD to uporządkowana karta katalogowa, z której Google od razu rozumie, że strona jest kursem lub artykułem.',
+    glossary: [
+      { term: 'aria-live="polite"', simpleDefinition: 'Ogłasza czytnikom ekranu dynamiczne zmiany statusu w przyjazny sposób.' },
+      { term: 'application/ld+json', simpleDefinition: 'Format danych strukturalnych Schema.org wspierający rozszerzone wyniki Google.' },
+      { term: 'rel="noopener noreferrer"', simpleDefinition: 'Zabezpiecza linki otwierane w nowej karcie przed przejęciem window.opener.' },
+    ],
+  },
   'html-9': {
     analogyTitle: 'Kartonowe pudełko przeprowadzkowe (<div>) i żółty zakreślacz (<span>)',
     analogyText:

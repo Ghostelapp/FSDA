@@ -180,11 +180,11 @@ test('checkLessonCompletionEligibility blocks self-approval until both exercise 
   assert.equal(bothPassed.missingReasons.length, 0);
 });
 
-test('All 96 lessons in MODULES_DATA (PL and EN) have valid quizzes, fail validation on starterCode, and pass 100% on solutionCode', async () => {
+test('All 100 lessons in MODULES_DATA (PL and EN) have valid quizzes, fail validation on starterCode, and pass 100% on solutionCode', async () => {
   const allLessonsPl = MODULES_DATA.flatMap((m) => m.lessons);
   const allLessonsEn = MODULES_DATA.map((m) => localizeModule(m, 'en')).flatMap((m) => m.lessons);
-  assert.equal(allLessonsPl.length, 96);
-  assert.equal(allLessonsEn.length, 96);
+  assert.equal(allLessonsPl.length, 100);
+  assert.equal(allLessonsEn.length, 100);
 
   for (const lessonsList of [allLessonsPl, allLessonsEn]) {
     for (const lesson of lessonsList) {
@@ -302,8 +302,8 @@ test('MODULES_DATA enforces sequential 1..N lesson order, pedagogical progressio
   assert.ok(dbIds.indexOf('db-4') < dbIds.indexOf('db-2'));
   assert.ok(dbIds.indexOf('db-5') < dbIds.indexOf('db-2'));
 
-  assert.equal(seenLessonIds.size, 96, 'Full Stack curriculum should have 96 lessons across 15 modules');
-  for (const id of ['html-10', 'html-11', 'html-12', 'html-13', 'html-14', 'css-9', 'js-10', 'git-6', 'sec-5', 'fullstack-4', 'fullstack-5', 'test-4', 'devops-4', 'next-4', 'career-4']) {
+  assert.equal(seenLessonIds.size, 100, 'Full Stack curriculum should have 100 lessons across 15 modules');
+  for (const id of ['html-10', 'html-11', 'html-12', 'html-13', 'html-14', 'html-15', 'html-16', 'html-17', 'html-18', 'css-9', 'js-10', 'git-6', 'sec-5', 'fullstack-4', 'fullstack-5', 'test-4', 'devops-4', 'next-4', 'career-4']) {
     assert.ok(seenLessonIds.has(id), `Expected lesson ${id} to be included in MODULES_DATA`);
   }
 
