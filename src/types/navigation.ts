@@ -26,4 +26,5 @@ export type AppTab =
   | 'flashcards'
   | 'career'
   | 'developer_career'
-  | 'roblox_junior';
+  | 'roblox_junior'
+  | 'python_course';

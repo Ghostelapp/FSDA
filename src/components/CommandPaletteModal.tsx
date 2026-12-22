@@ -43,6 +43,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({ isOpen
 
     const tools: PaletteItem[] = [
       {
+        id: 'tool-python-course',
+        title: isEn ? 'Python from Scratch (Standalone Course)' : 'Python od Zera (Osobny kurs)',
+        subtitle: isEn
+          ? '6 modules, 18 interactive lessons, in-browser Python 3 runner & playground'
+          : '6 modułów, 18 interaktywnych lekcji, edytor Python 3 w przeglądarce i piaskownica',
+        categoryLabel: isEn ? 'Course' : 'Kurs',
+        tab: 'python_course',
+      },
+      {
         id: 'tool-developer-career',
         title: 'Developer Career Simulator 1.0',
         subtitle: isEn

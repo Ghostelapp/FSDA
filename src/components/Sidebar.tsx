@@ -1,5 +1,5 @@
 import { getNextLearningLesson } from '../utils/formLessonResume';
-import { JuniorLink, NewsBadge } from './ReleaseCenter';
+import { JuniorLink, NewsBadge, PythonCourseLink } from './ReleaseCenter';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { soundManager } from '../utils/audioFx';
@@ -247,6 +247,7 @@ export const Sidebar: React.FC = () => {
 
         {renderNavGroup(isEn ? 'Learning Path' : 'Ścieżka Nauki', primaryItems)}
         <JuniorLink />
+        <PythonCourseLink />
 
         {/* Quick Interactive Lesson Tree inside Sidebar (HTML5 -> CSS3 -> JS...) */}
         <div className="pt-1.5">

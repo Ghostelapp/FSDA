@@ -1,4 +1,4 @@
-import { JuniorLink, ReleaseBell, NewsBadge } from './ReleaseCenter';
+import { JuniorLink, PythonCourseLink, ReleaseBell, NewsBadge } from './ReleaseCenter';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { calculateLevel } from '../utils/gamification';
@@ -487,6 +487,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAuthModal, onOpenCommandPa
           </div>
 
           <JuniorLink close={() => setMobileMenuOpen(false)} />
+          <PythonCourseLink close={() => setMobileMenuOpen(false)} />
           {/* Interactive Tools Group */}
           <div className="pt-2 border-t border-slate-800/80 space-y-1">
             <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">

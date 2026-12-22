@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, Gamepad2, X } from 'lucide-react';
+import { Bell, Check, Gamepad2, Terminal, X } from 'lucide-react';
 import { collection, doc, getCountFromServer, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useApp } from '../context/AppContext';
@@ -141,6 +141,38 @@ export function JuniorLink({ close }: { close?: () => void }) {
           </span>
         </span>
         <NewsBadge targets={['roblox_junior']} />
+      </button>
+    </div>
+  );
+}
+export function PythonCourseLink({ close }: { close?: () => void }) {
+  const { activeTab, setActiveTab, language } = useApp();
+  const isEn = language === 'en';
+  const isActive = activeTab === 'python_course';
+  return (
+    <div className="pt-2">
+      <button
+        type="button"
+        aria-current={isActive ? 'page' : undefined}
+        className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left w-full transition-colors ${
+          isActive
+            ? 'border-sky-400/60 bg-sky-500/20 text-white'
+            : 'border-sky-500/30 bg-sky-950/30 text-sky-100 hover:border-sky-400/60 hover:bg-sky-950/50'
+        }`}
+        onClick={() => {
+          close?.();
+          setActiveTab('python_course');
+        }}
+      >
+        <Terminal className="size-5 shrink-0 text-sky-400" aria-hidden="true" />
+        <span className="flex flex-col min-w-0">
+          <strong className="text-xs leading-tight">
+            {isEn ? 'Python Course' : 'Kurs Python'}
+          </strong>
+          <span className="text-[10px] text-sky-300/90">
+            {isEn ? 'Standalone · 18 lessons' : 'Osobny kurs · 18 lekcji'}
+          </span>
+        </span>
       </button>
     </div>
   );

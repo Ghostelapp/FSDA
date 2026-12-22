@@ -587,6 +587,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         'flashcards',
         'career',
         'roblox_junior',
+        'python_course',
         'admin',
       ];
       const params = new URLSearchParams(window.location.search);
@@ -599,6 +600,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const path = window.location.pathname || '/';
       const normalizedPath = normalizePathname(path);
       if (normalizedPath === '/junior') return 'roblox_junior';
+      if (normalizedPath === '/python') return 'python_course';
       const isAppSubdomainOrPath =
         host.startsWith('app.') ||
         host.startsWith('app-') ||
@@ -1715,6 +1717,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           'flashcards',
           'career',
           'roblox_junior',
+          'python_course',
           'admin',
         ];
         const params = new URLSearchParams(window.location.search);
@@ -1728,6 +1731,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const normalizedPath = normalizePathname(path);
         if (normalizedPath === '/junior') {
           setActiveTabState('roblox_junior');
+          return;
+        }
+        if (normalizedPath === '/python') {
+          setActiveTabState('python_course');
           return;
         }
         const isAppSubdomainOrPath =
@@ -1873,6 +1880,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         let nextUrl = '/';
         if (tab === 'roblox_junior') {
           nextUrl = '/junior';
+        } else if (tab === 'python_course') {
+          nextUrl = '/python';
         } else if (isAppSubdomain) {
           nextUrl = tab === 'dashboard' ? '/' : `/?tab=${tab}`;
         } else if (publicPath) {

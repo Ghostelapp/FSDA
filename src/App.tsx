@@ -40,6 +40,7 @@ const FlashcardsCheatSheetView = React.lazy(() => import('./components/Flashcard
 const CareerBackupView = React.lazy(() => import('./components/CareerBackupView').then(({ CareerBackupView }) => ({ default: CareerBackupView })));
 const DeveloperCareerView = React.lazy(() => import('./components/DeveloperCareerView').then(({ DeveloperCareerView }) => ({ default: DeveloperCareerView })));
 const RobloxJuniorView = React.lazy(() => import('./components/RobloxJuniorView').then(({ RobloxJuniorView }) => ({ default: RobloxJuniorView })));
+const PythonCourseView = React.lazy(() => import('./components/PythonCourseView').then(({ PythonCourseView }) => ({ default: PythonCourseView })));
 
 const MainContent: React.FC = () => {
   const { activeTab, selectedLessonId, selectedGuideSlug, allLessons, toast, dismissToast, setActiveTab, isAuthenticated, currentUser, logout, language, adSenseConfig, isLivesModalOpen, isSubModalOpen } = useApp();
@@ -242,6 +243,7 @@ const MainContent: React.FC = () => {
                   {activeTab === 'career' && <CareerBackupView />}
                   {activeTab === 'developer_career' && <DeveloperCareerView />}
                   {activeTab === 'roblox_junior' && <RobloxJuniorView />}
+                  {activeTab === 'python_course' && <PythonCourseView />}
                 </ProtectedRoute>
               )}
             </React.Suspense>

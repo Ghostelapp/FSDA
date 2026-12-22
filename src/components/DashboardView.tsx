@@ -72,6 +72,9 @@ export const DashboardView: React.FC = () => {
             <button type="button" className="text-indigo-300 underline underline-offset-4" onClick={() => setActiveTab('developer_career')}>
               {isEn ? 'Career simulator' : 'Symulator kariery'}
             </button>
+            <button type="button" className="text-sky-300 underline underline-offset-4" onClick={() => setActiveTab('python_course')}>
+              {isEn ? 'Python course (18 lessons)' : 'Kurs Python (18 lekcji)'}
+            </button>
           </div>
           {activeModule && <>
             <label className="flex flex-wrap items-center gap-3 text-sm text-slate-300">
