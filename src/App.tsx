@@ -109,7 +109,7 @@ const MainContent: React.FC = () => {
       
       {/* Top Navbar (hidden on public portal pages, which render their own header) */}
       {!isJunior && !isPublicTab(activeTab) && (
-        <div className="print:hidden">
+        <div className={isAuthenticated && activeTab === 'lesson' ? 'hidden sm:block print:hidden' : 'print:hidden'}>
           <Navbar
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}

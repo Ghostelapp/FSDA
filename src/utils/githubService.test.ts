@@ -184,6 +184,45 @@ test('submitProjectFromGithubRepo fetches tree, latest commit, files, and verifi
   assert.ok(result.submission?.matchedFiles.includes('index.html'));
 });
 
+test('TaskFlow GitHub submission verifies the state module with unrelated files present', async () => {
+  const project = PROJECTS_DATA.find(item => item.id === 'proj-4');
+  assert.ok(project);
+  const stateModule = project.sourceFiles?.find(file => file.path === 'src/state.js');
+  assert.ok(stateModule);
+  const paths = ['index.html', 'styles.css', 'src/dom.js', 'src/dragDrop.js', 'src/state.js', 'package.json'];
+  const requested: string[] = [];
+  const content: Record<string, string> = {
+    'index.html': '<main>TaskFlow</main>',
+    'styles.css': 'main { display: grid; }',
+    'src/state.js': stateModule.code,
+    'package.json': '{"type":"module"}',
+    'src/dom.js': 'import { TaskManager } from "./state.js";',
+    'src/dragDrop.js': 'export const startDrag = () => {};',
+  };
+
+  const fakeFetch: typeof fetch = async input => {
+    const { pathname } = new URL(String(input));
+    if (pathname === '/repos/jan-dev/taskflow') return jsonResponse({
+      full_name: 'jan-dev/taskflow', html_url: 'https://github.com/jan-dev/taskflow', default_branch: 'main',
+    });
+    if (pathname.endsWith('/commits')) return jsonResponse([{ sha: 'abc1234567890def' }]);
+    if (pathname.endsWith('/git/trees/main')) return jsonResponse({
+      tree: paths.map(path => ({ type: 'blob', path })),
+    });
+    if (pathname.includes('/contents/')) {
+      const file = pathname.split('/contents/')[1];
+      requested.push(file);
+      if (content[file]) return jsonResponse({ content: content[file] });
+    }
+    return jsonResponse({}, 404);
+  };
+
+  const result = await submitProjectFromGithubRepo(project, 'jan-dev/taskflow', { fetchFn: fakeFetch });
+  assert.equal(result.submission?.status, 'verified');
+  assert.equal(result.validationSummary?.allPassed, true);
+  assert.deepEqual(requested, ['index.html', 'styles.css', 'src/state.js']);
+});
+
 test('sanitizeGithubIntegrationForPersistence bounds arrays and strips excess lengths', () => {
   const manyRepos = Array.from({ length: 45 }, (_, idx) => ({
     id: idx + 1,

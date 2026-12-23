@@ -7,6 +7,7 @@ import {
 } from '../types';
 import {
   getProjectInteractiveExercise,
+  getTaskFlowRepositoryScript,
   validateExerciseCode,
   ValidationSummary,
 } from './codeRunner';
@@ -642,10 +643,13 @@ export async function submitProjectFromGithubRepo(
     // Pick up to 6 priority source files to inspect code requirements
     const htmlCandidates = allRepoFiles.filter((p) => /\.html?$/i.test(p)).slice(0, 2);
     const cssCandidates = allRepoFiles.filter((p) => /\.(css|scss)$/i.test(p)).slice(0, 2);
-    const jsCandidates = allRepoFiles
+    const taskFlowState = project.id === 'proj-4'
+      ? allRepoFiles.find(path => /(^|\/)src\/state\.js$/.test(path))
+      : undefined;
+    const jsCandidates = taskFlowState ? [taskFlowState] : allRepoFiles
       .filter((p) => /\.(js|jsx|ts|tsx)$/i.test(p) && !p.endsWith('.d.ts'))
       .slice(0, 3);
-    const configCandidates = allRepoFiles
+    const configCandidates = project.id === 'proj-4' ? [] : allRepoFiles
       .filter((p) => /(^|\/)(package\.json|dockerfile|docker-compose\.ya?ml|prisma\/schema\.prisma)$/i.test(p))
       .slice(0, 2);
 
@@ -677,7 +681,8 @@ export async function submitProjectFromGithubRepo(
       } else if (/\.(css|scss)$/i.test(filePath)) {
         cssParts.push(decoded);
       } else {
-        jsParts.push(`// File: ${filePath}\n${decoded}`);
+        const script = filePath === taskFlowState ? getTaskFlowRepositoryScript(decoded) : decoded;
+        jsParts.push(`// File: ${filePath}\n${script}`);
       }
     }
 

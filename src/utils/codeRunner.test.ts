@@ -10,6 +10,7 @@ import {
   checkLessonCompletionEligibility,
   evaluateLessonQuiz,
   getProjectInteractiveExercise,
+  getTaskFlowRepositoryScript,
 } from './codeRunner';
 import { InteractiveExercise } from '../types';
 import { MODULES_DATA } from '../data/modulesData';
@@ -650,4 +651,27 @@ test('SQL validates required relations and a real trial debit in a separate roll
   assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance - 5 WHERE id = 1;', '')), false);
   assert.equal(await check(transfer, sql.replace('ROLLBACK;', 'COMMIT;')), false);
   assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance + 25', 'COMMIT;\nBEGIN;\nUPDATE accounts SET balance = balance + 25')), false);
+});
+
+test('TaskFlow validates board behavior and persisted state across reopenings', () => {
+  const project = PROJECTS_DATA.find(item => item.id === 'proj-4');
+  assert.ok(project);
+  const exercise = getProjectInteractiveExercise(project);
+  const correct = exercise.solutionCode;
+  assert.ok(correct);
+  assert.equal(validateExerciseCode(exercise, correct).allPassed, true);
+  assert.equal(validateExerciseCode(exercise, exercise.starterCode).allPassed, false);
+
+  const stateModule = project.sourceFiles?.find(file => file.path === 'src/state.js');
+  assert.ok(stateModule);
+  const fromRepository = { ...correct, js: getTaskFlowRepositoryScript(stateModule.code) };
+  assert.equal(validateExerciseCode(exercise, fromRepository).allPassed, true);
+
+  const missingPersistence = { ...correct, js: correct.js.replace('storage.setItem(key, JSON.stringify(tasks));', '') };
+  const withoutSave = validateExerciseCode(exercise, missingPersistence);
+  assert.equal(withoutSave.results.find(result => result.id === 'p4-s3')?.passed, false);
+
+  const wrongMove = { ...correct, js: correct.js.replace('task.status = status;', 'task.status = "todo";') };
+  const withoutMove = validateExerciseCode(exercise, wrongMove);
+  assert.equal(withoutMove.results.find(result => result.id === 'p4-s2')?.passed, false);
 });

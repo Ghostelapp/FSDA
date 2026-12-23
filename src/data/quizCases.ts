@@ -105,6 +105,40 @@ const cases: Record<string, string> = {
   'career-3': "Daily,Retrospective,Planning,Review|Codzienna synchronizacja zespołu/Daily team synchronization|Omówienie usprawnień procesu/Discuss process improvements|Ustalenie celu nadchodzącego sprintu/Define upcoming sprint goal",
 };
 
+// Keep the first case's ID, options and correct index during staggered web/Functions deploys.
+const appliedFirstCases: Record<string, { question: [string, string]; explanation: [string, string] }> = {
+  'html-7': {
+    question: [
+      'W kodzie `<p>TaskFlow</p>` tytuł strony jest zwykłym akapitem. Który znacznik nada mu znaczenie głównego nagłówka?',
+      'In `<p>TaskFlow</p>`, the page title is a regular paragraph. Which element makes it the main heading?',
+    ],
+    explanation: [
+      '`h1` oznacza główny nagłówek. `strong` może wyróżnić słowo, ale nie tworzy nagłówka.',
+      '`h1` marks the main heading. `strong` marks important text but does not create a heading.',
+    ],
+  },
+  'css-7': {
+    question: [
+      'Karta ma `background-color: navy`. Chcesz ustawić białe litery i zachować granatowe tło. Którą właściwość zmienisz?',
+      'A card has `background-color: navy`. Which property makes the text white while keeping the navy background?',
+    ],
+    explanation: [
+      '`color: white` zmienia litery. `background-color` dotyczy tła karty.',
+      '`color: white` changes the text. `background-color` controls the card background.',
+    ],
+  },
+  'js-1': {
+    question: [
+      'Na tablicy są 3 zadania. Kod wykonuje `let tasks = 3; tasks = tasks + 2; console.log(tasks);`. Co wypisze konsola?',
+      'The board has 3 tasks. The code runs `let tasks = 3; tasks = tasks + 2; console.log(tasks);`. What does the console print?',
+    ],
+    explanation: [
+      '`tasks` jest liczbą, więc `+ 2` wykonuje dodawanie. Wynik to 5.',
+      '`tasks` holds a number, so `+ 2` adds to it. The result is 5.',
+    ],
+  },
+};
+
 export function quizCases(id: string, language: 'pl' | 'en'): QuizQuestion[] {
   const [values, ...scenarios] = cases[id].split('|');
   const choices = values.split(',');
@@ -113,16 +147,18 @@ export function quizCases(id: string, language: 'pl' | 'en'): QuizQuestion[] {
   const prompts = scenarios.map(pair => pair.split('/')[en ? 1 : 0] ?? pair);
   return prompts.map((prompt, index) => {
     const contrast = (index + 1) % prompts.length;
+    const appliedCase = index === 0 ? appliedFirstCases[id] : undefined;
+    const localeIndex = en ? 1 : 0;
     return {
       id: id + '-case-' + index,
-      question: (expressions
+      question: appliedCase?.question[localeIndex] ?? ((expressions
         ? en ? 'Evaluate the last expression: ' : 'Oblicz wartość ostatniego wyrażenia: '
-        : en ? 'Choose the matching option: ' : 'Wybierz pasującą odpowiedź: ') + prompt,
+        : en ? 'Choose the matching option: ' : 'Wybierz pasującą odpowiedź: ') + prompt),
       options: [...choices],
       correctAnswer: index,
-      explanation: expressions
+      explanation: appliedCase?.explanation[localeIndex] ?? (expressions
         ? prompt + ' → ' + choices[index] + '. ' + (en ? 'Compare with ' : 'Porównaj z ') + prompts[contrast] + ' → ' + choices[contrast] + '.'
-        : choices[index] + ' — ' + prompt + '. ' + (en ? 'Compare: ' : 'Porównaj: ') + choices[contrast] + ' — ' + prompts[contrast] + '.',
+        : choices[index] + ' — ' + prompt + '. ' + (en ? 'Compare: ' : 'Porównaj: ') + choices[contrast] + ' — ' + prompts[contrast] + '.'),
     };
   });
 }

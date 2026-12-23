@@ -146,6 +146,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     const detectedMode = detectExerciseRuntimeMode(tiered);
     setActiveFileTab(tiered.sqlLesson ? 'js' : detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode }));
     setActiveOutputTab(tiered.sqlLesson ? 'tests' : 'preview');
+    setShowMobileCode(true);
     setShowHints(false);
     setHintIndex(0);
     setShowSolutionModal(false);
@@ -786,16 +787,29 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       )}
 
-      {mobileWorkshop && <div className="flex border-b border-slate-700 xl:hidden">
-        {(['code', 'preview', 'tests'] as const).map(pane => {
-          const selected = pane === 'code' ? showMobileCode : !showMobileCode && activeOutputTab === pane;
-          return <button type="button" key={pane} aria-pressed={selected}
-            className={`min-h-11 flex-1 text-sm font-semibold ${selected ? 'border-b-2 border-teal-400 text-teal-200' : 'text-slate-300'}`}
-            onClick={() => { setShowMobileCode(pane === 'code'); if (pane !== 'code') setActiveOutputTab(pane); }}>
-            {pane === 'code' ? (isEn ? 'Code' : 'Kod') : pane === 'preview' ? (isEn ? 'Preview' : 'Podgląd') : (isEn ? 'Test results' : 'Wynik testu')}
-          </button>;
-        })}
-      </div>}
+      {mobileWorkshop && (
+        <div role="group" aria-label={isEn ? 'Editor panels' : 'Panele edytora'} className="flex border-b border-slate-700 xl:hidden">
+          {(isSql ? ['code', 'tests'] as const : ['code', 'preview', 'tests', 'console'] as const).map(pane => {
+            const selected = pane === 'code' ? showMobileCode : !showMobileCode && activeOutputTab === pane;
+            const labels = {
+              code: isEn ? 'Code' : 'Kod',
+              preview: isEn ? 'Preview' : 'Podgląd',
+              tests: isEn ? 'Results' : 'Wynik',
+              console: isEn ? 'Console' : 'Konsola',
+            };
+            return (
+              <button type="button" key={pane} aria-pressed={selected}
+                className={`min-h-11 flex-1 px-1 text-xs font-semibold ${selected ? 'border-b-2 border-teal-400 text-teal-200' : 'text-slate-300'}`}
+                onClick={() => {
+                  setShowMobileCode(pane === 'code');
+                  if (pane !== 'code') setActiveOutputTab(pane);
+                }}>
+                {labels[pane]}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {/* Editor & Output Split Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-800 min-h-[420px]">
         {/* LEFT COLUMN: Code Tabs & Interactive Syntax-Colored Editor */}
@@ -980,7 +994,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
         {/* RIGHT COLUMN: Output (Preview / Tests / Colorized Console) */}
         <div className={`flex-col bg-slate-950/60 ${mobileWorkshop && showMobileCode ? "hidden xl:flex" : "flex"}`}>
-          <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3">
+          <div className={`${mobileWorkshop ? 'hidden xl:flex' : 'flex'} items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3`}>
             <div className="flex items-center gap-1">
               <button
                 type="button"
