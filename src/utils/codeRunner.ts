@@ -1338,6 +1338,12 @@ const PROJECT_VERIFICATION_EN: Record<
   },
 };
 
+// The repository's state module is self-contained. Run its declarations as a
+// script in the same isolated runner used by the in-app workshop.
+export function getTaskFlowRepositoryScript(source: string): string {
+  return source.replace(/^([ \t]*)export[ \t]+(?=(?:class|function|const|let)[ \t])/gm, '$1');
+}
+
 export function getProjectInteractiveExercise(
   project: Project,
   language: AppLanguage = 'pl'

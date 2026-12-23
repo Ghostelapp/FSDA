@@ -1433,16 +1433,17 @@ const VALID_STATUSES = ['todo', 'in-progress', 'done'];
 const VALID_PRIORITIES = ['low', 'medium', 'high'];
 
 export class TaskManager {
-  constructor() {
+  constructor(storage = localStorage, seedDemoTasks = true) {
+    this.storage = storage;
     let saved = null;
     try {
-      saved = localStorage.getItem(KANBAN_KEY);
+      saved = this.storage.getItem(KANBAN_KEY);
     } catch {
       saved = null;
     }
     this.tasks = saved
       ? JSON.parse(saved)
-      : [
+      : seedDemoTasks ? [
           {
             id: 't-1',
             title: 'Skonfigurować repozytorium Git',
@@ -1467,12 +1468,12 @@ export class TaskManager {
             dueDate: '2026-11-25',
             status: 'done',
           },
-        ];
+        ] : [];
   }
 
   save() {
     try {
-      localStorage.setItem(KANBAN_KEY, JSON.stringify(this.tasks));
+      this.storage.setItem(KANBAN_KEY, JSON.stringify(this.tasks));
     } catch {
       // Ignore storage errors
     }
@@ -1481,8 +1482,12 @@ export class TaskManager {
   addTask({ title, description = '', priority = 'medium', dueDate = '' }) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) return null;
+    const baseId = 't-' + Date.now();
+    let id = baseId;
+    let suffix = 1;
+    while (this.tasks.some(task => task.id === id)) id = baseId + '-' + suffix++;
     const task = {
-      id: 't-' + Date.now(),
+      id,
       title: cleanTitle,
       description: String(description || '').trim(),
       priority: VALID_PRIORITIES.includes(priority) ? priority : 'medium',
@@ -1508,11 +1513,12 @@ export class TaskManager {
   }
 
   moveTask(taskId, nextStatus) {
-    if (!VALID_STATUSES.includes(nextStatus)) return;
+    if (!VALID_STATUSES.includes(nextStatus)) return false;
     const target = this.tasks.find((t) => t.id === taskId);
-    if (!target) return;
+    if (!target) return false;
     target.status = nextStatus;
     this.save();
+    return true;
   }
 
   deleteTask(taskId) {
@@ -1565,6 +1571,22 @@ export class TaskManager {
     this.save();
     return sanitized.length;
   }
+}
+
+// The workshop uses the same state manager without the demo cards.
+export function createTaskBoard(storage) {
+  const manager = new TaskManager(storage, false);
+  return {
+    addTask: title => manager.addTask({ title }),
+    moveTask: (id, status) => {
+      if (!['todo', 'doing', 'done'].includes(status)) return false;
+      return manager.moveTask(id, status === 'doing' ? 'in-progress' : status);
+    },
+    listTasks: () => manager.tasks.map(task => ({
+      ...task,
+      status: task.status === 'in-progress' ? 'doing' : task.status,
+    })),
+  };
 }`,
     },
     {

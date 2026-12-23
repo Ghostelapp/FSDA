@@ -10,6 +10,7 @@ import {
   checkLessonCompletionEligibility,
   evaluateLessonQuiz,
   getProjectInteractiveExercise,
+  getTaskFlowRepositoryScript,
 } from './codeRunner';
 import { InteractiveExercise } from '../types';
 import { MODULES_DATA } from '../data/modulesData';
@@ -660,6 +661,11 @@ test('TaskFlow validates board behavior and persisted state across reopenings', 
   assert.ok(correct);
   assert.equal(validateExerciseCode(exercise, correct).allPassed, true);
   assert.equal(validateExerciseCode(exercise, exercise.starterCode).allPassed, false);
+
+  const stateModule = project.sourceFiles?.find(file => file.path === 'src/state.js');
+  assert.ok(stateModule);
+  const fromRepository = { ...correct, js: getTaskFlowRepositoryScript(stateModule.code) };
+  assert.equal(validateExerciseCode(exercise, fromRepository).allPassed, true);
 
   const missingPersistence = { ...correct, js: correct.js.replace('storage.setItem(key, JSON.stringify(tasks));', '') };
   const withoutSave = validateExerciseCode(exercise, missingPersistence);
