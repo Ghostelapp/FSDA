@@ -1,3 +1,4 @@
+import { LessonQuickPractice } from './LessonQuickPractice';
 import { CourseStudio } from './CourseStudio';
 import { schedule } from "../utils/lessonReview";
 import { LessonScene } from './LessonScene';
@@ -106,6 +107,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     }
     return order;
   }), [lesson.id, attempt]);
+  const [quizQuestionIndex, setQuizQuestionIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizScore, setQuizScore] = useState<number | null>(null);
@@ -137,6 +139,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
 
   // Synchronize states when switching lessons
   useEffect(() => {
+    setQuizQuestionIndex(0);
     setQuizAnswers({});
     setQuizSubmitted(false);
     setQuizScore(null);
@@ -302,6 +305,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
       setIsLivesModalOpen(true);
       return;
     }
+    setQuizQuestionIndex(0);
     setQuizAnswers({});
     setQuizSubmitted(false);
     setAttempt(n => n + 1);
@@ -413,9 +417,12 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     stageSteps.findIndex((s) => s.id === stepFilter)
   );
 
+  const activeQuizIndex = Math.min(quizQuestionIndex, Math.max(0, lesson.quiz.length - 1));
+  const isLastQuizQuestion = activeQuizIndex === lesson.quiz.length - 1;
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6">
-      {/* Minimal Single-Row Top Bar (Coddy-style) */}
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:py-6 space-y-4 sm:space-y-6">
+      {/* Lesson navigation and reading controls */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/70">
         <button
           type="button"
@@ -521,7 +528,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               </p>
 
               <div className="space-y-1.5">
-                <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
+                <h1 className="text-xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
                   <RichInlineText text={lesson.title} />
                 </h1>
                 <p className="text-sm sm:text-[15px] text-slate-400 leading-relaxed max-w-[66ch]">
@@ -533,9 +540,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
               <div
                 role="group"
                 aria-label={isEn ? 'Lesson sections' : 'Sekcje lekcji'}
-                className="flex items-center justify-between gap-2 border-b border-slate-800/80 overflow-x-auto pt-1"
+                className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800/80 pt-1"
               >
-                <div className="flex items-center gap-4 sm:gap-6">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 sm:gap-x-6">
                   {stageSteps.map((tab) => {
                     const active = stepFilter === tab.id;
                     const showCheck =
@@ -547,7 +554,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                         type="button"
                         onClick={() => handleStepChange(tab.id)}
                         aria-pressed={active}
-                        className={`inline-flex items-center gap-1.5 pb-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 min-h-11 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
                             ? 'border-indigo-500 text-white'
                             : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -564,7 +571,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                   type="button"
                   onClick={() => handleStepChange(stepFilter === 'all' ? '1-teoria' : 'all')}
                   aria-pressed={stepFilter === 'all'}
-                  className={`pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-11 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     stepFilter === 'all'
                       ? 'border-indigo-500 text-white'
                       : 'border-transparent text-slate-500 hover:text-slate-300'
@@ -574,6 +581,15 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 </button>
               </div>
             </header>
+
+            {stepFilter === '1-teoria' && (
+              <LessonQuickPractice
+                key={lesson.id}
+                lessonId={lesson.id}
+                isEn={isEn}
+                onStart={() => handleStepChange('3-cwiczenie', true)}
+              />
+            )}
 
             {formPilot && stepFilter === '1-teoria' && (
               <CourseFormDemo isEn={isEn} onStart={() => handleStepChange('3-cwiczenie', true)} />
@@ -1178,7 +1194,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                       exercise={lesson.interactiveExercise}
                       defaultDifficulty={lessonDifficulty}
                       savedCode={editorCodeDraft}
-                      mobileWorkshop={formPilot}
+                      mobileWorkshop
                       onCodeChange={(nextCode) => {
                         setEditorCodeDraft(nextCode);
                         if (formPilot) storeFormProgress(currentUser.id, 'draft', JSON.stringify(nextCode));
@@ -1209,6 +1225,13 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                         }
                       }}
                     />
+
+                    {lesson.id === 'js-10' && (
+                      <button type="button" onClick={() => setActiveTab('projects', undefined, 'proj-4')}
+                        className="min-h-11 rounded-lg border border-indigo-500/40 px-4 text-sm font-semibold text-indigo-300 hover:bg-indigo-500/10">
+                        {isEn ? 'Build the TaskFlow project' : 'Zbuduj projekt TaskFlow'}
+                      </button>
+                    )}
 
                     {formPilot && (
                       <FormRequirement
@@ -1386,7 +1409,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                             const selected = quizAnswers[q.id];
 
                             return (
-                              <div key={q.id} className="py-5 first:pt-2 space-y-3">
+                              <div key={q.id} className={`py-5 first:pt-2 space-y-3 ${stepFilter !== 'all' && qIdx !== activeQuizIndex ? 'hidden sm:block' : ''}`}>
                                 <p className="text-sm sm:text-[15px] font-medium text-white leading-snug">
                                   <span className="text-indigo-400 font-mono text-xs mr-2 tabular-nums">
                                     {qIdx + 1}.
@@ -1421,6 +1444,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                                         key={oIdx}
                                         type="button"
                                         onClick={() => handleSelectQuizOption(q.id, oIdx)}
+                                        aria-pressed={isSelected}
                                         className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-colors flex items-center justify-between gap-3 cursor-pointer ${btnStyle}`}
                                       >
                                         <span>{renderInlineTokens(parseInlineTokens(opt))}</span>
@@ -1448,7 +1472,25 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                           })}
                         </div>
 
-                        <div className="flex items-center justify-end gap-3 pt-2">
+                        {stepFilter !== 'all' && lesson.quiz.length > 1 && (
+                          <nav aria-label={isEn ? 'Quiz questions' : 'Pytania quizu'} className="flex items-center justify-between gap-2 sm:hidden">
+                            <button type="button" disabled={activeQuizIndex === 0}
+                              onClick={() => setQuizQuestionIndex(activeQuizIndex - 1)}
+                              className="min-h-11 rounded-lg border border-slate-700 px-3 text-sm disabled:opacity-40">
+                              {isEn ? 'Back' : 'Wstecz'}
+                            </button>
+                            <span className="text-sm tabular-nums text-slate-300" aria-live="polite">
+                              {activeQuizIndex + 1}/{lesson.quiz.length}
+                            </span>
+                            <button type="button"
+                              disabled={isLastQuizQuestion || quizAnswers[lesson.quiz[activeQuizIndex].id] === undefined}
+                              onClick={() => setQuizQuestionIndex(activeQuizIndex + 1)}
+                              className="min-h-11 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white disabled:opacity-40">
+                              {isEn ? 'Next' : 'Dalej'}
+                            </button>
+                          </nav>
+                        )}
+                        <div className={`items-center justify-end gap-3 pt-2 ${stepFilter === 'all' || isLastQuizQuestion || quizSubmitted ? 'flex' : 'hidden sm:flex'}`}>
                           {quizSubmitted ? (
                             <button
                               type="button"

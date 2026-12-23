@@ -837,27 +837,126 @@ const PROJECT_VERIFICATION_SPECS: Record<string, InteractiveExercise> = {
   },
   'proj-4': {
     id: 'verify-proj-4',
-    title: 'Weryfikacja Projektu #4: TaskFlow — Tablica Kanban z Zapisem Danych',
-    instructions: 'Zbuduj tablicę Kanban z obsługą przeciągania (draggable="true"), zarządzaniem stanem zadań w JS oraz serializacją JSON.stringify do LocalStorage.',
-    task: 'Dodaj atrybut draggable="true" w HTML oraz użyj JSON.stringify i localStorage w JS.',
+    title: 'TaskFlow — działający model tablicy',
+    instructions: 'Zbuduj createTaskBoard(storage), które zwraca addTask(title), moveTask(id, status) i listTasks(). addTask zwraca zadanie { id, title, status: "todo" } albo null dla pustego tytułu. moveTask zwraca true po poprawnej zmianie i false dla nieznanego ID lub statusu. Statusy to todo, doing i done. Zapisuj zmiany w storage i odczytaj je przy tworzeniu kolejnej tablicy.',
+    task: 'Dodaj zadanie, przenieś je do innej kolumny i odtwórz stan z pamięci po ponownym uruchomieniu.',
     starterCode: {
-      html: `<div class="board">\n  <div class="column" id="todo">\n    <h3>Do zrobienia</h3>\n    <!-- Etap 3: Dodaj kartę zadania z atrybutem draggable="true" -->\n  </div>\n</div>`,
-      css: `.board { display: flex; gap: 16px; }\n.column { background: #f1f5f9; padding: 16px; border-radius: 8px; min-width: 200px; }`,
-      js: `const tasks = [{ id: 1, title: 'Skonfigurować projekt', status: 'todo' }];\n// Etap 1 i 2: Zapisz tablicę tasks w localStorage przy użyciu JSON.stringify`,
+      html: '<main><h1>TaskFlow</h1></main>',
+      css: 'body { font-family: system-ui, sans-serif; padding: 1rem; }',
+      js: `function createTaskBoard(storage) {
+  function addTask(title) {
+    // Normalize the title, create a task and save the board.
+    return null;
+  }
+
+  function moveTask(id, status) {
+    // Check the task and status before updating the board.
+    return false;
+  }
+
+  function listTasks() {
+    return [];
+  }
+
+  return { addTask, moveTask, listTasks };
+}`,
     },
     solutionCode: {
-      html: `<div class="board">\n  <div class="column" id="todo">\n    <h3>Do zrobienia</h3>\n    <div class="task-card" draggable="true">Skonfigurować projekt</div>\n  </div>\n</div>`,
-      css: `.board { display: flex; gap: 16px; }\n.column { background: #f1f5f9; padding: 16px; border-radius: 8px; min-width: 200px; }`,
-      js: `const tasks = [{ id: 1, title: 'Skonfigurować projekt', status: 'todo' }];\nfunction saveBoard() {\n  localStorage.setItem('kanban_tasks', JSON.stringify(tasks));\n}\nsaveBoard();`,
+      html: '<main><h1>TaskFlow</h1></main>',
+      css: 'body { font-family: system-ui, sans-serif; padding: 1rem; }',
+      js: `function createTaskBoard(storage) {
+  const key = 'taskflow-tasks';
+  const tasks = JSON.parse(storage.getItem(key) ?? '[]');
+  let nextId = tasks.reduce((max, task) => Math.max(max, task.id), 0) + 1;
+
+  function save() {
+    storage.setItem(key, JSON.stringify(tasks));
+  }
+
+  function addTask(title) {
+    const clean = title.trim();
+    if (!clean) return null;
+    const task = { id: nextId++, title: clean, status: 'todo' };
+    tasks.push(task);
+    save();
+    return { ...task };
+  }
+
+  function moveTask(id, status) {
+    const task = tasks.find(item => item.id === id);
+    if (!task || !['todo', 'doing', 'done'].includes(status)) return false;
+    task.status = status;
+    save();
+    return true;
+  }
+
+  function listTasks() {
+    return tasks.map(task => ({ ...task }));
+  }
+
+  return { addTask, moveTask, listTasks };
+}`,
     },
     hints: [
-      'Dodaj w HTML element z atrybutem draggable="true".',
-      'W JS użyj JSON.stringify(tasks) oraz localStorage.setItem(...).',
+      'Tytuł oczyść przez trim(). Zwróć null, jeśli po usunięciu spacji jest pusty.',
+      'Zapisz listę po dodaniu lub przeniesieniu zadania. Użyj tego samego klucza przy odczycie i zapisie.',
+      'Po odczycie zapisanych zadań wygeneruj ID, które jeszcze nie występuje na tablicy.',
     ],
     rules: [
-      { id: 'p4-s1', description: 'Etap 1: Serializacja stanu tablicy (JSON.stringify)', ruleType: 'js_contains', target: 'json.stringify' },
-      { id: 'p4-s2', description: 'Etap 2: Trwały zapis zadań w localStorage', ruleType: 'js_contains', target: 'localstorage' },
-      { id: 'p4-s3', description: 'Etap 3: Karta zadania z obsługą HTML5 Drag & Drop (draggable="true")', ruleType: 'html_attr_exists', target: 'draggable', param: 'true' },
+      {
+        id: 'p4-s1',
+        description: 'Dodaje zadanie do todo i odrzuca pusty tytuł.',
+        ruleType: 'js_runtime_assert',
+        target: `(() => {
+          const board = createTaskBoard({ getItem: () => null, setItem() {} });
+          if (board.addTask('   ') !== null) return false;
+          const task = board.addTask('  Napraw menu  ');
+          const second = board.addTask('Write a test');
+          const tasks = board.listTasks();
+          return task?.title === 'Napraw menu' && task.status === 'todo' &&
+            task.id != null && second?.id != null && second.id !== task.id &&
+            tasks.length === 2 && tasks.some(item => item.id === task.id);
+        })()`,
+      },
+      {
+        id: 'p4-s2',
+        description: 'Przenosi wskazane zadanie i odrzuca błędny status lub ID.',
+        ruleType: 'js_runtime_assert',
+        target: `(() => {
+          const board = createTaskBoard({ getItem: () => null, setItem() {} });
+          const first = board.addTask('First');
+          const second = board.addTask('Second');
+          if (!first || !second || board.moveTask(second.id, 'doing') !== true ||
+              board.moveTask(second.id, 'done') !== true ||
+              board.moveTask(second.id, 'missing-column') !== false ||
+              board.moveTask('unknown-id', 'done') !== false) return false;
+          const tasks = board.listTasks();
+          return tasks.length === 2 && tasks.find(task => task.id === first.id)?.status === 'todo' &&
+            tasks.find(task => task.id === second.id)?.status === 'done';
+        })()`,
+      },
+      {
+        id: 'p4-s3',
+        description: 'Po ponownym utworzeniu tablicy odczytuje zadanie i jego kolumnę z pamięci.',
+        ruleType: 'js_runtime_assert',
+        target: `(() => {
+          const values = new Map();
+          const storage = {
+            getItem: key => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, String(value)),
+          };
+          const board = createTaskBoard(storage);
+          const task = board.addTask('Review changes');
+          if (!task || board.moveTask(task.id, 'doing') !== true) return false;
+          const reopened = createTaskBoard(storage);
+          const restored = reopened.listTasks();
+          if (restored.length !== 1 || restored[0].id !== task.id ||
+              restored[0].title !== task.title || restored[0].status !== 'doing') return false;
+          const next = reopened.addTask('Next task');
+          return next?.id != null && next.id !== task.id &&
+            createTaskBoard(storage).listTasks().length === 2;
+        })()`,
+      },
     ],
   },
   'proj-5': {
@@ -1116,17 +1215,18 @@ const PROJECT_VERIFICATION_EN: Record<
     },
   },
   'proj-4': {
-    title: 'Project #4 Verification: TaskFlow Kanban Board',
-    instructions: 'Build a Kanban board supporting drag and drop (draggable="true"), JS state management, and JSON.stringify serialization to localStorage.',
-    task: 'Add draggable="true" in HTML and serialize tasks via JSON.stringify and localStorage in JS.',
+    title: 'TaskFlow — Working Board Model',
+    instructions: 'Build createTaskBoard(storage), returning addTask(title), moveTask(id, status), and listTasks(). addTask returns a task { id, title, status: "todo" } or null for a blank title. moveTask returns true after a valid move and false for unknown IDs or statuses. Use todo, doing, and done. Save changes to storage and restore them when creating another board.',
+    task: 'Add a task, move it to another column, and restore the board from storage after reopening.',
     hints: [
-      'Add an HTML card with draggable="true".',
-      'In JS serialize via JSON.stringify(tasks) into localStorage.setItem(...).',
+      'Trim the title. Return null if it is blank after trimming.',
+      'Save the list after adding or moving a task. Use the same key for reading and writing.',
+      'After restoring the board, generate an ID that is not already in use.',
     ],
     rules: {
-      'p4-s1': 'Stage 1: Board state serialization (JSON.stringify)',
-      'p4-s2': 'Stage 2: Persistent storage in localStorage',
-      'p4-s3': 'Stage 3: HTML5 Drag & Drop task card (draggable="true")',
+      'p4-s1': 'Adds a task to todo and rejects a blank title.',
+      'p4-s2': 'Moves the selected task and rejects invalid statuses or IDs.',
+      'p4-s3': 'Restores the task and its column from storage when reopening the board.',
     },
   },
   'proj-5': {

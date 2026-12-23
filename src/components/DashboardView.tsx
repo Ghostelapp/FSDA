@@ -18,6 +18,7 @@ export const DashboardView: React.FC = () => {
   const nextLesson = getNextLearningLesson(allLessons, completed, currentUser.id);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const activeModule = allModules.find(module => module.id === (selectedId ?? nextLesson?.moduleId)) ?? allModules[0];
+  const [showMobileDetails, setShowMobileDetails] = useState(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<DashboardWorkspaceTab>('tree');
   const tabs = [
     ['tree', isEn ? 'Learn' : 'Nauka'],
@@ -27,7 +28,7 @@ export const DashboardView: React.FC = () => {
   ] as const;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-4 sm:space-y-8 sm:px-8 sm:py-10">
       <header className="space-y-5">
         <h1 className="text-xl font-semibold text-slate-200">{isEn ? 'My learning' : 'Moja nauka'}</h1>
         <section className="rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-7" aria-labelledby="dashboard-next">
@@ -43,7 +44,7 @@ export const DashboardView: React.FC = () => {
               </h2>
               {allLessons.length > 0 && <button type="button"
                 onClick={() => nextLesson ? setActiveTab('lesson', nextLesson.id) : setActiveTab('certificate')}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">
                 {nextLesson ? (isEn ? 'Open lesson' : 'Przejdź do lekcji') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>}
@@ -57,12 +58,25 @@ export const DashboardView: React.FC = () => {
           </div>
         </section>
 
+        <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <button type="button" onClick={() => setActiveTab('modules')}
+            className="min-h-11 rounded-lg border border-slate-700 px-2 text-sm font-semibold text-slate-200">
+            {isEn ? 'Course syllabus' : 'Program kursu'}
+          </button>
+          <button type="button" aria-expanded={showMobileDetails} aria-controls="dashboard-learning-details"
+            onClick={() => setShowMobileDetails(value => !value)}
+            className="min-h-11 rounded-lg border border-slate-700 px-2 text-sm font-semibold text-slate-200">
+            {showMobileDetails ? (isEn ? 'Show less' : 'Pokaż mniej') : (isEn ? 'Show more' : 'Pokaż więcej')}
+          </button>
+        </div>
+      </header>
+
+      <div id="dashboard-learning-details" className={`space-y-5 sm:block ${showMobileDetails ? '' : 'hidden'}`}>
         <nav aria-label={isEn ? 'Course dashboard' : 'Pulpit kursu'} className="flex flex-wrap gap-x-5 border-b border-slate-800">
           {tabs.map(([id, label]) => <button key={id} type="button" aria-current={activeWorkspaceTab === id ? 'page' : undefined}
             className={`border-b-2 py-3 text-sm font-medium ${activeWorkspaceTab === id ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400 hover:text-slate-100'}`}
             onClick={() => setActiveWorkspaceTab(id)}>{label}</button>)}
         </nav>
-      </header>
       {activeWorkspaceTab === 'tree' && <div className="space-y-4">
         <section className="min-w-0 space-y-4">
           <div className="flex flex-wrap gap-4 text-sm">
@@ -218,6 +232,7 @@ export const DashboardView: React.FC = () => {
       )}
 
       <GoogleAdSenseBanner placement="dashboard" />
+      </div>
     </div>
   );
 };

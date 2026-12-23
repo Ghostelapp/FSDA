@@ -1129,14 +1129,14 @@ export const PROJECTS_EN: Record<string, LocalizedProjectFields> = {
       'Export board data to JSON file and import backups back in',
     ],
     stages: [
-      { stage: 1, title: 'Data Model & State Store', description: 'Create a TaskManager store handling task arrays cleanly.', tasks: ['Implement addTask, deleteTask, moveTask', 'Sync mutations to LocalStorage'] },
+      { stage: 1, title: 'Data Model & State Store', description: 'Build createTaskBoard(storage) in the workshop and test the board before wiring up the interface.', tasks: ['Implement addTask, moveTask, and listTasks', 'Save and restore state with the supplied storage object'] },
       { stage: 2, title: 'UI Rendering & Edit Modal', description: 'Column renderer preserving accessibility and focus.', tasks: ['Render color-coded priority cards', 'Build task edit modal'] },
       { stage: 3, title: 'Drag & Drop Mechanics', description: 'Implement dragstart, dragover, and drop listeners.', tasks: ['Highlight active drop column', 'Persist reordered column state'] },
     ],
     acceptanceTests: [
       'Reloading the page (F5) preserves all created tasks',
       'Empty task titles are blocked cleanly by validation',
-      'Dragging a card into Done updates its status persistently',
+      'Moving a card into Done persists its new status. In the finished app, also verify the move using a button or drag and drop.',
     ],
     deployInstructions: ['Deploy onto Vercel or GitHub Pages.'],
   },
