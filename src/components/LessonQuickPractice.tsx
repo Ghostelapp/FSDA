@@ -4,16 +4,19 @@ import { ArrowRight } from 'lucide-react';
 type Localized = readonly [polish: string, english: string];
 
 const practice: Record<string, {
-  code: string;
+  code: string | Localized;
   question: Localized;
   options: readonly Localized[];
   correct: number;
   explanation: Localized;
 }> = {
   'html-7': {
-    code: '<h1>TaskFlow</h1>\n<p>Dodaj <strong>pierwsze</strong> zadanie.</p>',
+    code: [
+      '<h1>TaskFlow</h1>\n<p><strong>Pierwsze</strong> zadanie</p>',
+      '<h1>TaskFlow</h1>\n<p><strong>First</strong> task</p>',
+    ],
     question: ['Które słowo w akapicie ma podkreślone znaczenie?', 'Which word in the paragraph is marked as important?'],
-    options: [['Dodaj (Add)', 'Dodaj (Add)'], ['pierwsze (first)', 'pierwsze (first)'], ['zadanie (task)', 'zadanie (task)']],
+    options: [['TaskFlow', 'TaskFlow'], ['Pierwsze', 'First'], ['zadanie', 'task']],
     correct: 1,
     explanation: ['Znacznik <strong> nadaje znaczenie tylko słowu, które znajduje się wewnątrz niego.', 'The <strong> element marks only the word inside it as important.'],
   },
@@ -48,7 +51,7 @@ export function LessonQuickPractice({ lessonId, isEn, onStart }: {
   return (
     <section className="space-y-3 rounded-xl border border-indigo-500/30 bg-slate-900 p-4" aria-label={isEn ? 'Quick practice' : 'Szybkie ćwiczenie'}>
       <h2 className="text-sm font-semibold text-indigo-300">{isEn ? 'TaskFlow · Quick practice' : 'TaskFlow · Szybkie ćwiczenie'}</h2>
-      <pre className="fsda-keep-dark overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-slate-200"><code>{item.code}</code></pre>
+      <pre className="fsda-keep-dark overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-slate-200"><code>{typeof item.code === 'string' ? item.code : item.code[lang]}</code></pre>
       <fieldset className="min-w-0 space-y-2">
         <legend className="mb-2 text-sm font-medium">{item.question[lang]}</legend>
         {item.options.map((option, index) => (

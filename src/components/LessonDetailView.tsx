@@ -516,8 +516,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
             {/* Unboxed Minimalist Lesson Header */}
             <header className="space-y-3">
               <p className="text-xs text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>{parentModule?.title || lesson.moduleTitle}</span>
-                <span aria-hidden="true">·</span>
+                <span className="hidden sm:inline">{parentModule?.title || lesson.moduleTitle}</span>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
                 <span>
                   {isEn ? 'Lesson' : 'Lekcja'} {lessonIndexInModule}/{moduleLessons.length}
                 </span>

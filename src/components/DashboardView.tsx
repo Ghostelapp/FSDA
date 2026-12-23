@@ -52,7 +52,7 @@ export const DashboardView: React.FC = () => {
             {allLessons.length > 0 && <div className="space-y-2">
               <p className="text-sm font-semibold text-slate-200">{isEn ? 'Course progress' : 'Postęp kursu'}</p>
               <progress aria-label={isEn ? 'Completed lessons' : 'Ukończone lekcje'} value={completedCount} max={allLessons.length}
-                className="block h-2 w-full accent-indigo-500" />
+                className="block h-2 w-full overflow-hidden rounded-full bg-slate-800 accent-indigo-500 [&::-webkit-progress-bar]:bg-slate-800 [&::-webkit-progress-value]:bg-indigo-500 [&::-moz-progress-bar]:bg-indigo-500" />
               <p className="text-sm tabular-nums text-slate-300">{completedCount} / {allLessons.length} {isEn ? 'lessons' : 'lekcji'}</p>
             </div>}
           </div>
