@@ -1,3 +1,4 @@
+import { isOptionalHtmlLesson } from '../data/htmlLearningPath';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatCategoryLabel } from '../utils/i18n';
@@ -1372,6 +1373,9 @@ export const ModulesView: React.FC = () => {
                                 >
                                   {diffMeta.label}
                                 </span>
+                                {isOptionalHtmlLesson(lesson.id) && (
+                                  <span className="text-xs text-slate-400">{isEn ? 'Optional' : 'Dodatkowa'}</span>
+                                )}
                               </div>
                               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
                                 <RichInlineText text={lesson.summary} />

@@ -1,3 +1,4 @@
+import { HTML_BASICS, isOptionalHtmlLesson } from '../data/htmlLearningPath';
 import { getNextLearningLesson } from '../utils/formLessonResume';
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
@@ -98,11 +99,23 @@ export const DashboardView: React.FC = () => {
                 {allModules.map(module => <option key={module.id} value={module.id}>{module.id}. {module.title}</option>)}
               </select>
             </label>
+            {activeModule.id === 2 && (
+              <p className="text-sm text-slate-400">
+                {isEn
+                  ? `Start with ${HTML_BASICS.length} HTML basics lessons, then move on to CSS. You can return to the optional lessons anytime.`
+                  : `Zacznij od ${HTML_BASICS.length} lekcji podstaw HTML, a potem przejdź do CSS. Do lekcji dodatkowych możesz wrócić w dowolnym momencie.`}
+              </p>
+            )}
             <ol className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
               {activeModule.lessons.map(lesson => <li key={lesson.id}>
                 <button type="button" onClick={() => setActiveTab('lesson', lesson.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-slate-800 focus-visible:outline-offset-[-3px]">
                   <span className="w-6 shrink-0 text-sm tabular-nums text-slate-400">{String(lesson.order).padStart(2, '0')}</span>
-                  <span className="min-w-0 flex-1 font-medium"><RichInlineText text={lesson.title} /></span>
+                  <span className="min-w-0 flex-1 font-medium">
+                    <RichInlineText text={lesson.title} />
+                    {isOptionalHtmlLesson(lesson.id) && (
+                      <span className="block text-xs font-normal text-slate-400">{isEn ? 'Optional' : 'Dodatkowa'}</span>
+                    )}
+                  </span>
                   {completed.has(lesson.id) ? <span><span className="sr-only">{isEn ? 'Completed' : 'Ukończono'}</span><Check className="h-4 w-4 text-indigo-300" /></span> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
                 </button>
               </li>)}

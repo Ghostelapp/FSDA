@@ -1447,7 +1447,8 @@ export function generateSandboxDocument(
   css: string,
   js: string,
   language: AppLanguage = 'pl',
-  runtimeMode: ExerciseRuntimeMode = 'web'
+  runtimeMode: ExerciseRuntimeMode = 'web',
+  inlineMedia = false
 ): string {
   const isEn = language === 'en';
   const runtimeErrPrefix = isEn ? 'Runtime Error (line ' : 'Runtime Error (linia ';
@@ -1498,7 +1499,7 @@ export function generateSandboxDocument(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="${STRICT_SANDBOX_CSP}">
+  <meta http-equiv="Content-Security-Policy" content="${STRICT_SANDBOX_CSP}${inlineMedia ? " media-src data:;" : ""}">
   <style>
     /* Reset & sensible defaults for exercises */
     *, *::before, *::after { box-sizing: border-box; }

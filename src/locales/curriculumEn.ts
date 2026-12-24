@@ -91,7 +91,7 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
       'Advanced ARIA (aria-live, aria-expanded), Schema.org JSON-LD, and external link security',
     ],
     projectBrief:
-      'Module Capstone: Your first online business card with a headline, photo, skills list, and contact form.',
+      'Module Capstone: Your first online business card with a headline, image, list, and link.',
   },
   3: {
     title: 'CSS — Modern Styling & Layouts',
@@ -314,24 +314,24 @@ export const MODULES_EN: Record<number, LocalizedModuleFields> = {
 export const LESSONS_META_EN: Record<string, LocalizedLessonMeta> = {
   // Module 1 (14)
   'html-7': {
-    title: 'First HTML Tags: Headings (<h1>-<h6>), Paragraphs (<p>), and Bold (<strong>)',
-    summary: 'Welcome to lesson one! See how in 3 easy steps you can render a large headline, body text, and bold keywords on screen.',
+    title: 'First HTML Tags',
+    summary: 'Write a headline and a paragraph, then emphasize one word.',
   },
   'html-10': {
     title: 'Text Formatting, Quotes & Code: Italics (<em>), Highlight (<mark>), Blockquotes (<blockquote>), and Breaks (<br>, <hr>)',
     summary: 'Learn the tags that give character to page copy: italic emphasis (<em>), yellow marker (<mark>), quotes (<blockquote>), inline code (<code>, <pre>), and dividers (<hr>, <br>).',
   },
   'html-8': {
-    title: 'Bulleted & Numbered Lists (<ul>, <ol>) and Link Basics (<a href>)',
-    summary: 'Learn how to create clean lists (like a shopping list) and clickable hyperlinks leading to other web pages.',
+    title: 'Bulleted and Numbered Lists',
+    summary: 'Add a second item and watch the browser number it.',
   },
   'html-11': {
-    title: 'Links in Practice: New Tab (target="_blank"), Anchors (#section), mailto:, tel:, and File Paths',
-    summary: 'Master every link type used on real websites: opening safely in a new tab with rel="noopener", jumping to page sections (#contact), clickable email/phone links, and relative paths.',
+    title: 'Your First Clickable Link',
+    summary: 'Turn text into a link by writing its destination in href.',
   },
   'html-4': {
-    title: 'Images on the Web (<img>), Captions (<figure>, <figcaption>), and Lazy Loading (loading="lazy")',
-    summary: 'Learn how to embed images properly with <img>, why the alt attribute is mandatory, how to caption photos inside <figure>, and boost page speed with loading="lazy".',
+    title: 'Add an Image and Describe It',
+    summary: 'Add an image to your profile page and give it a short text description.',
   },
   'html-12': {
     title: 'Data Tables from A to Z (<table>): Headers (<thead>, <th>), Body (<tbody>), Footer (<tfoot>), and colspan',
@@ -342,12 +342,12 @@ export const LESSONS_META_EN: Record<string, LocalizedLessonMeta> = {
     summary: 'Meet the two most popular HTML wrappers: <div> boxes for grouping sections and <span> for styling inline words, along with class and id selectors.',
   },
   'html-1': {
-    title: 'Complete HTML5 Document Skeleton: <!DOCTYPE>, <head>, and <body>',
-    summary: 'Now that you know core tags, explore the exact skeleton wrapping every real index.html file: how the invisible <head> differs from the visible <body>.',
+    title: 'The Structure of an HTML Page',
+    summary: 'Find where the browser reads page settings and where visible content belongs.',
   },
   'html-2': {
-    title: 'Semantic Page Layout: <header>, <nav>, <main>, <section>, <article>, <aside>, and <footer>',
-    summary: 'Instead of naming every box <div>, use clear semantic landmarks that state what each region represents: <header>, <nav>, <main>, and <footer>.',
+    title: 'Your First Profile Page',
+    summary: 'Combine a title, link, image and list. Finish the page with a footer.',
   },
   'html-3': {
     title: 'Forms Part 1 — Basics: Text Inputs (<input>), Labels (<label>), and Buttons (<button>)',
@@ -1555,6 +1555,7 @@ export const PROJECT_SOURCE_DESCRIPTIONS_EN: Record<string, string> = {
 
 function translatePrerequisite(raw: string, lessonModuleId: number, language: AppLanguage): string {
   if (language === 'pl') return raw;
+  if (raw.startsWith('Podstawy HTML (')) return raw.replace('Podstawy HTML','HTML basics').replace('lekcji','lessons');
   if (raw.includes('od zera')) {
     return 'None — starting completely from scratch!';
   }

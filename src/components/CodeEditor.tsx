@@ -176,17 +176,32 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
+  const previewRequest = useRef(0);
+
   const runCodeInSandbox = () => {
-    if (!isSql && iframeRef.current) {
-      const doc = generateSandboxDocument(code.html, code.css, code.js, language, runtimeMode);
-      iframeRef.current.srcdoc = doc;
+    const iframe = iframeRef.current;
+    const request = ++previewRequest.current;
+    if (isSql || !iframe) return;
+
+    const render = (html: string, inlineMedia = false) => {
+      if (request === previewRequest.current && iframeRef.current === iframe) {
+        iframe.srcdoc = generateSandboxDocument(html, code.css, code.js, language, runtimeMode, inlineMedia);
+      }
+    };
+    if (exercise.id.startsWith('ex-html') && /html-demo\/|picsum\.photos|placehold\.co|demo\.mp4|thumb\.jpg/i.test(code.html)) {
+      void import('../utils/htmlDemoMedia').then(({ inlineHtmlDemoMedia }) => {
+        const html = inlineHtmlDemoMedia(code.html);
+        render(html, html !== code.html);
+      }, () => render(code.html));
+    } else {
+      render(code.html);
     }
   };
 
   // Run preview when code, language, or runtime mode changes
   useEffect(() => {
     runCodeInSandbox();
-  }, [code.html, code.css, code.js, language, runtimeMode]);
+  }, [code.html, code.css, code.js, language, runtimeMode, exercise.id]);
 
   // Live TypeScript static diagnostics when in TypeScript or React TSX mode
   const tsCheck = useMemo(() => {

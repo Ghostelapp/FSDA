@@ -1,3 +1,4 @@
+import { getNextLearningLesson } from '../utils/formLessonResume';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import {
   User,
@@ -3630,7 +3631,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const lang = languageRef.current;
       const isEn = lang === 'en';
       const nextLesson =
-        allLessons.find((l) => !currentUser.completedLessons.includes(l.id)) || allLessons[0];
+        getNextLearningLesson(allLessons, new Set(currentUser.completedLessons), currentUser.id) || allLessons[0];
 
       const payload = buildDailyGoalNotificationPayload({
         userName: currentUser.name,
@@ -3666,7 +3667,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       showToast(toastMsg, 'info');
       return swSent;
     },
-    [allLessons, currentUser.completedLessons, currentUser.name, currentUser.streakDays, todaySpentMinutes, dailyGoalMinutes]
+    [allLessons, currentUser.id, currentUser.completedLessons, currentUser.name, currentUser.streakDays, todaySpentMinutes, dailyGoalMinutes]
   );
 
   const triggerGoalReminderRef = useRef(triggerGoalReminderNow);
@@ -3729,7 +3730,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     // Sync upcoming reminder with the Service Worker
     const nextLesson =
-      allLessons.find((l) => !currentUser.completedLessons.includes(l.id)) || allLessons[0];
+      getNextLearningLesson(allLessons, new Set(currentUser.completedLessons), currentUser.id) || allLessons[0];
     const nextMs = reminderSettings.enabled
       ? getMsUntilNextReminder(reminderSettings.reminderTime, reminderSettings.daysOfWeek)
       : null;
@@ -3764,6 +3765,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     todaySpentMinutes,
     dailyGoalMinutes,
     allLessons,
+    currentUser.id,
     currentUser.completedLessons,
     currentUser.name,
     currentUser.streakDays,

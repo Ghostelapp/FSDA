@@ -517,8 +517,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'html-11': buildLocalizedLessonDetail({
-    topic: 'Advanced Links: target="_blank", Anchors, mailto & tel',
-    focus: 'Build secure external links with rel="noopener noreferrer", in-page anchor jumps (#section), and native mailto/tel links.',
+    topic: 'Your First Link',
+    focus: 'Fill in the empty href on the GitHub link with https://github.com. Keep the link text inside <a>.',
     objectives: [
       'Open external URLs safely in a new tab using target="_blank" and rel="noopener noreferrer"',
       'Jump smoothly to page sections using fragment identifiers like href="#pricing"',
@@ -526,7 +526,11 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     ],
     theorySections: [
       {
-        heading: 'Safe External Links & In-Page Anchors',
+        heading: 'Start with href',
+        body: 'The text between <a> and </a> is what a visitor reads. The URL in href is where the browser goes after a click. For example, <a href="https://github.com">GitHub</a> shows the label GitHub and opens that website.',
+      },
+      {
+        heading: 'Optional: New Tabs & In-Page Anchors',
         body: 'When opening external links in a new tab via target="_blank", always pair them with rel="noopener noreferrer" to prevent tabnabbing via window.opener. For same-page navigation, link href="#section-id" to an element with a matching id.',
       },
       {
@@ -534,17 +538,16 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
         body: 'HTML anchors support protocol schemes beyond https://: use mailto:name@domain.com for email actions and tel:+15551234567 for one-tap mobile calls.',
       },
     ],
-    codeExampleTitle: 'External, anchor, and contact links in HTML5',
-    codeExampleExplanation: 'Demonstrates safe new-tab links, internal section anchors, and direct email/phone links.',
+    codeExampleTitle: 'Your first clickable link',
+    codeExampleExplanation: 'GitHub is the link text. The address in href is where the browser goes after a click.',
     steps: [
-      ['Add an external link', 'Use target="_blank" with rel="noopener noreferrer".'],
-      ['Create an anchor jump', 'Match href="#..." to an element id on the page.'],
-      ['Test link attributes', 'Run Check code to verify all link requirements pass.'],
+      ['Find the link', 'Look for the <a> tag with the label GitHub.'],
+      ['Add its address', 'Write https://github.com between the quotation marks in href.'],
+      ['Check the result', 'Keep the link text visible and check your code.'],
     ],
     hints: [
-      'Always pair target="_blank" with rel="noopener noreferrer".',
-      'Anchor links begin with # followed by the target section id.',
-      'Use mailto: for email addresses and tel: for phone numbers.',
+      'Find href="".',
+      'Enter https://github.com between the quotation marks.',
     ],
     mistake: [
       'Using target="_blank" without rel="noopener noreferrer"',
@@ -569,20 +572,15 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     quiz: [
       {
         id: 'q-h11-1',
-        question: 'Which attribute opens a link in a new browser tab when clicked?',
-        options: [
-          'target="_blank" (paired with rel="noopener noreferrer")',
-          'open="new-tab"',
-          'window="popup"',
-          'href="blank"',
-        ],
-        explanation: 'target="_blank" opens the URL in a new tab; pairing it with rel="noopener noreferrer" keeps the origin tab secure.',
+        question: 'What should you put in href to link to GitHub?',
+        options: ['https://github.com', 'Open GitHub', 'target', '<a>'],
+        explanation: 'The href attribute holds the destination. The words people see go between <a> and </a>.',
       },
       {
         id: 'q-h11-2',
-        question: 'How should you write href on a link that scrolls down to <section id="cennik"> on the same page?',
-        options: ['href="#cennik"', 'href=".cennik"', 'href="@cennik"', 'href="/id/cennik"'],
-        explanation: 'A leading hash (#) targets the element with that exact id on the current page.',
+        question: 'What text will you see in the link <a href="https://github.com">My projects</a>?',
+        options: ['My projects', 'https://github.com', '<a>', 'href'],
+        explanation: 'The words between the opening and closing tags are what visitors see on the page.',
       },
       {
         id: 'q-h11-3',
@@ -599,8 +597,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'html-4': buildLocalizedLessonDetail({
-    topic: 'Images (img), Captions (figure/figcaption) & Lazy Loading',
-    focus: 'Embed accessible, performance-friendly images with meaningful alt descriptions, figure captions, and loading="lazy".',
+    topic: 'Add an Image',
+    focus: 'Add an <img> below the paragraph. Use src="html-demo/logo.png" and write a short description in alt. The logo will appear in the preview.',
     objectives: [
       'Specify image sources with src and accessible descriptions with alt',
       'Group editorial images with captions using <figure> and <figcaption>',
@@ -619,14 +617,13 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     codeExampleTitle: 'Semantic figure with lazy-loaded image',
     codeExampleExplanation: 'Combines figure, img with alt and loading="lazy", and figcaption cleanly.',
     steps: [
-      ['Wrap with <figure>', 'Place your image and caption inside a semantic figure block.'],
-      ['Add src, alt, and loading', 'Provide clear alt text and loading="lazy".'],
-      ['Add <figcaption>', 'Describe the visual concisely underneath the image.'],
+      ['Add an image', 'Place an <img> below the paragraph.'],
+      ['Set src', 'Use html-demo/logo.png to load the sample image.'],
+      ['Describe the image', 'Add a short alt description to the same tag.'],
     ],
     hints: [
-      '<img> is a void tag — it does not take a closing </img> tag.',
-      'Always include a descriptive alt attribute describing what the image shows.',
-      'Use loading="lazy" for images positioned below the initial viewport.',
+      'Start with <img src="html-demo/logo.png">.',
+      'Add alt to the same <img> tag.',
     ],
     mistake: [
       'Leaving alt empty or writing generic placeholders like alt="image"',
@@ -851,8 +848,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'html-2': buildLocalizedLessonDetail({
-    topic: 'Semantic HTML5 Page Layout (header, nav, main, article, footer)',
-    focus: 'Replace generic div soup with meaningful HTML5 landmarks (header, nav, main, section, article, footer) for accessibility and SEO.',
+    topic: 'Finish Your First Profile Page',
+    focus: 'Add a <footer> below </main> with a short signature in a paragraph. The title, image, list, and link are already in the editor.',
     objectives: [
       'Wrap the primary unique content of a page inside a single <main> landmark',
       'Use <nav> for primary navigation links and <header>/<footer> for landmarks',
@@ -876,9 +873,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
       ['Add a closing <footer>', 'Verify all semantic landmarks pass the automated checklist.'],
     ],
     hints: [
-      'Include only one visible <main> landmark per page.',
-      'Wrap primary navigation links inside <nav>.',
-      'Use <article> for standalone posts or cards and <footer> at the bottom.',
+      'Find the closing </main> tag.',
+      'Below it, add <footer><p>My profile</p></footer>.',
     ],
     mistake: [
       'Nesting multiple <main> landmarks or building everything with plain <div> elements',
@@ -933,8 +929,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'html-3': buildLocalizedLessonDetail({
-    topic: 'HTML5 Forms Part 1: Labels, Inputs & Native Validation',
-    focus: 'Construct accessible web forms pairing <label for="..."> with <input id="...">, proper input types, required validation, and explicit button types.',
+    topic: 'Connect the Email Label',
+    focus: 'Set for="mail" on the email label. Click the label in the preview to see whether it focuses the email field.',
     objectives: [
       'Connect every form control to a <label> using matching for and id attributes',
       'Leverage native HTML5 validation with type="email" and required',
@@ -958,9 +954,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
       ['Add the submit button', 'Include <button type="submit"> and run Check code.'],
     ],
     hints: [
-      'Match <label for="email"> with <input id="email" type="email" required>.',
-      'Always add the required attribute on mandatory fields.',
-      'Include a <button type="submit"> inside the form.',
+      'Find the id on the email input.',
+      'Give the email label the same value in its for attribute.',
     ],
     mistake: [
       'Relying only on placeholder text without a real <label>',
@@ -1180,8 +1175,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'html-14': buildLocalizedLessonDetail({
-    topic: 'Native Interactive HTML5: details/summary, dialog & iframe',
-    focus: 'Build zero-JS FAQ accordions with <details>/<summary>, native Top-Layer modals with <dialog>, and accessible <iframe title="..."> embeds.',
+    topic: 'Create an Expandable FAQ',
+    focus: 'Add one <details> with a question in <summary> first and an answer in <p> below it. Click the question in the preview.',
     objectives: [
       'Create accessible collapsible FAQ accordions without JavaScript using <details> and <summary>',
       'Add descriptive title attributes to every embedded <iframe> for screen readers',
@@ -1205,9 +1200,8 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
       ['Run checks', 'Verify every interactive HTML5 element passes.'],
     ],
     hints: [
-      '<summary> must be the first child inside <details>.',
-      'Always add a meaningful title="..." attribute to <iframe>.',
-      'Native dialogs open modally via element.showModal().',
+      'Put <summary> first inside <details>.',
+      'Add the answer in <p> under the summary.',
     ],
     mistake: [
       'Omitting title on <iframe> embeds',

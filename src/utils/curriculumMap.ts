@@ -1,3 +1,4 @@
+import { FIRST_CSS_LESSON, LAST_HTML_BASIC, isOptionalHtmlLesson } from '../data/htmlLearningPath';
 import { Lesson, Module } from '../types';
 
 export type MapNodeStatus = 'completed' | 'current' | 'available' | 'locked';
@@ -91,18 +92,9 @@ export function buildCurriculumMap(options: BuildCurriculumMapOptions): Curricul
   const completedSet = new Set(completedLessonIds);
   const cleanQuery = searchQuery.trim().toLowerCase();
 
-  // First determine the recommended "current target" lesson across all modules:
-  // If activeLessonId is provided and exists, or otherwise the first uncompleted lesson in curriculum order.
-  let firstUncompletedLessonId: string | null = null;
-  for (const mod of modules) {
-    for (const lesson of mod.lessons) {
-      if (!completedSet.has(lesson.id)) {
-        firstUncompletedLessonId = lesson.id;
-        break;
-      }
-    }
-    if (firstUncompletedLessonId) break;
-  }
+  const unfinished = modules.flatMap(mod => mod.lessons).filter(lesson => !completedSet.has(lesson.id));
+  const firstUncompletedLessonId =
+    unfinished.find(lesson => !isOptionalHtmlLesson(lesson.id))?.id ?? unfinished[0]?.id ?? null;
 
   const activeIsUncompleted =
     Boolean(activeLessonId) &&
@@ -257,25 +249,23 @@ export function getLessonTransitionContext(
   const { flatNodes, zones } = mapSummary;
   const idx = flatNodes.findIndex((n) => n.lesson.id === currentLessonId);
   const currentNode = idx >= 0 ? flatNodes[idx] : null;
-  const prevNode = idx > 0 ? flatNodes[idx - 1] : null;
-  const nextNode = idx >= 0 && idx < flatNodes.length - 1 ? flatNodes[idx + 1] : null;
+  const previous = idx > 0 ? flatNodes[idx - 1] : null;
+  const next = idx >= 0 ? flatNodes[idx + 1] ?? null : null;
+  const prevNode = currentLessonId === FIRST_CSS_LESSON
+    ? flatNodes.find(node => node.lesson.id === LAST_HTML_BASIC) ?? previous
+    : previous;
+  const nextNode = currentLessonId === LAST_HTML_BASIC
+    ? flatNodes.find(node => node.lesson.id === FIRST_CSS_LESSON) ?? next
+    : next;
   const moduleZone = currentNode
     ? zones.find((z) => z.module.id === currentNode.moduleId) || null
     : null;
 
-  // Next uncompleted node after current index (or wrapping from start)
-  let nextUncompletedNode: MapLessonNode | null = null;
-  if (idx >= 0) {
-    for (let i = idx + 1; i < flatNodes.length; i++) {
-      if (flatNodes[i].status !== 'completed') {
-        nextUncompletedNode = flatNodes[i];
-        break;
-      }
-    }
-  }
-  if (!nextUncompletedNode) {
-    nextUncompletedNode = flatNodes.find((n) => n.status !== 'completed') || null;
-  }
+  const unfinished = [...flatNodes.slice(idx + 1), ...flatNodes.slice(0, idx + 1)]
+    .filter(node => node.status !== 'completed');
+  const nextUncompletedNode = (isOptionalHtmlLesson(currentLessonId) ? undefined
+    : unfinished.find(node => !isOptionalHtmlLesson(node.lesson.id)))
+    ?? unfinished[0] ?? null;
 
   return {
     currentNode,

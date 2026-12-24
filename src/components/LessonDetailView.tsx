@@ -1202,7 +1202,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sour
                     {/* Main Interactive Code Editor */}
                     <CodeEditor
                       exercise={lesson.interactiveExercise}
-                      defaultDifficulty={lessonDifficulty}
+                      defaultDifficulty={lesson.moduleId === 2 ? 'beginner' : lessonDifficulty}
                       savedCode={editorCodeDraft}
                       mobileWorkshop
                       onCodeChange={(nextCode) => {

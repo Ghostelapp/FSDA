@@ -197,18 +197,18 @@ Always make link text descriptive (e.g. *"View pricing tiers"* instead of vague 
       { step: 3, title: 'Add a link <a href="...">', description: 'Provide the destination URL inside href="...".' },
     ],
     interactiveExercise: {
-      title: 'Extend the List and Add a Clickable Link',
+      title: 'Add a second list item',
       instructions:
-        'An ordered list <ol> with two steps is already ready. Add a clickable <a> link with an href attribute at the bottom (e.g. <a href="https://google.com">Search Google</a>).',
-      task: 'Add a clickable hyperlink <a href="...">Link label</a> at the bottom of the HTML editor.',
+        'The numbered list starts with one item. Add a second <li> before </ol> and watch it get the number 2. Keep the reference link below the list.',
+      task: 'Add a second <li> inside the <ol> list.',
       hints: [
-        'Keep the existing <ol> list untouched at the top.',
-        'Add at the bottom: <a href="https://google.com">My first link</a>',
+        'Find the closing </ol> tag.',
+        'Add your new item above it, for example <li>Practice in the editor</li>.',
         'Click "Check code" to verify all checks pass!',
       ],
       ruleDescriptions: {
         r1: 'Code contains list items <li>',
-        r2: 'Added anchor link tag <a>',
+        r2: 'The existing link is still in the page',
         r3: 'Link specifies an href="..." destination attribute',
       },
     },
