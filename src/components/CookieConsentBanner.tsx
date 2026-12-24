@@ -1,29 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Cookie, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-
-export const COOKIE_CONSENT_STORAGE_KEY = 'fsda_cookie_consent_v1';
-export type CookieConsentChoice = 'all' | 'essential';
-
-export function readStoredCookieConsent(): CookieConsentChoice | null {
-  try {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
-    return raw === 'all' || raw === 'essential' ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveCookieConsent(choice: CookieConsentChoice): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, choice);
-    }
-  } catch {
-    // Ignore storage quota or sandbox restrictions
-  }
-}
+import { readStoredCookieConsent, saveCookieConsent, type CookieConsentChoice } from '../utils/cookieConsent';
 
 export const CookieConsentBanner: React.FC = () => {
   const { language, setActiveTab, activeTab } = useApp();
@@ -63,7 +41,7 @@ export const CookieConsentBanner: React.FC = () => {
             <p className="text-slate-300">
               {isEn ? (
                 <>
-                  We use essential storage for your session &amp; theme, plus optional AdSense cookies to keep lessons 100% free.{' '}
+                  We use essential storage for your session and theme, plus optional cookies for ads and learning analytics.{' '}
                   <a
                     href="/polityka-prywatnosci"
                     onClick={(e) => {
@@ -79,7 +57,7 @@ export const CookieConsentBanner: React.FC = () => {
                 </>
               ) : (
                 <>
-                  Używamy pamięci lokalnej (sesja, motyw) i opcjonalnych cookie AdSense, by kurs był w 100% darmowy.{' '}
+                  Używamy pamięci lokalnej do zapisu sesji i motywu oraz opcjonalnych plików cookie do reklam i statystyk nauki.{' '}
                   <a
                     href="/polityka-prywatnosci"
                     onClick={(e) => {

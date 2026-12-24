@@ -1,4 +1,6 @@
 import { firstReactExercise } from '../data/firstReactExercise';
+import { useLearningView } from '../hooks/useLearningView';
+import { trackLearningEvent } from '../utils/learningAnalytics';
 import { LessonQuickPractice } from './LessonQuickPractice';
 import { CourseStudio } from './CourseStudio';
 import { schedule } from "../utils/lessonReview";
@@ -82,6 +84,7 @@ const localLabSections: Record<string, string> = {
 export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sourceLesson }) => {
   const {
     currentUser,
+    isAuthenticated,
     setActiveTab,
     completeLesson,
     saveQuizScore,
@@ -101,6 +104,8 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sour
     ? firstReactExercise(sourceLesson.interactiveExercise, isEn, savedExercise)
     : sourceLesson.interactiveExercise;
   const lesson = exercise === sourceLesson.interactiveExercise ? sourceLesson : { ...sourceLesson, interactiveExercise: exercise };
+  const trackLearning = isAuthenticated && currentUser.role === 'student';
+  useLearningView('lesson_opened', trackLearning, lesson.id);
 
   const formPilot = lesson.id === formLessonId;
   const prefersReducedMotion = Boolean(useReducedMotion());
@@ -286,6 +291,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sour
 
     const evaluation = evaluateLessonQuiz(lesson, quizAnswers, REQUIRED_QUIZ_SCORE);
     if (!evaluation.valid) return;
+    if (trackLearning) {
+      trackLearningEvent('lesson_quiz_submitted', lesson.id, evaluation.scorePercent >= REQUIRED_QUIZ_SCORE ? 'passed' : 'failed');
+    }
     for (const q of lesson.quiz) {
       if (quizAnswers[q.id] !== undefined && quizAnswers[q.id] !== q.correctAnswer) schedule(currentUser.id, lesson.id, "quiz/" + q.id);
     }
@@ -1213,6 +1221,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sour
                         if (formPilot) storeFormProgress(currentUser.id, 'draft', JSON.stringify(code));
                         setEditorCodeDraft(code);
                         saveCodeSnippet(lesson.interactiveExercise.id, code);
+                      }}
+                      onCheck={(result) => {
+                        if (trackLearning) trackLearningEvent('lesson_exercise_checked', lesson.id, result.allPassed ? 'passed' : 'failed');
                       }}
                       onValidationChange={(result) => {
                         setLastValidation(result);

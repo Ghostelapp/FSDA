@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DAILY_CHALLENGES, FLASHCARDS_DECK } from '../src/utils/developerSimulators';
+import { HTML_STARTER_REWARD, HTML_STARTER_XP, HTML_STARTER_TEXT } from '../src/data/htmlStarter';
 import { getModuleExam } from '../src/data/moduleExams';
 import { CAREER_MISSIONS } from '../src/data/careerMissionsData';
 import { getCareerRewardId } from '../src/utils/careerSimulator';
@@ -12,6 +13,26 @@ const today = '2026-10-27';
 test('rejects unknown reward IDs and client-supplied amounts', async () => {
   assert.equal(await getVerifiedActivityRewardAmount('xp-100000', { amount: 100000 }, today), null);
   assert.equal(await getVerifiedActivityRewardAmount('api-api-mission-1', {}, today), null);
+});
+
+test('starter reward requires a changed, plain-text HTML heading', async () => {
+  const verify = (code: unknown) => getVerifiedActivityRewardAmount(HTML_STARTER_REWARD, { code, amount: 10000 }, today);
+  assert.equal(await verify('<h1>Moja pierwsza strona</h1>'), HTML_STARTER_XP);
+  assert.equal(await verify('<H1> Hello, Internet! </H1>'), HTML_STARTER_XP);
+  for (const code of [
+    `<h1>${HTML_STARTER_TEXT.pl}</h1>`,
+    `<h1> ${HTML_STARTER_TEXT.en.toUpperCase()} </h1>`,
+    '<h1> </h1>',
+    '<h1>***</h1>',
+    '<h2>Moja strona</h2>',
+    '<h1><em>Moja strona</em></h1>',
+    '<h1>Moja strona</h1><p>Dodatkowy element</p>',
+    '<h1>Moja strona',
+    `<h1>${'x'.repeat(101)}</h1>`,
+    undefined,
+  ]) {
+    assert.equal(await verify(code), null, String(code));
+  }
 });
 
 test('accepts API mission only when the simulated request is completed', async () => {
