@@ -1,3 +1,4 @@
+import { HTML_BASICS, FIRST_CSS_LESSON } from './htmlLearningPath';
 import { quizCases } from './quizCases';
 import { getLessonPractice } from './modules/lessonPractice';
 import { Module, Lesson } from '../types';
@@ -21,15 +22,10 @@ import { EXTRA_LESSON_QUIZZES } from './lessonQuizExpansion';
 export const PEDAGOGICAL_LESSON_ORDER: Record<number, string[]> = {
   1: ['fund-1', 'fund-2', 'fund-3', 'fund-4', 'fund-6', 'fund-5'],
   2: [
-    'html-7',
+    ...HTML_BASICS,
     'html-10',
-    'html-8',
-    'html-11',
-    'html-4',
-    'html-12',
     'html-9',
-    'html-1',
-    'html-2',
+    'html-12',
     'html-3',
     'html-13',
     'html-6',
@@ -40,7 +36,7 @@ export const PEDAGOGICAL_LESSON_ORDER: Record<number, string[]> = {
     'html-17',
     'html-18',
   ],
-  3: ['css-7', 'css-6', 'css-1', 'css-2', 'css-8', 'css-3', 'css-4', 'css-5', 'css-9'],
+  3: [FIRST_CSS_LESSON, 'css-6', 'css-1', 'css-2', 'css-8', 'css-3', 'css-4', 'css-5', 'css-9'],
   4: ['js-1', 'js-6', 'js-8', 'js-7', 'js-9', 'js-3', 'js-2', 'js-4', 'js-5', 'js-10'],
   5: ['git-1', 'git-2', 'git-3', 'git-4', 'git-5', 'git-6'],
   6: ['ts-1', 'ts-3', 'ts-4', 'ts-2', 'ts-5', 'ts-6'],
@@ -55,6 +51,13 @@ export const PEDAGOGICAL_LESSON_ORDER: Record<number, string[]> = {
   15: ['career-1', 'career-2', 'career-4', 'career-3'],
 };
 
+// Quiz answer positions depend on the original sequence. Keep scoring stable for
+// open sessions and older app bundles when the lesson order changes.
+const HTML_QUIZ_ORDER = [
+  'html-7', 'html-10', 'html-8', 'html-11', 'html-4', 'html-12', 'html-9', 'html-1', 'html-2',
+  'html-3', 'html-13', 'html-6', 'html-14', 'html-5', 'html-15', 'html-16', 'html-17', 'html-18',
+];
+
 /**
  * Clear, non-intimidating lesson titles so beginners immediately see a logical progression.
  */
@@ -67,16 +70,16 @@ const FRIENDLY_LESSON_TITLES: Record<string, string> = {
   'fund-6': 'Jak czytać komunikaty o błędach i korzystać z narzędzi przeglądarki (F12)',
   'fund-5': 'Bezpieczeństwo projektu: pliki konfiguracyjne .env i ukrywanie haseł (.gitignore)',
 
-  // Module 2: HTML od najprostszych znaczników do pełnej strony (14 lekcji)
-  'html-7': 'Pierwsze znaczniki HTML: Nagłówki (<h1>–<h6>), akapity (<p>) i pogrubienie (<strong>)',
+  // Module 2: HTML od najprostszych znaczników do pełnej strony
+  'html-7': 'Pierwsze znaczniki HTML — nagłówek i akapit',
   'html-10': 'Formatowanie tekstu, cytaty i kod: Kursywa (<em>), zakreślacz (<mark>), cytaty (<blockquote>) i podziały (<br>, <hr>)',
-  'html-8': 'Listy punktowane i numerowane (<ul>, <ol>) oraz podstawy linków (<a href>)',
-  'html-11': 'Odnośniki w praktyce: Nowa karta (target="_blank"), kotwice (#sekcja), mailto:, tel: i ścieżki plików',
-  'html-4': 'Obrazki na stronie (<img>), podpisy zdjęć (<figure>, <figcaption>) i leniwe ładowanie (loading="lazy")',
+  'html-8': 'Listy punktowane i numerowane',
+  'html-11': 'Pierwszy klikalny link',
+  'html-4': 'Obrazek na stronie i jego opis',
   'html-12': 'Tabele danych od A do Z (<table>): Nagłówki (<thead>, <th>), ciało (<tbody>), podsumowanie (<tfoot>) i colspan',
   'html-9': 'Pudełka <div> i <span> oraz nazywanie elementów za pomocą id i class',
-  'html-1': 'Pełny szkielet pliku HTML5: <!DOCTYPE>, sekcja <head> oraz ciało strony <body>',
-  'html-2': 'Semantyczny układ strony: <header>, <nav>, <main>, <section>, <article>, <aside> i <footer>',
+  'html-1': 'Szkielet strony HTML',
+  'html-2': 'Twoja pierwsza wizytówka',
   'html-3': 'Formularze cz. 1 — Podstawy: pola tekstowe (<input>), etykiety (<label>) i przyciski (<button>)',
   'html-13': 'Formularze cz. 2 — Listy wyboru (<select>), <textarea>, checkbox, radio i walidacja HTML5',
   'html-6': 'Multimedia na stronie: odtwarzacz wideo (<video>), dźwięk (<audio>) i ikony <svg>',
@@ -143,7 +146,9 @@ export function normalizeAndOrderModules(rawModules: Module[], legacyQuiz = fals
 
     const normalizedLessons: Lesson[] = orderedLessons.map((lesson, idx) => {
       let cleanPrerequisites: string[];
-      if (idx === 0) {
+      if (lesson.id === FIRST_CSS_LESSON || lesson.id === 'html-10') {
+        cleanPrerequisites = ['Podstawy HTML (6 lekcji)'];
+      } else if (idx === 0) {
         if (modIdx === 0) {
           cleanPrerequisites = ['Brak — zaczynamy całkowicie od zera!'];
         } else {
@@ -165,9 +170,11 @@ export function normalizeAndOrderModules(rawModules: Module[], legacyQuiz = fals
       // Balance quiz answer positions deterministically so no lesson has all correct answers at index 0
       const allCorrectZero =
         rawMergedQuiz.length > 0 && rawMergedQuiz.every((q) => q.correctAnswer === 0);
+      const originalHtmlIndex = sourceModId === 2 ? HTML_QUIZ_ORDER.indexOf(lesson.id) : -1;
+      const quizPosition = originalHtmlIndex >= 0 ? originalHtmlIndex : idx;
       const mergedQuiz = allCorrectZero
         ? rawMergedQuiz.map((q, qIdx) => {
-            const targetIdx = (idx + qIdx) % q.options.length;
+            const targetIdx = (quizPosition + qIdx) % q.options.length;
             if (targetIdx === q.correctAnswer || targetIdx >= q.options.length) {
               return q;
             }

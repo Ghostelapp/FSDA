@@ -138,7 +138,7 @@ export const MISSING_CURRICULUM_LESSONS: Record<number, Lesson[]> = {
       durationMinutes: 20,
       xpReward: 70,
       order: 4,
-      summary: 'Opanuj wszystkie rodzaje linków używanych w profesjonalnych stronach: otwieranie w nowej karcie z zabezpieczeniem rel="noopener", przewijanie do sekcji (#kontakt), klikalny e-mail i telefon oraz ścieżki względne.',
+      summary: 'Zamień zwykły tekst w link, podając adres strony w atrybucie href.',
       objectives: [
         'Otwierać zewnętrzne strony w nowej karcie za pomocą target="_blank" i rel="noopener noreferrer"',
         'Tworzyć kotwice przewijające stronę do wybranej sekcji (href="#cennik" -> id="cennik")',
@@ -146,6 +146,10 @@ export const MISSING_CURRICULUM_LESSONS: Record<number, Lesson[]> = {
       ],
       prerequisites: ['Lekcja 3: Listy punktowane i numerowane oraz podstawy linków'],
       theoryMarkdown: `Znacznik \`<a href="...">\` (*anchor*) to fundament internetu — hipertekst zawdzięcza mu nawet swoją nazwę! Potrafi znacznie więcej niż tylko przenieść odwiedzającego na inną stronę. W profesjonalnych witrynach internetowych każdego dnia wykorzystuje się cztery główne zastosowania odnośników.
+
+**Zacznij tutaj.** Znacznik \`<a>\` zawiera tekst, który widzi użytkownik. Atrybut \`href\` wskazuje, dokąd ten tekst prowadzi. Na przykład w \`<a href="https://github.com">GitHub</a>\` słowo „GitHub” jest widoczne na stronie, a adres między cudzysłowami otwiera tę witrynę. Tyle wystarczy do pierwszego linku.
+
+**Dla ciekawych — inne zastosowania linków**
 
 **1. Otwieranie zewnętrznego linku w nowej karcie (\`target="_blank"\`):**
 Gdy odsyłasz czytelnika poza swój serwis (np. do Twojego profilu GitHub, dokumentacji technicznej lub artykułu źródłowego), chcesz, aby Twoja strona pozostała otwarta w tle. Dopisujesz wtedy atrybut **\`target="_blank"\`** wraz z obowiązkowym zabezpieczeniem **\`rel="noopener noreferrer"\`**, które uniemożliwia nowo otwartej stronie dostęp do obiektu \`window.opener\` w Twojej karcie:
@@ -170,45 +174,39 @@ W menu u góry długiej strony często widzisz linki typu *„Cennik”* lub *�
 Ścieżka bezwzględna zawiera pełną domenę (\`https://...\`) — używamy jej do zewnętrznych serwisów. Ścieżka względna (\`/o-nas\`, \`./kontakt.html\`, \`../img/logo.png\`) odwołuje się do plików wewnątrz Twojego projektu, dzięki czemu strona działa niezależnie od tego, pod jaką domeną ją opublikujesz.`,
       codeExamples: [
         {
-          title: 'Zestaw nawigacji: kotwica, nowa karta oraz klikalny e-mail i telefon',
+          title: 'Pierwszy klikalny link',
           language: 'html',
-          code: `<nav>
-  <a href="#o-mnie">O mnie (na tej stronie)</a>
-  <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>
-  <a href="mailto:biuro@akademia.pl">Napisz e-mail</a>
-  <a href="tel:+48500600700">Zadzwoń: 500 600 700</a>
-</nav>`,
-          explanation: 'Każdy z czterech linków pełni inną funkcję: przewija stronę do #o-mnie, otwiera nową kartę, uruchamia pocztę lub wybiera numer telefonu.',
+          code: '<a href="https://github.com">GitHub</a>',
+          explanation: 'GitHub to tekst widoczny na stronie. Adres zapisany w href to cel linku.',
         },
       ],
       stepByStepGuide: [
-        { step: 1, title: 'Link zewnętrzny', description: 'Dodaj target="_blank" rel="noopener noreferrer", aby otworzyć stronę w nowej karcie.' },
-        { step: 2, title: 'Kotwica na stronie', description: 'Połącz <a href="#sekcja"> z elementem posiadającym id="sekcja".' },
-        { step: 3, title: 'Kontakt jednym kliknięciem', description: 'Użyj przedrostka mailto: dla adresu e-mail oraz tel: dla numeru telefonu.' },
+        { step: 1, title: 'Znajdź znacznik <a>', description: 'Tekst między <a> i </a> zobaczysz na stronie.' },
+        { step: 2, title: 'Wpisz adres w href', description: 'W cudzysłowie wpisz https://github.com.' },
+        { step: 3, title: 'Sprawdź link', description: 'Zachowaj tekst linku i uruchom sprawdzanie kodu.' },
       ],
       interactiveExercise: {
         id: 'ex-html-11',
-        title: 'Dodaj link otwierany w nowej karcie oraz link mailto:',
-        instructions: 'W stopce wizytówki dopisz dwa linki: pierwszy otwierający profil GitHub w nowej karcie (z atrybutem target="_blank") oraz drugi otwierający pocztę e-mail (href="mailto:kontakt@kurs.pl").',
-        task: 'Dodaj link z target="_blank" oraz link z href="mailto:...".',
+        title: 'Uzupełnij adres linku',
+        instructions: 'W gotowym znaczniku <a> wpisz https://github.com między cudzysłowami atrybutu href. Tekst GitHub zostaw w środku znacznika.',
+        task: 'Uzupełnij href w linku do GitHuba.',
         starterCode: {
-          html: '<div class="contact-box">\n  <h3>Skontaktuj się ze mną:</h3>\n  <!-- 👇 DOPISZ PONIŻEJ LINK Z target="_blank" ORAZ LINK mailto: -->\n  <!-- Wzór:\n  <a href="https://github.com" target="_blank" rel="noopener noreferrer">Mój GitHub</a>\n  <a href="mailto:kontakt@kurs.pl">Napisz e-mail</a>\n  -->\n</div>',
+          html: '<div class="contact-box">\n  <h3>Moje linki</h3>\n  <a href="">GitHub</a>\n</div>',
           css: 'body { font-family: sans-serif; padding: 20px; }\n.contact-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; max-width: 300px; }\na { color: #4f46e5; font-weight: bold; text-decoration: none; }',
-          js: 'console.log("Zaawansowane odnośniki gotowe!");',
+          js: 'console.log("Podgląd linku");',
         },
         solutionCode: {
-          html: '<div class="contact-box">\n  <h3>Skontaktuj się ze mną:</h3>\n  <a href="https://github.com" target="_blank" rel="noopener noreferrer">Mój GitHub</a>\n  <a href="mailto:kontakt@kurs.pl">Napisz e-mail</a>\n</div>',
+          html: '<div class="contact-box">\n  <h3>Moje linki</h3>\n  <a href="https://github.com">GitHub</a>\n</div>',
           css: 'body { font-family: sans-serif; padding: 20px; }\n.contact-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 16px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; max-width: 300px; }\na { color: #4f46e5; font-weight: bold; text-decoration: none; }',
-          js: 'console.log("Zaawansowane odnośniki gotowe!");',
+          js: 'console.log("Podgląd linku");',
         },
         hints: [
-          'Dopisz pierwszy link: <a href="https://github.com" target="_blank" rel="noopener noreferrer">Mój GitHub</a>',
-          'Dopisz drugi link: <a href="mailto:kontakt@kurs.pl">Napisz e-mail</a>',
-          'Kliknij „Sprawdź kod”!',
+          'Znajdź href="".',
+          'Wpisz adres między cudzysłowami: href="https://github.com".',
         ],
         rules: [
-          { id: 'r1', description: 'Użyto atrybutu target="_blank" do otwarcia nowej karty', ruleType: 'html_attr_exists', target: 'target', param: '_blank' },
-          { id: 'r2', description: 'Dodano link pocztowy z przedrostkiem mailto:', ruleType: 'html_contains', target: 'mailto:' },
+          { id: 'r1', description: 'Na stronie jest znacznik <a>', ruleType: 'html_tag_exists', target: 'a' },
+          { id: 'r2', description: 'Link ma atrybut href', ruleType: 'html_attr_exists', target: 'href' },
         ],
       },
       independentTask: {
@@ -220,27 +218,17 @@ W menu u góry długiej strony często widzisz linki typu *„Cennik”* lub *�
       quiz: [
         {
           id: 'q-h11-1',
-          question: 'Jaki atrybut należy dodać do znacznika <a>, aby po kliknięciu strona otworzyła się w nowej karcie przeglądarki?',
-          options: [
-            'target="_blank" (wraz z rel="noopener noreferrer")',
-            'newtab="true"',
-            'open="window"',
-            'href="new"',
-          ],
+          question: 'Co wpisać w href, żeby link prowadził na stronę GitHub?',
+          options: ['https://github.com', 'Otwórz GitHub', 'target', '<a>'],
           correctAnswer: 0,
-          explanation: 'Standardowy atrybut HTML otwierający link w nowej karcie to target="_blank", a rel="noopener noreferrer" chroni bezpieczeństwo karty źródłowej.',
+          explanation: 'W href wpisujesz adres docelowy. Tekst widoczny na stronie umieszczasz między <a> a </a>.',
         },
         {
           id: 'q-h11-2',
-          question: 'Jak zapisać atrybut href w linku, który ma przewinąć ekran do sekcji <section id="cennik"> znajdującej się niżej na tej samej stronie?',
-          options: [
-            'href="#cennik"',
-            'href="mailto:cennik"',
-            'href="https://cennik"',
-            'href="@cennik"',
-          ],
+          question: 'Jaki tekst zobaczysz w linku <a href="https://github.com">Moje projekty</a>?',
+          options: ['Moje projekty', 'https://github.com', '<a>', 'href'],
           correctAnswer: 0,
-          explanation: 'Znak kratki (#) w href="#cennik" tworzy tzw. kotwicę wskazującą element z id="cennik".',
+          explanation: 'Na stronie zobaczysz tekst pomiędzy otwierającym i zamykającym znacznikiem <a>.',
         },
       ],
       commonMistakes: [
@@ -258,7 +246,7 @@ W menu u góry długiej strony często widzisz linki typu *„Cennik”* lub *�
         steps: ['Dodaj id="stopka" do elementu na dole', 'Dodaj href="#stopka" w linku na górze'],
         deliverable: 'Działająca nawigacja wewnątrz strony.',
       },
-      completionCriteria: ['Zastosowanie target="_blank" oraz mailto:', 'Zaliczenie quizu'],
+      completionCriteria: ['Podanie adresu w href i zachowanie tekstu linku', 'Zaliczenie quizu'],
     },
     {
       id: 'html-12',
@@ -610,7 +598,7 @@ Znacznik **\`<iframe>\`** tworzy na Twojej stronie wydzieloną ramkę ładując�
       interactiveExercise: {
         id: 'ex-html-14',
         title: 'Stwórz rozwijane pytanie FAQ za pomocą <details> i <summary>',
-        instructions: 'W edytorze mamy już jedno pytanie FAQ. Dopisz poniżej drugi blok <details> zawierający nagłówek <summary> oraz akapit <p> z odpowiedzią, a następnie kliknij go w podglądzie na żywo!',
+        instructions: 'Dodaj pod nagłówkiem jedno rozwijane pytanie. Wewnątrz <details> wpisz najpierw pytanie w <summary>, a pod nim odpowiedź w <p>. Kliknij pytanie w podglądzie.',
         task: 'Dodaj w kodzie znacznik <details> zawierający w środku <summary> oraz <p>.',
         starterCode: {
           html: '<h2>Pytania i odpowiedzi (FAQ)</h2>\n\n<!-- 👇 DOPISZ PONIŻEJ ROZWIJANY BLOK <details> Z <summary> ORAZ <p> -->\n<!-- Wzór:\n<details>\n  <summary>Jak działa znacznik details?</summary>\n  <p>Po kliknięciu rozwija ukrytą treść bez użycia JavaScriptu!</p>\n</details>\n-->\n',
@@ -725,14 +713,14 @@ Zamiast zgadywać szerokość ekranu w JavaScript, podajesz przeglądarce listę
           code: `<picture>
   <source
     media="(min-width: 800px)"
-    srcset="https://placehold.co/1200x500/0f172a/38bdf8.webp?text=Hero+Desktop 1200w"
+    srcset="html-demo/banner-small.webp 600w, html-demo/banner.webp 900w"
     type="image/webp"
   />
   <img
-    src="https://placehold.co/600x400/0f172a/38bdf8.png?text=Hero+Mobile"
-    alt="Stanowisko pracy Full Stack Developera"
-    width="1200"
-    height="500"
+    src="html-demo/banner.png"
+    alt="Logo Full Stack Academy"
+    width="900"
+    height="420"
     fetchpriority="high"
   />
 </picture>`,
@@ -747,7 +735,7 @@ Zamiast zgadywać szerokość ekranu w JavaScript, podajesz przeglądarce listę
       interactiveExercise: {
         id: 'ex-html-15',
         title: 'Zbuduj responsywny obraz Hero w <picture> z priorytetem LCP',
-        instructions: 'W edytorze zastąp komentarz kompletnym blokiem <picture> zawierającym <source srcset="..." type="image/webp" /> oraz element <img> z atrybutami alt i fetchpriority="high".',
+        instructions: 'W edytorze zastąp komentarz kompletnym blokiem <picture> zawierającym <source srcset="html-demo/banner.webp" type="image/webp" /> oraz element <img> z atrybutami alt i fetchpriority="high".',
         task: 'Dodaj znacznik <picture>, w środku <source> z atrybutem srcset oraz <img> z atrybutem fetchpriority="high".',
         starterCode: {
           html: '<section class="hero">\n  <h1>Szybka strona internetowa</h1>\n  <!-- 👇 DODAJ PONIŻEJ <picture> Z <source srcset="..."> ORAZ <img fetchpriority="high"> -->\n</section>\n',
@@ -755,13 +743,13 @@ Zamiast zgadywać szerokość ekranu w JavaScript, podajesz przeglądarce listę
           js: 'console.log("Sprawdzam konfigurację obrazu responsywnego...");',
         },
         solutionCode: {
-          html: '<section class="hero">\n  <h1>Szybka strona internetowa</h1>\n  <picture>\n    <source srcset="https://placehold.co/900x420/1e293b/38bdf8.webp?text=WebP+Hero 900w" type="image/webp" />\n    <img src="https://placehold.co/900x420/1e293b/38bdf8.png?text=Fallback+Hero" alt="Baner kursu Full Stack" width="900" height="420" fetchpriority="high" />\n  </picture>\n</section>',
+          html: '<section class="hero">\n  <h1>Szybka strona internetowa</h1>\n  <picture>\n    <source srcset="html-demo/banner-small.webp 600w, html-demo/banner.webp 900w" sizes="90vw" type="image/webp" />\n    <img src="html-demo/banner.png" alt="Logo Full Stack Academy" width="900" height="420" fetchpriority="high" />\n  </picture>\n</section>',
           css: 'body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; }\n.hero { max-width: 680px; margin: 0 auto; }\nimg { width: 100%; height: auto; border-radius: 14px; border: 1px solid #334155; display: block; }',
           js: 'console.log("Sprawdzam konfigurację obrazu responsywnego...");',
         },
         hints: [
-          'Zacznij od <picture> i umieść wewnątrz najpierw <source srcset="..." type="image/webp" />.',
-          'Jako ostatni element w <picture> wstaw <img src="..." alt="..." width="900" height="420" fetchpriority="high" />.',
+          'W <picture> zacznij od <source srcset="html-demo/banner.webp" type="image/webp">.',
+          'Jako ostatni element w <picture> wstaw <img src="html-demo/banner.png" alt="Logo Full Stack Academy" width="900" height="420" fetchpriority="high" />.',
           'Kliknij „Sprawdź kod”, aby zweryfikować wszystkie reguły LCP.',
         ],
         rules: [

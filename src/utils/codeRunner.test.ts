@@ -15,6 +15,8 @@ import {
 import { InteractiveExercise } from '../types';
 import { MODULES_DATA } from '../data/modulesData';
 import { PROJECTS_DATA } from '../data/projectsData';
+import { firstReactExercise } from '../data/firstReactExercise';
+import { taskFlowPractice } from '../data/taskFlowPractice';
 import { localizeModule } from '../locales/curriculumEn';
 import {
   JUNIOR_TRACKS,
@@ -651,6 +653,50 @@ test('SQL validates required relations and a real trial debit in a separate roll
   assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance - 5 WHERE id = 1;', '')), false);
   assert.equal(await check(transfer, sql.replace('ROLLBACK;', 'COMMIT;')), false);
   assert.equal(await check(transfer, sql.replace('UPDATE accounts SET balance = balance + 25', 'COMMIT;\nBEGIN;\nUPDATE accounts SET balance = balance + 25')), false);
+});
+
+test('Flexbox checks the navbar selector and accepts equivalent declarations', () => {
+  const exercise = MODULES_DATA.flatMap(module => module.lessons).find(lesson => lesson.id === 'css-2')!.interactiveExercise;
+  const correct = exercise.solutionCode;
+  const check = (css: string, html = correct.html) => validateExerciseCode(exercise, { ...correct, css, html }).allPassed;
+  assert.equal(check(correct.css), true);
+  assert.equal(check('.test, .navbar { display: FLEX; align-items: center; } .navbar { justify-content: space-between }'), true);
+  assert.equal(check(correct.css.replace('.navbar', '.unused')), false);
+  assert.equal(check(correct.css + '.navbar { display: block }'), false);
+  assert.equal(check(correct.css, correct.html.replace('class="navbar"', 'class="other"')), false);
+});
+
+test('The first React exercise validates props and state and accepts previous saved solutions', async () => {
+  const old = MODULES_DATA.flatMap(module => module.lessons).find(lesson => lesson.id === 'react-1')!.interactiveExercise;
+  for (const en of [false, true]) {
+    const exercise = firstReactExercise(old, en);
+    assert.equal(exercise.id, old.id);
+    assert.equal(firstReactExercise(old, en, old.solutionCode), old);
+    assert.equal((await validateExerciseCodeAsync(old, old.solutionCode)).allPassed, true);
+    assert.equal((await validateExerciseCodeAsync(exercise, exercise.starterCode)).allPassed, false);
+    assert.equal((await validateExerciseCodeAsync(exercise, exercise.solutionCode)).allPassed, true);
+    for (const js of [exercise.solutionCode.js.replace('{title}', 'TaskFlow'), exercise.solutionCode.js.replace('previous + 1', 'previous + 2')]) {
+      assert.equal((await validateExerciseCodeAsync(exercise, { ...exercise.solutionCode, js })).allPassed, false);
+    }
+  }
+});
+
+test('TaskFlow mini-workshops carry the same card into the CSS and DOM steps', async () => {
+  for (const en of [false, true]) {
+    const html = taskFlowPractice('html-7', en, {})!;
+    const card = { ...html.exercise.solutionCode, html: html.exercise.solutionCode.html.replace(/<h2>.*<\/h2>/, '<h2>Ada</h2>') };
+    const saved = { [html.exercise.id]: card };
+    const css = taskFlowPractice(html.next!, en, saved)!;
+    const style = { ...css.exercise.solutionCode, css: css.exercise.solutionCode.css + '\n.task { font-weight: bold; }' };
+    const dom = taskFlowPractice(css.next!, en, { ...saved, [css.exercise.id]: style })!;
+    assert.equal(css.exercise.starterCode.html, card.html);
+    assert.ok(dom.exercise.starterCode.html.includes(card.html));
+    assert.equal(dom.exercise.starterCode.css, style.css);
+    for (const { exercise } of [html, css, dom]) {
+      assert.equal((await validateExerciseCodeAsync(exercise, exercise.starterCode)).allPassed, false);
+      assert.equal((await validateExerciseCodeAsync(exercise, exercise.solutionCode)).allPassed, true);
+    }
+  }
 });
 
 test('TaskFlow validates board behavior and persisted state across reopenings', () => {

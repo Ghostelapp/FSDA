@@ -2,6 +2,18 @@
 // Keep previews, iOS builds and projects without AdMob credentials usable.
 module.exports = ({ config }) => {
   const env = process.env;
+  const googleIosClientId = env.EXPO_PUBLIC_FSDA_GOOGLE_IOS_CLIENT_ID;
+  if (googleIosClientId) {
+    const client = /^([a-z0-9-]+)\.apps\.googleusercontent\.com$/.exec(googleIosClientId);
+    if (!client) throw new Error('Provide the Google OAuth iOS client ID for com.fullstackacademy.app.');
+    config = {
+      ...config,
+      plugins: [...config.plugins, [
+        '@react-native-google-signin/google-signin',
+        { iosUrlScheme: 'com.googleusercontent.apps.' + client[1] },
+      ]],
+    };
+  }
   if (env.EAS_BUILD_PLATFORM === 'ios' || env.EXPO_PUBLIC_FSDA_ANDROID_ADS !== 'live'
       || env.EXPO_PUBLIC_FSDA_BANNER_MODE !== 'live') return config;
 

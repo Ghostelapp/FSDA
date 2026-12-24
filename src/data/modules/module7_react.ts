@@ -36,36 +36,25 @@ export const MODULE_7: Module = {
         'Aktualizować stan za pomocą hooka useState bez bezpośredniej mutacji obiektu',
       ],
       prerequisites: ['Moduł 4: JavaScript', 'Moduł 6: TypeScript'],
-      theoryMarkdown: `React zmienił sposób budowania interfejsów webowych, wprowadzając **podejście deklaratywne**. Zamiast ręcznie wyszukiwać elementy przez \`document.querySelector\` i modyfikować je przy każdej akcji, opisujesz w komponencie, jak ma wyglądać widok dla konkretnego stanu danych — a React sam dba o wydajną aktualizację drzewa DOM poprzez **Virtual DOM** i proces *Reconciliation*.
+      theoryMarkdown: `**1. Wyświetl pierwszy komponent**
+Komponent to funkcja o nazwie zaczynającej się wielką literą. Zwraca JSX, czyli składnię podobną do HTML.
 
-**1. Komponenty funkcyjne, JSX i Props:**
-Komponent w React to zwykła funkcja TypeScript zaczynająca się wielką literą, która zwraca strukturę **JSX** (składnię przypominającą HTML, ale kompilowaną do wywołań JavaScript). Parametry przekazywane z komponentu nadrzędnego nazywamy **Props** — są one **tylko do odczytu** (komponent dziecka nie może ich bezpośrednio nadpisywać).
-
-**2. Zarządzanie stanem lokalnym z hookiem \`useState\`:**
-Gdy dane zmieniają się w wyniku kliknięcia użytkownika lub odpowiedzi z serwera, przechowujemy je w stanie komponentu za pomocą \`useState\`. Wywołanie funkcji aktualizującej (settera) planuje ponowne wyrenderowanie komponentu z nową wartością. Jeśli nowy stan zależy od poprzedniego (np. licznik kliknięć), zawsze używaj formy funkcyjnej \`setCount(prev => prev + 1)\`, aby uniknąć błędów przy grupowaniu aktualizacji (*State Batching*):
-\`\`\`tsx
-import { useState } from 'react';
-
-export function Counter() {
-  const [count, setCount] = useState<number>(0);
-
-  return (
-    <div>
-      <p>Licznik: {count}</p>
-      <button onClick={() => setCount((prev) => prev + 1)}>Zwiększ</button>
-    </div>
-  );
+\`\`\`jsx
+function TaskCard({ title }) {
+  return <h2>{title}</h2>;
 }
 \`\`\`
 
-**3. Święta zasada Reacta — Niezmienność stanu (Immutability):**
-React wykrywa zmianę, porównując referencje obiektów w pamięci (\`Object.is\`). Jeśli zrobisz \`todos.push(newItem)\` i przekażesz tę samą referencję tablicy do \`setTodos(todos)\`, React uzna, że nic się nie zmieniło i **nie odświeży ekranu**! Zawsze twórz nową kopię tablicy lub obiektu:
-\`\`\`tsx
-// Dodanie elementu (nowa tablica):
-setTodos((prev) => [...prev, newTodo]);
-// Aktualizacja pola w obiekcie:
-setUser((prev) => ({ ...prev, xp: prev.xp + 50 }));
-\`\`\``,
+W zapisie \`<TaskCard title="TaskFlow" />\` wartość \`title\` trafia do komponentu jako prop. Nawiasy klamrowe w JSX pozwalają wyświetlić wartość zmiennej. Zmień tytuł przekazany przez rodzica i sprawdź, co pojawia się na ekranie.
+
+**2. Zmień widok po kliknięciu**
+Dane, które komponent ma zapamiętać między renderowaniami, trzymaj w stanie. \`useState(0)\` daje liczbę startową oraz funkcję do aktualizacji. Jeśli nowa wartość zależy od poprzedniej, możesz napisać \`setCount(previous => previous + 1)\`. Podepnij wywołanie do \`onClick\` przycisku w JSX.
+
+**3. Aktualizuj tablice i obiekty przez nową wartość**
+Propsy odczytuj bez nadpisywania ich w komponencie dziecka. Przy zmianie stanu tablicy przekaż setterowi nową tablicę. Przykład \`setTodos(previous => [...previous, newTodo])\` kopiuje poprzednie elementy i dopisuje nowe zadanie. Zmiana starej tablicy metodą \`push\` zachowałaby tę samą referencję, przez co React może pominąć renderowanie.
+
+**4. Przećwicz różnicę między propem a stanem**
+Wyrenderuj dwa komponenty TaskCard z różnymi tytułami. Oba powinny wyświetlić własny tytuł, bo każdy dostaje inne propsy. Jeżeli licznik jest wewnątrz TaskCard, kliknięcie pierwszej karty zmieni tylko jej licznik. Gdy zechcesz współdzielić licznik, przenieś stan do wspólnego rodzica i przekaż jego wartość oraz funkcję aktualizacji do obu kart.`,
       codeExamples: [
         {
           title: 'Komponent karty kursanta z propsami i stanem',

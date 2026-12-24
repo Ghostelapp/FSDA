@@ -1,3 +1,5 @@
+import { getIOSGoogleSignInMode, requestNativeGoogleIdToken } from './utils/nativeGoogleSignIn';
+import { FIRST_REACT_EXERCISE_VERSION } from './data/firstReactExercise';
 import { supportsFiveQuestions } from './utils/quizRollout';
 import { sendProgress, retryProgress } from './utils/progressQueue';
 import { initializeApp } from 'firebase/app';
@@ -14,6 +16,7 @@ import {
   GoogleAuthProvider,
   OAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signInWithRedirect,
   getRedirectResult,
   createUserWithEmailAndPassword,
@@ -224,6 +227,20 @@ export function checkQuizSupport() {
     );
     return (await check({ checkQuizVersion: true })).data.quizVersion;
   });
+}
+
+export async function checkFirstReactExerciseSupport(): Promise<boolean> {
+  try {
+    const versions = await Promise.all(['verifyLessonExercise', 'completeLesson'].map(async name => {
+      const check = httpsCallable<{ checkReactExerciseVersion: true }, { reactExerciseVersion?: number }>(
+        cloudFunctions, name, { timeout: 8000 },
+      );
+      return (await check({ checkReactExerciseVersion: true })).data.reactExerciseVersion;
+    }));
+    return versions.every(version => version === FIRST_REACT_EXERCISE_VERSION);
+  } catch {
+    return false;
+  }
 }
 
 type CodeBundle = { html: string; css: string; js: string };
@@ -1244,6 +1261,15 @@ export function buildVerifiedFallbackUser(fbUser: FirebaseUser): User {
 }
 
 export async function signInWithGoogleFirebase(): Promise<GoogleSignInResult> {
+  const iosMode = getIOSGoogleSignInMode();
+  if (iosMode === 'safari') throw { code: 'auth/fsda-open-safari' };
+  if (iosMode === 'native') {
+    const idToken = await requestNativeGoogleIdToken();
+    const result = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    clearGoogleRedirectPending();
+    return { status: 'signed-in', user: result.user };
+  }
+
   const win = typeof window !== 'undefined'
     ? (window as unknown as { ReactNativeWebView?: unknown; __FSDA_MOBILE_APP__?: boolean })
     : undefined;

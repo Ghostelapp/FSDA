@@ -1,3 +1,4 @@
+import { isOptionalHtmlLesson } from '../data/htmlLearningPath';
 import type { ExerciseDifficulty, InteractiveExercise, Lesson } from '../types';
 import type { AppLanguage } from './i18n';
 
@@ -18,6 +19,10 @@ const BEGINNER_OVERRIDE_IDS = new Set([
 ]);
 
 const ADVANCED_OVERRIDE_IDS = new Set([
+  'html-15',
+  'html-16',
+  'html-17',
+  'html-18',
   'css-5',
   'css-6',
   'js-4',
@@ -54,6 +59,7 @@ export function getLessonDifficulty(
   if (BEGINNER_OVERRIDE_IDS.has(lesson.id)) return 'beginner';
   if (ADVANCED_OVERRIDE_IDS.has(lesson.id)) return 'advanced';
 
+  if (lesson.moduleId === 2 && isOptionalHtmlLesson(lesson.id)) return 'intermediate';
   if (lesson.moduleId <= 2) return 'beginner';
   if (lesson.moduleId === 3) {
     return lesson.order <= 4 ? 'beginner' : 'intermediate';

@@ -148,6 +148,7 @@ export interface ExerciseRule {
     | 'html_tag_exists'
     | 'html_attr_exists'
     | 'css_contains'
+    | 'css_selector_declaration'
     | 'js_contains'
     | 'js_runtime_assert'
     | 'js_console_output'

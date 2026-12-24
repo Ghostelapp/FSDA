@@ -613,9 +613,9 @@ Właściwość \`gap\` wstawia identyczny odstęp wyłącznie *pomiędzy* elemen
           'Dodaj align-items: center;',
         ],
         rules: [
-          { id: 'r1', description: 'Właściwość display: flex obecna', ruleType: 'css_contains', target: 'display: flex' },
-          { id: 'r2', description: 'Wyrównanie justify-content: space-between', ruleType: 'css_contains', target: 'justify-content: space-between' },
-          { id: 'r3', description: 'Wyrównanie pionowe align-items: center', ruleType: 'css_contains', target: 'align-items: center' },
+          { id: 'r1', description: 'Pasek .navbar korzysta z Flexboxa', ruleType: 'css_selector_declaration', target: '.navbar', param: 'display: flex' },
+          { id: 'r2', description: 'Pasek .navbar rozsuwa elementy na osi głównej', ruleType: 'css_selector_declaration', target: '.navbar', param: 'justify-content: space-between' },
+          { id: 'r3', description: 'Pasek .navbar wyrównuje elementy do środka', ruleType: 'css_selector_declaration', target: '.navbar', param: 'align-items: center' },
         ],
       },
       independentTask: {

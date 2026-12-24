@@ -43,6 +43,7 @@ const StepDebug = React.lazy(() => import('./StepDebug'));
 interface CodeEditorProps {
   practiceOnly?: boolean;
   mobileWorkshop?: boolean;
+  editableFile?: 'html' | 'css' | 'js';
   exercise: InteractiveExercise;
   onSuccess?: (code: { html: string; css: string; js: string }) => void;
   onValidationChange?: (result: ValidationSummary) => void;
@@ -68,6 +69,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   savedCode,
   onSave,
   mobileWorkshop = false,
+  editableFile,
   practiceOnly = false,
   allowRuntimeSwitch = false,
   defaultDifficulty,
@@ -95,10 +97,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const isSql = Boolean(effectiveExercise.sqlLesson);
   const isIndependentMode = isExamMode || selectedTier === 'advanced';
-  const primaryTab = isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode });
-  const [activeFileTab, setActiveFileTab] = useState<'html' | 'css' | 'js'>(() =>
-    isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode })
-  );
+  const primaryTab = editableFile ?? (isSql ? 'js' : detectPrimaryExerciseTab({ ...effectiveExercise, runtimeMode }));
+  const [activeFileTab, setActiveFileTab] = useState(primaryTab);
   const [showMobileCode, setShowMobileCode] = useState(true);
   const [activeOutputTab, setActiveOutputTab] = useState<'preview' | 'tests' | 'console'>(isSql ? 'tests' : 'preview');
   const [syntaxHighlightingEnabled, setSyntaxHighlightingEnabled] = useState(true);
@@ -144,7 +144,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     setConsoleLogs([]);
     setValidationResult(null);
     const detectedMode = detectExerciseRuntimeMode(tiered);
-    setActiveFileTab(tiered.sqlLesson ? 'js' : detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode }));
+    setActiveFileTab(editableFile ?? (tiered.sqlLesson ? 'js' : detectPrimaryExerciseTab({ ...tiered, runtimeMode: detectedMode })));
     setActiveOutputTab(tiered.sqlLesson ? 'tests' : 'preview');
     setShowMobileCode(true);
     setShowHints(false);
@@ -176,17 +176,32 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
+  const previewRequest = useRef(0);
+
   const runCodeInSandbox = () => {
-    if (!isSql && iframeRef.current) {
-      const doc = generateSandboxDocument(code.html, code.css, code.js, language, runtimeMode);
-      iframeRef.current.srcdoc = doc;
+    const iframe = iframeRef.current;
+    const request = ++previewRequest.current;
+    if (isSql || !iframe) return;
+
+    const render = (html: string, inlineMedia = false) => {
+      if (request === previewRequest.current && iframeRef.current === iframe) {
+        iframe.srcdoc = generateSandboxDocument(html, code.css, code.js, language, runtimeMode, inlineMedia);
+      }
+    };
+    if (exercise.id.startsWith('ex-html') && /html-demo\/|picsum\.photos|placehold\.co|demo\.mp4|thumb\.jpg/i.test(code.html)) {
+      void import('../utils/htmlDemoMedia').then(({ inlineHtmlDemoMedia }) => {
+        const html = inlineHtmlDemoMedia(code.html);
+        render(html, html !== code.html);
+      }, () => render(code.html));
+    } else {
+      render(code.html);
     }
   };
 
   // Run preview when code, language, or runtime mode changes
   useEffect(() => {
     runCodeInSandbox();
-  }, [code.html, code.css, code.js, language, runtimeMode]);
+  }, [code.html, code.css, code.js, language, runtimeMode, exercise.id]);
 
   // Live TypeScript static diagnostics when in TypeScript or React TSX mode
   const tsCheck = useMemo(() => {
@@ -561,7 +576,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* Row 1.5: Difficulty Tier Switcher & Optional Runtime Mode Switcher */}
-      {!isSql && (!isExamMode || allowRuntimeSwitch) && (
+      {!editableFile && !isSql && (!isExamMode || allowRuntimeSwitch) && (
         <div className="border-b border-slate-800/80 bg-slate-950/70 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           {!isExamMode ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -746,7 +761,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         )}
       </div>
 
-      {!isIndependentMode && !isSql && runtimeMode === 'web' && activeFileTab === 'js' && (
+      {!editableFile && !isIndependentMode && !isSql && runtimeMode === 'web' && activeFileTab === 'js' && (
         <details className="p-3 text-sm text-slate-200 border-b border-slate-700" onToggle={e=>{if(e.currentTarget.open)loadDebug(true)}}>
           <summary className="cursor-pointer text-sky-300">{isEn ? 'Step debugger · JS basics' : 'Debugger krokowy · Podstawy JS'}</summary>
           {debugLoaded && <React.Suspense fallback={<p>…</p>}><StepDebug key={exercise.id} js={code.js} en={isEn}/></React.Suspense>}
@@ -819,7 +834,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 flex-1">
               <button
                 type="button"
-                style={isSql ? { display: 'none' } : undefined}
+                style={isSql || (editableFile && editableFile !== 'html') ? { display: 'none' } : undefined}
                 onClick={() => setActiveFileTab('html')}
                 className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'html'
@@ -837,7 +852,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
               <button
                 type="button"
-                style={isSql ? { display: 'none' } : undefined}
+                style={isSql || (editableFile && editableFile !== 'css') ? { display: 'none' } : undefined}
                 onClick={() => setActiveFileTab('css')}
                 className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'css'
@@ -855,6 +870,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
               <button
                 type="button"
+                style={(editableFile && editableFile !== 'js') ? { display: 'none' } : undefined}
                 onClick={() => setActiveFileTab('js')}
                 className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeFileTab === 'js'

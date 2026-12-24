@@ -30,7 +30,7 @@ export const MODULE_2: Module = {
     'Nowoczesny HTML bez JS: Popover API (popover, popovertarget), <template> i atrybut inert',
     'Zaawansowana dostępność ARIA (aria-live, aria-expanded), JSON-LD Schema.org i bezpieczeństwo linków',
   ],
-  projectBrief: 'Projekt końcowy modułu: Twoja pierwsza wizytówka internetowa z tytułem, zdjęciem, listą umiejętności i formularzem kontaktowym.',
+  projectBrief: 'Projekt końcowy modułu: Twoja pierwsza wizytówka internetowa z tytułem, obrazkiem, listą i linkiem.',
   lessons: [
     {
       id: 'html-7',
@@ -61,7 +61,7 @@ Znacznik to krótkie słowo zamknięte w nawiasach ostrokątnych \`<\` oraz \`>\
 \`\`\`
 
 **2. Hierarchia nagłówków (\`<h1>\` – \`<h6>\`), akapity (\`<p>\`) i pogrubienie (\`<strong>\`):**
-- **Nagłówki \`<h1>\` do \`<h6>\`:** \`<h1>\` to najważniejszy, główny tytuł całej podstrony (niczym tytuł na okładce książki — powinien występować **dokładnie raz** na widoku). \`<h2>\` oznacza tytuły dużych rozdziałów, a \`<h3>\` podpunkty wewnątrz nich. Nigdy nie dobieraj poziomu nagłówka tylko dlatego, że chcesz mieć większą lub mniejszą czcionkę — od wyglądu jest CSS, a nagłówki budują spis treści dla Google i czytników ekranu!
+- **Nagłówki \`<h1>\` do \`<h6>\`:** \`<h1>\` to najważniejszy, główny tytuł całej podstrony (na początek trzymaj się jednego głównego nagłówka na stronę). \`<h2>\` oznacza tytuły dużych rozdziałów, a \`<h3>\` podpunkty wewnątrz nich. Nigdy nie dobieraj poziomu nagłówka tylko dlatego, że chcesz mieć większą lub mniejszą czcionkę — od wyglądu jest CSS, a nagłówki budują spis treści dla Google i czytników ekranu!
 - **Akapit tekstu (\`<p>\`):** Od angielskiego słowa *paragraph*. Wkładamy do niego kolejne zdania opisu; przeglądarka automatycznie oddziela akapity czytelnym odstępem.
 - **Ważne pogrubienie (\`<strong>\`):** Wyróżnia kluczową myśl w zdaniu. W przeciwieństwie do starego \`<b>\` (które zmieniało tylko wygląd), \`<strong>\` komunikuje także czytnikom ekranu i wyszukiwarkom, że dane słowa niosą istotne znaczenie.`,
       codeExamples: [
@@ -80,7 +80,7 @@ Znacznik to krótkie słowo zamknięte w nawiasach ostrokątnych \`<\` oraz \`>\
       stepByStepGuide: [
         { step: 1, title: 'Otwórz znacznik', description: 'Wpisz nazwę w nawiasach ostrokątnych, np. <p>.' },
         { step: 2, title: 'Wpisz tekst w środku', description: 'Napisz dowolne zdanie, np. Lubię tworzyć strony.' },
-        { step: 3, title: 'Zamknij znacznik ukośnikiem', description: 'Na końcu zawsze dodaj zamknięcie z ukośnikiem, np. </p>.' },
+        { step: 3, title: 'Zamknij znacznik ukośnikiem', description: 'Zamknij akapit znacznikiem </p>.' },
       ],
       interactiveExercise: {
         id: 'ex-html-text',
@@ -157,7 +157,7 @@ Znacznik to krótkie słowo zamknięte w nawiasach ostrokątnych \`<\` oraz \`>\
       durationMinutes: 15,
       xpReward: 65,
       order: 2,
-      summary: 'Naucz się tworzyć proste listy (jak lista zakupów) oraz klikalne linki prowadzące do innych stron.',
+      summary: 'Dodaj drugi punkt do listy i zobacz, jak przeglądarka nadaje mu numer.',
       objectives: [
         'Tworzyć listę z kropkami <ul> oraz listę ponumerowaną <ol>',
         'Dodawać pojedyncze podpunkty listy za pomocą znacznika <li>',
@@ -207,11 +207,11 @@ Zadbaj o to, aby tekst wewnątrz linku jasno mówił, dokąd prowadzi (np. *„Z
       ],
       interactiveExercise: {
         id: 'ex-html-lists',
-        title: 'Dodaj kolejny podpunkt do listy oraz link',
-        instructions: 'W edytorze mamy już gotową listę numerowaną <ol> z dwoma krokami. Dopisz na dole klikalny link <a> z atrybutem href (np. <a href="https://google.pl">Szukaj w Google</a>).',
-        task: 'Dopisz na dole edytora klikalny link <a href="...">Tekst linku</a>.',
+        title: 'Dodaj drugi punkt do listy',
+        instructions: 'Gotowa lista numerowana ma jeden punkt. Dopisz własny drugi punkt przed </ol> i zobacz, jak pojawia się numer 2. Zostaw link do słownika pod listą.',
+        task: 'Wstaw drugi <li> wewnątrz listy <ol>.',
         starterCode: {
-          html: '<h3>Jak zacząć programować:</h3>\n<ol>\n  <li>Krok pierwszy: Poznaj HTML</li>\n  <li>Krok drugi: Ćwicz w edytorze</li>\n</ol>\n\n<!-- 👇 DOPISZ PONIŻEJ LINK <a href="..."> -->\n<!-- Wzór: <a href="https://google.pl">Mój pierwszy link</a> -->\n',
+          html: '<h3>Jak zacząć programować:</h3>\n<ol>\n  <li>Krok pierwszy: Poznaj HTML</li>\n  <!-- Dodaj tutaj drugi <li>. -->\n</ol>\n\n<a href="https://developer.mozilla.org">Słownik HTML</a>',
           css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nol { background: #f8fafc; padding: 16px 32px; border-radius: 8px; border: 1px solid #e2e8f0; line-height: 1.8; }\na { display: inline-block; margin-top: 8px; color: #4f46e5; font-weight: bold; }',
           js: 'console.log("Lista i link gotowe!");',
         },
@@ -221,13 +221,12 @@ Zadbaj o to, aby tekst wewnątrz linku jasno mówił, dokąd prowadzi (np. *„Z
           js: 'console.log("Lista i link gotowe!");',
         },
         hints: [
-          'Lista <ol> z podpunktami <li> jest już gotowa na górze edytora — nie usuwaj jej.',
-          'Na samym dole dopisz linijkę: <a href="https://google.pl">Mój pierwszy link</a>',
-          'Kliknij „Sprawdź kod”, aby zaliczyć zadanie!',
+          'Umieść nowy punkt nad znacznikiem </ol>.',
+          'Przykład: <li>Krok drugi: Ćwicz w edytorze</li>.',
         ],
         rules: [
           { id: 'r1', description: 'W kodzie znajduje się lista <ol> z podpunktami <li>', ruleType: 'html_tag_exists', target: 'li' },
-          { id: 'r2', description: 'Dodano znacznik linku <a>', ruleType: 'html_tag_exists', target: 'a' },
+          { id: 'r2', description: 'Zachowano link pod listą', ruleType: 'html_tag_exists', target: 'a' },
           { id: 'r3', description: 'Link posiada atrybut href="..." z adresem', ruleType: 'html_attr_exists', target: 'href' },
         ],
       },
@@ -268,7 +267,7 @@ Zadbaj o to, aby tekst wewnątrz linku jasno mówił, dokąd prowadzi (np. *„Z
       },
       completionCriteria: [
         'Zrozumienie działania list ul, ol oraz li',
-        'Dodanie linku <a href="..."> w ćwiczeniu',
+        'Dodanie drugiego punktu wewnątrz <ol>',
         'Zaliczenie quizu',
       ],
     },
@@ -281,7 +280,7 @@ Zadbaj o to, aby tekst wewnątrz linku jasno mówił, dokąd prowadzi (np. *„Z
       durationMinutes: 20,
       xpReward: 70,
       order: 5,
-      summary: 'Dowiedz się, jak prawidłowo wstawiać zdjęcia za pomocą <img>, dlaczego atrybut alt jest obowiązkowy, jak podpisać ilustrację w <figure> i przyspieszyć stronę dzięki loading="lazy".',
+      summary: 'Dodaj obrazek do wizytówki i opisz go jednym zdaniem. Podpisy i wymiary poznasz jako rozszerzenie.',
       objectives: [
         'Wstawiać obrazki za pomocą <img src="adres" alt="opis">',
         'Rozumieć rolę tekstu alternatywnego alt dla dostępności i SEO',
@@ -296,8 +295,10 @@ Znacznik \`<img>\` (*image*) jest samozamykający (nie posiada \`</img>\`) i opi
 - **\`alt="Opis zdjęcia"\` (*Alternative Text*):** Krótki, konkretny opis tego, co widać na ilustracji. Wyświetli się na ekranie w razie awarii serwera z obrazkiem, przeczyta go na głos czytnik ekranu osobie niewidomej, a także podpowie wyszukiwarce Google tematykę zdjęcia. Gdy grafika pełni rolę czysto dekoracyjną (np. ozdobna linia), ustaw pusty \`alt=""\`, aby czytnik ekranu pominął ją bez zbędnego hałasu.
 
 \`\`\`html
-<img src="https://picsum.photos/320/180" alt="Drewniane biurko z laptopem" width="320" height="180" loading="lazy" />
+<img src="html-demo/logo.png" alt="Niebieski znak Full Stack Academy" width="192" height="192" loading="lazy" />
 \`\`\`
+
+**Dla ciekawych**
 
 **2. Semantyczne zdjęcia z podpisem (\`<figure>\` i \`<figcaption>\`):**
 Gdy publikujesz w artykule wykres, zrzut ekranu z kodu lub fotografię wymagającą podpisu autorskiego, otocz element \`<img>\` kontenerem **\`<figure>\`**, a sam podpis umieść wewnątrz **\`<figcaption>\`**. Dzięki temu przeglądarka traktuje grafikę i podpis jako jedną powiązaną całość.
@@ -310,51 +311,50 @@ Podawanie atrybutów \`width\` oraz \`height\` rezerwuje miejsce na obrazek jesz
           language: 'html',
           code: `<figure>
   <img
-    src="https://picsum.photos/320/160"
-    alt="Stanowisko pracy programisty z dwoma monitorami"
+    src="html-demo/logo.png"
+    alt="Niebieski znak Full Stack Academy"
     loading="lazy"
   />
-  <figcaption>Moje domowe biuro do nauki programowania.</figcaption>
+  <figcaption>Logo kursu programowania.</figcaption>
 </figure>`,
           explanation: 'Znacznik <figure> łączy obrazek <img> z jego podpisem <figcaption> w jedną logiczną całość, a loading="lazy" oszczędza transfer danych.',
         },
       ],
       stepByStepGuide: [
         { step: 1, title: 'Wstaw obrazek <img>', description: 'Podaj adres w src="..." oraz krótki opis w alt="...".' },
-        { step: 2, title: 'Otwórz tabelę <table>', description: 'Każdy nowy rząd zaczynaj od znacznika wiersza <tr>.' },
-        { step: 3, title: 'Wypełnij wiersz komórkami <td>', description: 'Wewnątrz <tr> wpisz komórki <td>Tekst</td>.' },
+        { step: 2, title: 'Podaj ścieżkę obrazka', description: 'Użyj src="html-demo/logo.png", aby zobaczyć logo w podglądzie.' },
+        { step: 3, title: 'Opisz obrazek', description: 'Wpisz w alt krótki opis tego, co pokazuje logo.' },
       ],
       interactiveExercise: {
         id: 'ex-html-4',
-        title: 'Dodaj obrazek <img> nad gotową tabelką',
-        instructions: 'W edytorze przygotowaliśmy już gotową tabelkę z planem nauki. Twoim zadaniem jest dopisanie na samej górze znacznika obrazka <img src="https://picsum.photos/260/120" alt="Baner kursu" />.',
-        task: 'Dodaj w kodzie znacznik obrazka <img> z atrybutami src oraz alt.',
+        title: 'Dodaj obrazek do wizytówki',
+        instructions: 'Pod akapitem wstaw <img>. Wpisz src="html-demo/logo.png" i dodaj własny krótki opis w alt. Logo pojawi się w podglądzie.',
+        task: 'Dodaj <img> z atrybutami src i alt.',
         starterCode: {
-          html: '<!-- 👇 DOPISZ PONIŻEJ OBRAZEK <img> Z ATRYBUTAMI src ORAZ alt -->\n<!-- Wzór: <img src="https://picsum.photos/260/120" alt="Baner kursu" /> -->\n\n\n<h3>Mój postęp w nauce:</h3>\n<table>\n  <tr>\n    <th>Temat</th>\n    <th>Status</th>\n  </tr>\n  <tr>\n    <td>Nagłówki i listy</td>\n    <td>Ukończone</td>\n  </tr>\n</table>',
-          css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nimg { border-radius: 10px; display: block; margin-bottom: 12px; }\ntable { width: 100%; border-collapse: collapse; }\nth, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }\nth { background: #f1f5f9; }',
-          js: 'console.log("Obrazek i tabela gotowe!");',
+          html: '<h2>Moja wizytówka</h2>\n<p>Uczę się tworzyć strony internetowe.</p>\n<!-- Tutaj wstaw obrazek. -->',
+          css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nimg { max-width: 100%; height: auto; }',
+          js: 'console.log("Podgląd wizytówki");',
         },
         solutionCode: {
-          html: '<img src="https://picsum.photos/260/120" alt="Baner kursu" />\n\n<h3>Mój postęp w nauce:</h3>\n<table>\n  <tr>\n    <th>Temat</th>\n    <th>Status</th>\n  </tr>\n  <tr>\n    <td>Nagłówki i listy</td>\n    <td>Ukończone</td>\n  </tr>\n</table>',
-          css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nimg { border-radius: 10px; display: block; margin-bottom: 12px; }\ntable { width: 100%; border-collapse: collapse; }\nth, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }\nth { background: #f1f5f9; }',
-          js: 'console.log("Obrazek i tabela gotowe!");',
+          html: '<h2>Moja wizytówka</h2>\n<p>Uczę się tworzyć strony internetowe.</p>\n<img src="html-demo/logo.png" alt="Niebieski znak Full Stack Academy">',
+          css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nimg { max-width: 100%; height: auto; }',
+          js: 'console.log("Podgląd wizytówki");',
         },
         hints: [
-          'Skopiuj lub wpisz na górze edytora: <img src="https://picsum.photos/260/120" alt="Baner kursu" />',
-          'Upewnij się, że nie usunąłeś znajdującej się niżej tabeli <table>.',
-          'Kliknij zielony przycisk „Sprawdź kod”.',
+          'Wpisz <img src="html-demo/logo.png">.',
+          'W tym samym znaczniku dodaj alt, np. alt="Niebieski znak Full Stack Academy".',
         ],
         rules: [
-          { id: 'r1', description: 'Wstawiono znacznik obrazka <img>', ruleType: 'html_tag_exists', target: 'img' },
-          { id: 'r2', description: 'Obrazek posiada opis alt="..."', ruleType: 'html_attr_exists', target: 'alt' },
-          { id: 'r3', description: 'W kodzie znajduje się tabela <table>', ruleType: 'html_tag_exists', target: 'table' },
+          { id: 'r1', description: 'W kodzie jest znacznik <img>', ruleType: 'html_tag_exists', target: 'img' },
+          { id: 'r2', description: 'Zapisano atrybut src', ruleType: 'html_attr_exists', target: 'src' },
+          { id: 'r3', description: 'Zapisano atrybut alt', ruleType: 'html_attr_exists', target: 'alt' },
         ],
       },
       independentTask: {
-        title: 'Dodaj kolejny wiersz <tr> do tabeli',
-        instructions: 'Przed zamknięciem </table> dopisz jeszcze jeden wiersz: <tr><td>Obrazki i tabele</td><td>W trakcie</td></tr>.',
-        expectedOutcome: 'Tabela powiększy się o drugi wiersz z danymi.',
-        starterHint: 'Skopiuj istniejący blok <tr>...</tr> i zmień w nim tekst.',
+        title: 'Ustaw szerokość obrazka',
+        instructions: 'W znaczniku <img> dopisz atrybut width="96" i porównaj podgląd.',
+        expectedOutcome: 'Logo wyświetli się w mniejszym rozmiarze.',
+        starterHint: 'Wpisz width="96" tuż przed zamknięciem znacznika.',
       },
       quiz: [
         {
@@ -380,14 +380,14 @@ Podawanie atrybutów \`width\` oraz \`height\` rezerwuje miejsce na obrazek jesz
         },
       ],
       practicalTask: {
-        title: 'Zmień rozmiar losowego zdjęcia',
-        brief: 'W adresie https://picsum.photos/260/120 liczby 260 i 120 to szerokość i wysokość obrazka. Zmień je np. na 320/150!',
-        steps: ['Znajdź adres w src="..."', 'Zmień liczby wymiarów obrazka', 'Zobacz nowe zdjęcie w podglądzie'],
+        title: 'Sprawdź, do czego służy tekst alternatywny',
+        brief: 'Na chwilę wpisz błędną nazwę pliku i sprawdź, co pojawia się w miejscu logo. Potem przywróć poprawny adres.',
+        steps: ['Zmień adres na html-demo/brak.png', 'Zobacz tekst z alt w podglądzie', 'Przywróć adres html-demo/logo.png'],
         deliverable: 'Zrozumienie działania atrybutu src.',
       },
       completionCriteria: [
         'Umiejętność wstawienia obrazka <img> z opisem alt',
-        'Zrozumienie budowy wierszy <tr> i komórek <td> w tabeli',
+        'Rozróżnienie adresu src i opisu alt',
         'Zaliczenie quizu',
       ],
     },
@@ -636,7 +636,7 @@ Podawanie atrybutów \`width\` oraz \`height\` rezerwuje miejsce na obrazek jesz
       durationMinutes: 20,
       xpReward: 70,
       order: 6,
-      summary: 'Zamiast nazywać każde pudełko <div>, poznaj czytelne znaczniki mówiące wprost czym są: <header> (góra strony), <nav> (menu), <main> (główna treść) oraz <footer> (stopka na dole).',
+      summary: 'Zbierz tytuł, link, obrazek i listę na jednej stronie. Na koniec podpisz gotową wizytówkę w stopce.',
       objectives: [
         'Rozumieć, co oznacza słowo „semantyczny” (znacznik, którego nazwa mówi, do czego on służy)',
         'Stosować <header> na górze strony, <main> w środkowej części i <footer> na samym dole',
@@ -686,23 +686,22 @@ Dlatego w HTML5 wprowadzono **znaczniki semantyczne** — czyli czytelne kontene
       ],
       interactiveExercise: {
         id: 'ex-html-2',
-        title: 'Dopisz stopkę <footer> na dole strony',
-        instructions: 'W edytorze przygotowaliśmy już górny nagłówek <header> z nawigacją <nav> oraz środkową część <main>. Dopisz na samym dole brakującą stopkę <footer> z krótkim podpisem!',
-        task: 'Na dole kodu dopisz stopkę <footer><p>Moja strona 2026</p></footer>.',
+        title: 'Dokończ swoją pierwszą wizytówkę',
+        instructions: 'W kodzie masz nagłówek z linkiem i część główną z obrazkiem i listą. Pod </main> dodaj stopkę <footer> z krótkim podpisem.',
+        task: 'Pod </main> dodaj <footer><p>Moja wizytówka</p></footer> i wpisz własny podpis.',
         starterCode: {
-          html: '<header>\n  <nav>\n    <a href="#start">Strona główna</a>\n  </nav>\n</header>\n\n<main>\n  <h1>Mój pierwszy blog</h1>\n  <p>Tutaj publikuję moje postępy w nauce HTML.</p>\n</main>\n\n<!-- 👇 DOPISZ PONIŻEJ STOPKĘ <footer> -->\n<!-- Wzór: <footer><p>Moja strona 2026</p></footer> -->\n',
+          html: '<header>\n  <nav>\n    <a href="#start">O mnie</a>\n  </nav>\n</header>\n\n<main id="start">\n  <h1>Moja pierwsza wizytówka</h1>\n  <p>Uczę się tworzyć strony internetowe.</p>\n  <img src="html-demo/logo.png" alt="Niebieski znak Full Stack Academy">\n  <h2>Czego się uczę</h2>\n  <ul>\n    <li>HTML</li>\n    <li>CSS</li>\n  </ul>\n</main>\n\n<!-- Tutaj wstaw stopkę. -->',
           css: 'body { font-family: system-ui, sans-serif; padding: 20px; line-height: 1.6; color: #1e293b; }\nheader { background: #eef2ff; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }\nmain { background: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; }\nfooter { border-top: 2px solid #cbd5e1; padding-top: 10px; margin-top: 16px; color: #64748b; font-size: 0.9rem; }',
           js: 'console.log("Układ strony: header, main i footer gotowy!");',
         },
         solutionCode: {
-          html: '<header>\n  <nav>\n    <a href="#start">Strona główna</a>\n  </nav>\n</header>\n\n<main>\n  <h1>Mój pierwszy blog</h1>\n  <p>Tutaj publikuję moje postępy w nauce HTML.</p>\n</main>\n\n<footer>\n  <p>Moja strona 2026</p>\n</footer>',
+          html: '<header>\n  <nav>\n    <a href="#start">O mnie</a>\n  </nav>\n</header>\n\n<main id="start">\n  <h1>Moja pierwsza wizytówka</h1>\n  <p>Uczę się tworzyć strony internetowe.</p>\n  <img src="html-demo/logo.png" alt="Niebieski znak Full Stack Academy">\n  <h2>Czego się uczę</h2>\n  <ul>\n    <li>HTML</li>\n    <li>CSS</li>\n  </ul>\n</main>\n\n<footer>\n  <p>Moja wizytówka</p>\n</footer>',
           css: 'body { font-family: system-ui, sans-serif; padding: 20px; line-height: 1.6; color: #1e293b; }\nheader { background: #eef2ff; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }\nmain { background: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; }\nfooter { border-top: 2px solid #cbd5e1; padding-top: 10px; margin-top: 16px; color: #64748b; font-size: 0.9rem; }',
           js: 'console.log("Układ strony: header, main i footer gotowy!");',
         },
         hints: [
-          'Sekcje <header>, <nav> oraz <main> są już gotowe w edytorze.',
-          'Na samym dole dopisz: <footer><p>Moja strona 2026</p></footer>',
-          'Kliknij „Sprawdź kod”, aby zaliczyć zadanie!',
+          'Znajdź znacznik zamykający </main>.',
+          'Pod nim wpisz <footer><p>Moja wizytówka</p></footer>.',
         ],
         rules: [
           { id: 'r1', description: 'Górna część <header> z menu <nav> obecna', ruleType: 'html_tag_exists', target: 'header' },
@@ -712,7 +711,7 @@ Dlatego w HTML5 wprowadzono **znaczniki semantyczne** — czyli czytelne kontene
       },
       independentTask: {
         title: 'Dodaj drugi link w menu <nav>',
-        instructions: 'Wewnątrz znacznika <nav> dopisz obok pierwszego linku drugi: <a href="#o-mnie">O mnie</a>.',
+        instructions: 'Dodaj id="umiejetnosci" do nagłówka nad listą, a w <nav> dopisz drugi link: <a href="#umiejetnosci">Umiejętności</a>.',
         expectedOutcome: 'Górne menu będzie zawierało dwa odnośniki.',
         starterHint: 'Wpisz nowy znacznik <a> tuż przed zamknięciem </nav>.',
       },
@@ -803,11 +802,11 @@ Na końcu formularza umieszczamy przycisk z \`type="submit"\` (jeśli przycisk w
       ],
       interactiveExercise: {
         id: 'ex-html-3',
-        title: 'Dokończ prosty formularz: dodaj przycisk wysyłania',
-        instructions: 'W edytorze przygotowaliśmy już formularz <form> z polem na imię oraz polem na e-mail (type="email" required). Dopisz na dole przed zamknięciem </form> przycisk <button type="submit">Wyślij</button>!',
-        task: 'Na końcu formularza (przed </form>) dopisz przycisk <button type="submit">Wyślij</button>.',
+        title: 'Połącz etykietę z polem e-mail',
+        instructions: 'Znajdź etykietę Twój e-mail i dopisz jej atrybut for. Użyj identyfikatora z pola e-mail. Potem kliknij etykietę w podglądzie i sprawdź, czy kursor pojawi się w polu.',
+        task: 'Dopisz for="mail" do etykiety pola e-mail.',
         starterCode: {
-          html: '<form>\n  <label for="imie">Twoje imię:</label>\n  <input type="text" id="imie" required placeholder="Wpisz imię..." />\n\n  <label for="mail">Twój e-mail:</label>\n  <input type="email" id="mail" required placeholder="jan@example.com" />\n\n  <!-- 👇 DOPISZ PONIŻEJ PRZYCISK WYSYŁANIA -->\n  <!-- Wzór: <button type="submit">Wyślij</button> -->\n  \n</form>',
+          html: '<form>\n  <label for="imie">Twoje imię:</label>\n  <input type="text" id="imie" required placeholder="Wpisz imię..." />\n\n  <label>Twój e-mail:</label>\n  <input type="email" id="mail" required placeholder="jan@example.com" />\n\n  <button type="submit">Wyślij</button>\n</form>',
           css: 'form { display: flex; flex-direction: column; gap: 10px; max-width: 320px; padding: 20px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; font-family: sans-serif; }\nlabel { font-size: 0.9rem; font-weight: bold; color: #334155; }\ninput, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 0.95rem; }\nbutton { background: #4f46e5; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 6px; }',
           js: 'console.log("Formularz kontaktowy gotowy!");',
         },
@@ -817,14 +816,13 @@ Na końcu formularza umieszczamy przycisk z \`type="submit"\` (jeśli przycisk w
           js: 'console.log("Formularz kontaktowy gotowy!");',
         },
         hints: [
-          'Pola <input> i etykiety <label> są już gotowe w formularzu.',
-          'Tuż przed zamknięciem </form> dopisz: <button type="submit">Wyślij</button>',
-          'Kliknij „Sprawdź kod”, aby zaliczyć ćwiczenie!',
+          'Odczytaj wartość id w polu e-mail.',
+          'W znaczniku <label> z tekstem Twój e-mail dopisz for z tą samą wartością.',
         ],
         rules: [
           { id: 'r1', description: 'Formularz zawiera pole e-mail (type="email")', ruleType: 'html_attr_exists', target: 'type', param: 'email' },
           { id: 'r2', description: 'Pola formularza mają atrybut required', ruleType: 'html_contains', target: 'required' },
-          { id: 'r3', description: 'Dodano przycisk <button type="submit">', ruleType: 'html_tag_exists', target: 'button' },
+          { id: 'r3', description: 'Formularz zawiera przycisk wysyłania', ruleType: 'html_tag_exists', target: 'button' },
         ],
       },
       independentTask: {
@@ -864,7 +862,7 @@ Na końcu formularza umieszczamy przycisk z \`type="submit"\` (jeśli przycisk w
       },
       completionCriteria: [
         'Zrozumienie ról znaczników form, label, input oraz button',
-        'Dodanie przycisku wysyłania w edytorze',
+        'Połączenie etykiety z polem e-mail w edytorze',
         'Zaliczenie quizu',
       ],
     },
@@ -903,16 +901,13 @@ Działa analogicznie do wideo, renderując kompaktowy pasek audio obsługujący 
 W przeciwieństwie do plików JPEG czy PNG złożonych z pikseli, **SVG (Scalable Vector Graphics)** opisuje ikony i logotypy za pomocą matematycznych krzywych i wektorów. Dzięki temu logo czy ikona koszyka są idealnie ostre na każdym ekranie (nawet przy 400% powiększeniu), ważą ułamek kilobajta, a ich kolor zmieniasz bezpośrednio w CSS za pomocą właściwości \`fill\` lub \`stroke\`.`,
       codeExamples: [
         {
-          title: 'Odtwarzacz wideo z miniaturką oraz odtwarzacz podcastu',
+          title: 'Odtwarzacz wideo z miniaturką',
           language: 'html',
-          code: `<h3>Lekcja wideo:</h3>
-<video src="prezentacja.mp4" poster="https://picsum.photos/360/180" controls width="360">
+          code: `<h3>Fragment prezentacji kursu:</h3>
+<video src="html-demo/demo.mp4" poster="html-demo/poster.webp" controls width="360">
   Twoja przeglądarka nie obsługuje wideo.
-</video>
-
-<h3>Wersja audio (Podcast):</h3>
-<audio src="odcinek1.mp3" controls></audio>`,
-          explanation: 'Dopisek controls włącza widoczny panel sterowania zarówno dla <video>, jak i dla <audio>.',
+</video>`,
+          explanation: 'Kliknij Play w podglądzie, aby odtworzyć krótki klip z kursu.',
         },
       ],
       stepByStepGuide: [
@@ -923,20 +918,20 @@ W przeciwieństwie do plików JPEG czy PNG złożonych z pikseli, **SVG (Scalabl
       interactiveExercise: {
         id: 'ex-html-6',
         title: 'Włącz przyciski sterowania w odtwarzaczu <video>',
-        instructions: 'W edytorze przygotowaliśmy kartę z odtwarzaczem podcastu <audio controls>. Pod spodem dopisz odtwarzacz <video controls poster="thumb.jpg" src="demo.mp4"></video>!',
-        task: 'Dopisz na dole znacznik <video controls poster="thumb.jpg" src="demo.mp4"></video>.',
+        instructions: 'Pod nagłówkiem wstaw odtwarzacz <video controls poster="html-demo/poster.webp" src="html-demo/demo.mp4"></video>!',
+        task: 'Dopisz na dole znacznik <video controls poster="html-demo/poster.webp" src="html-demo/demo.mp4"></video>.',
         starterCode: {
-          html: '<h3>Posłuchaj podcastu:</h3>\n<audio src="podcast.mp3" controls></audio>\n\n<h3>Obejrzyj wideo:</h3>\n<!-- 👇 DOPISZ PONIŻEJ ODTWARZACZ <video> Z ATRYBUTEM controls -->\n<!-- Wzór: <video controls poster="thumb.jpg" src="demo.mp4"></video> -->\n',
+          html: '<h3>Fragment prezentacji kursu:</h3>\n<!-- 👇 DOPISZ PONIŻEJ ODTWARZACZ <video> Z ATRYBUTEM controls -->\n<!-- Wzór: <video controls poster="html-demo/poster.webp" src="html-demo/demo.mp4"></video> -->\n',
           css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nh3 { margin-bottom: 8px; }\nvideo { max-width: 100%; width: 320px; border-radius: 12px; background: #0f172a; display: block; }',
           js: 'console.log("Odtwarzacze audio i video gotowe!");',
         },
         solutionCode: {
-          html: '<h3>Posłuchaj podcastu:</h3>\n<audio src="podcast.mp3" controls></audio>\n\n<h3>Obejrzyj wideo:</h3>\n<video controls poster="thumb.jpg" src="demo.mp4"></video>',
+          html: '<h3>Fragment prezentacji kursu:</h3>\n<video controls poster="html-demo/poster.webp" src="html-demo/demo.mp4"></video>',
           css: 'body { font-family: sans-serif; padding: 20px; color: #1e293b; }\nh3 { margin-bottom: 8px; }\nvideo { max-width: 100%; width: 320px; border-radius: 12px; background: #0f172a; display: block; }',
           js: 'console.log("Odtwarzacze audio i video gotowe!");',
         },
         hints: [
-          'Na samym dole edytora wpisz: <video controls poster="thumb.jpg" src="demo.mp4"></video>',
+          'Na samym dole edytora wpisz: <video controls poster="html-demo/poster.webp" src="html-demo/demo.mp4"></video>',
           'Upewnij się, że w znaczniku <video> znajduje się słowo controls.',
           'Kliknij „Sprawdź kod”, aby zaliczyć ćwiczenie!',
         ],
@@ -949,7 +944,7 @@ W przeciwieństwie do plików JPEG czy PNG złożonych z pikseli, **SVG (Scalabl
         title: 'Ustaw szerokość odtwarzacza wideo',
         instructions: 'Dopisz wewnątrz znacznika <video> atrybut width="300", aby określić jego szerokość.',
         expectedOutcome: 'Odtwarzacz dopasuje swoją szerokość do 300 pikseli.',
-        starterHint: '<video controls width="300" src="demo.mp4"></video>',
+        starterHint: '<video controls width="300" src="html-demo/demo.mp4"></video>',
       },
       quiz: [
         {
