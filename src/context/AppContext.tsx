@@ -1,4 +1,6 @@
 import { getNextLearningLesson } from '../utils/formLessonResume';
+import { HTML_STARTER_REWARD, isHtmlStarterSolution } from '../data/htmlStarter';
+import { trackLearningSave } from '../utils/learningAnalytics';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import {
   User,
@@ -284,6 +286,7 @@ interface AppContextType {
   verifyUserAntiBot: (userId: string) => void;
   giveProByAdmin: (userId: string, isPro: boolean, plan?: 'monthly' | 'yearly') => void;
   refillUserLivesByAdmin: (userId: string) => void;
+  completeHtmlStarter: (code: string) => Promise<'confirmed' | 'pending' | 'rejected'>;
   completeLesson: (
     lessonId: string,
     xpReward: number,
@@ -1434,7 +1437,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (!firebaseUid || running || !navigator.onLine) return;
       running = true;
       try {
-        const { confirmed, rejected } = await retryPendingProgress(firebaseUid);
+        const { confirmed, rejected } = await retryPendingProgress(firebaseUid, (operation, payload, status) => {
+          if (!active || currentUserRef.current.id !== firebaseUid || currentUserRef.current.role !== 'student') return;
+          if (!payload || typeof payload !== 'object') return;
+          const entry = payload as { lessonId?: unknown; exerciseId?: unknown; rewardId?: unknown };
+          if (operation === 'claimActivityReward' && entry.rewardId === HTML_STARTER_REWARD) {
+            trackLearningSave('html_starter_saved', { status });
+          } else if (operation === 'verifyLessonExercise') {
+            const lesson = allLessons.find(item => item.interactiveExercise.id === entry.exerciseId);
+            if (lesson) trackLearningSave('lesson_exercise_saved', { status }, lesson.id);
+          } else if (operation === 'submitQuizAnswers' || operation === 'completeLesson') {
+            const lesson = allLessons.find(item => item.id === entry.lessonId);
+            if (lesson) {
+              trackLearningSave(operation === 'completeLesson' ? 'lesson_completion_saved' : 'lesson_quiz_saved', { status }, lesson.id);
+            }
+          }
+        });
         if (!active) return;
         const en = languageRef.current === 'en';
         if (rejected) showToast(en ? 'Some results need resubmission.' : 'Część wyników wymaga ponownego zaliczenia.', 'danger');
@@ -1453,7 +1471,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       window.removeEventListener('online', retry);
       window.clearInterval(timer);
     };
-  }, [firebaseUid, isCloudConnected, currentUser.id]);
+  }, [firebaseUid, isCloudConnected, currentUser.id, allLessons]);
 
   const spending = useRef(false);
   const syncLifeAction = async (action: CloudLifeAction, proof?: Record<string, unknown>) => {
@@ -2962,6 +2980,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     );
   };
 
+  const completeHtmlStarter = async (code: string) => {
+    if (!firebaseUid || currentUserRef.current.id !== firebaseUid || auth.currentUser?.uid !== firebaseUid ||
+        currentUserRef.current.role !== 'student' || !isHtmlStarterSolution(code)) return 'rejected' as const;
+
+    const result = await claimActivityRewardInCloud(HTML_STARTER_REWARD, { code });
+    if (currentUserRef.current.id !== firebaseUid) return 'rejected' as const;
+    trackLearningSave('html_starter_saved', result);
+    if (result.status === 'ok') return 'confirmed' as const;
+    return result.queued ? 'pending' as const : 'rejected' as const;
+  };
+
   const completeLesson = async (
     lessonId: string,
     _xpReward: number,
@@ -3031,6 +3060,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (firebaseUid) {
       if (auth.currentUser?.uid !== firebaseUid) return false;
       const result = await completeLessonInCloud(lessonId, quizEval?.valid ? answers : undefined, savedExerciseCode);
+      if (currentUserRef.current.id === firebaseUid && currentUserRef.current.role === 'student') {
+        trackLearningSave('lesson_completion_saved', result, lessonId);
+      }
       return currentUserRef.current.id === firebaseUid && reportProgress(result);
     }
     const canonicalXpReward = lessonObj.xpReward;
@@ -3138,7 +3170,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return updatedUser;
     });
     if (firebaseUid && isCloudConnected) {
-      void submitQuizAnswersToCloud(lessonId, answers).then(reportProgress);
+      void submitQuizAnswersToCloud(lessonId, answers).then(result => {
+        if (currentUserRef.current.id !== firebaseUid) return;
+        if (currentUserRef.current.role === 'student') trackLearningSave('lesson_quiz_saved', result, lessonId);
+        reportProgress(result);
+      });
     }
   };
 
@@ -3156,6 +3192,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!firebaseUid || !isCloudConnected) return true;
     if (auth.currentUser?.uid !== firebaseUid) return false;
     const cloudResult = await verifyLessonExerciseInCloud(exerciseId, code);
+    if (currentUserRef.current.id !== firebaseUid) return false;
+    if (currentUserRef.current.role === 'student') trackLearningSave('lesson_exercise_saved', cloudResult, lessonObj.id);
     if (cloudResult.status === 'unavailable') reportProgress(cloudResult);
     if (cloudResult.status === 'rejected') {
       showToast(isEn ? 'Server did not confirm exercise completion.' : 'Serwer nie potwierdził poprawności ćwiczenia.', 'danger');
@@ -3835,6 +3873,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         verifyUserAntiBot,
         giveProByAdmin,
         refillUserLivesByAdmin,
+        completeHtmlStarter,
         completeLesson,
         saveQuizScore,
         verifyLessonExercise,

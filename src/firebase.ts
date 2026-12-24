@@ -83,6 +83,8 @@ import {
   shouldPreferGoogleRedirectAuth,
 } from './utils/authValidation';
 import { detectInstalledMobileAppRuntime } from './utils/publicRoutes';
+import { readStoredCookieConsent } from './utils/cookieConsent';
+import { HTML_STARTER_REWARD } from './data/htmlStarter';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
 
@@ -117,29 +119,21 @@ export const activeFirebaseConfig = {
 
 // Initialize Firebase SDK with forced long-polling to prevent WebChannel RPC 'Listen' stream transport errors in iframes/proxies
 export const app = initializeApp(activeFirebaseConfig);
-export let analytics: Analytics | null = null;
-if (typeof window !== 'undefined' && activeFirebaseConfig.measurementId) {
-  void isAnalyticsSupported()
-    .then((supported) => {
-      if (supported) {
-        analytics = getAnalytics(app);
-      }
-    })
-    .catch(() => {
-      // Ignore Analytics initialization errors when cookies/storage are blocked
-    });
-}
+let analyticsReady: Promise<Analytics | null> | undefined;
 
 export function trackFirebaseEvent(
   eventName: string,
   params?: Record<string, string | number | boolean>
 ): void {
-  if (!analytics) return;
-  try {
-    firebaseLogEvent(analytics, eventName, params);
-  } catch {
+  if (!activeFirebaseConfig.measurementId || readStoredCookieConsent() !== 'all') return;
+  analyticsReady ??= isAnalyticsSupported()
+    .then(supported => supported ? getAnalytics(app) : null)
+    .catch(() => null);
+  void analyticsReady.then(value => {
+    if (value) firebaseLogEvent(value, eventName, params);
+  }).catch(() => {
     // Ignore non-fatal analytics dispatch errors
-  }
+  });
 }
 
 export const db = activeFirebaseConfig.firestoreDatabaseId
@@ -229,6 +223,17 @@ export function checkQuizSupport() {
   });
 }
 
+export async function checkHtmlStarterSupport(): Promise<boolean> {
+  try {
+    const check = httpsCallable<{ checkHtmlStarterSupport: true }, { rewardId?: string }>(
+      cloudFunctions, 'claimActivityReward', { timeout: 8000 },
+    );
+    return (await check({ checkHtmlStarterSupport: true })).data.rewardId === HTML_STARTER_REWARD;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkFirstReactExerciseSupport(): Promise<boolean> {
   try {
     const versions = await Promise.all(['verifyLessonExercise', 'completeLesson'].map(async name => {
@@ -268,8 +273,16 @@ function submitFor(uid: string) {
   };
 }
 
-export function retryPendingProgress(uid: string) {
-  return retryProgress(uid, submitFor(uid));
+export function retryPendingProgress(
+  uid: string,
+  onSettled?: (operation: string, payload: unknown, status: 'ok' | 'rejected') => void,
+) {
+  const submit = submitFor(uid);
+  return retryProgress(uid, async (operation, payload) => {
+    const result = await submit(operation, payload);
+    if (result.status !== 'unavailable') onSettled?.(operation, payload, result.status);
+    return result;
+  });
 }
 
 async function submitProgress<T = void>(name: string, payload: unknown): Promise<CloudCallableResult<T>> {

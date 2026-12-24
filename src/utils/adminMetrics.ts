@@ -1,4 +1,5 @@
 import type { Module, User } from '../types';
+import { HTML_STARTER_REWARD } from '../data/htmlStarter';
 import { aggregateRealQuizAnalytics } from './visitorAnalytics';
 
 export function summarizeAcademy(users: User[], modules: Module[]) {
@@ -6,8 +7,8 @@ export function summarizeAcademy(users: User[], modules: Module[]) {
   const lessonIds = new Set(modules.flatMap(module => module.lessons.map(lesson => lesson.id)));
   const totalXp = students.reduce((sum, user) =>
     sum + (Number.isFinite(user.xp) && user.xp > 0 ? user.xp : 0), 0);
-  const completedLessons = students.reduce((sum, user) =>
-    sum + new Set(user.completedLessons.filter(id => lessonIds.has(id))).size, 0);
+  const recordedLessonCounts = students.map(user =>
+    new Set(user.completedLessons.filter(id => lessonIds.has(id))).size);
   const proStudents = students.filter(user => user.isPro).length;
 
   return {
@@ -19,7 +20,9 @@ export function summarizeAcademy(users: User[], modules: Module[]) {
     proStudents,
     proShare: students.length ? Math.round(proStudents * 100 / students.length) : null,
     averageXp: students.length ? Math.round(totalXp / students.length) : null,
-    completedLessons,
+    htmlStarterStudents: students.filter(user => user.claimedRewards?.includes(HTML_STARTER_REWARD)).length,
+    studentsWithCompletedLesson: recordedLessonCounts.filter(count => count > 0).length,
+    completedLessons: recordedLessonCounts.reduce((sum, count) => sum + count, 0),
     moduleCount: modules.length,
     lessonCount: lessonIds.size,
     quizzes: aggregateRealQuizAnalytics(students, modules),

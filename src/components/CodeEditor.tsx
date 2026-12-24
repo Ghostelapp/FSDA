@@ -46,6 +46,7 @@ interface CodeEditorProps {
   editableFile?: 'html' | 'css' | 'js';
   exercise: InteractiveExercise;
   onSuccess?: (code: { html: string; css: string; js: string }) => void;
+  onCheck?: (result: ValidationSummary) => void;
   onValidationChange?: (result: ValidationSummary) => void;
   onCodeChange?: (code: { html: string; css: string; js: string }) => void;
   savedCode?: { html: string; css: string; js: string };
@@ -64,6 +65,7 @@ const EMPTY_VALIDATION: ValidationSummary = {
 export const CodeEditor: React.FC<CodeEditorProps> = ({
   exercise,
   onSuccess,
+  onCheck,
   onValidationChange,
   onCodeChange,
   savedCode,
@@ -286,6 +288,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         runtimeMode,
       };
       const result = await validateExerciseCodeAsync(exerciseForCheck, code, language);
+      onCheck?.(result);
       setLiveChecklist(result);
       setValidationResult(result);
       if (onValidationChange) {

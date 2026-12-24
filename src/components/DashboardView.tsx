@@ -1,21 +1,47 @@
 import { HTML_BASICS, isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { HTML_STARTER_REWARD } from '../data/htmlStarter';
+import { useLearningView } from '../hooks/useLearningView';
 import { getNextLearningLesson } from '../utils/formLessonResume';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { checkHtmlStarterSupport } from '../firebase';
 import { LearningProgressChart } from './LearningProgressChart';
 import { DailyGoalReminderCard } from './DailyGoalReminderCard';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { RichInlineText } from './RichInlineText';
+import { HtmlStarterCard } from './HtmlStarterCard';
 import { AlertTriangle, Award, Bell, ArrowRight, Check, ChevronRight } from 'lucide-react';
 
 type DashboardWorkspaceTab = 'tree' | 'activity' | 'badges' | 'announcements';
 
 export const DashboardView: React.FC = () => {
-  const { currentUser, setActiveTab, localizedAnnouncements, weakAreas, allModules, allBadges, allLessons, language } = useApp();
+  const { currentUser, isAuthenticated, firebaseUid, completeHtmlStarter, setActiveTab, localizedAnnouncements, weakAreas,
+    allModules, allBadges, allLessons, language } = useApp();
   const isEn = language === 'en';
   const safeUnlockedBadges = currentUser.unlockedBadges ?? [];
   const completed = new Set(currentUser.completedLessons ?? []);
   const completedCount = allLessons.filter(lesson => completed.has(lesson.id)).length;
+  const zeroProgressStudent = isAuthenticated && firebaseUid === currentUser.id && currentUser.role === 'student' && completedCount === 0;
+  const starterCompleted = currentUser.claimedRewards?.includes(HTML_STARTER_REWARD) ?? false;
+  const [starterReady, setStarterReady] = useState(false);
+  const checkStarter = zeroProgressStudent && !starterCompleted;
+  useEffect(() => {
+    if (!checkStarter) return;
+    let active = true;
+    const check = () => {
+      void checkHtmlStarterSupport().then(supported => {
+        if (active) setStarterReady(supported);
+      });
+    };
+    check();
+    window.addEventListener('online', check);
+    return () => {
+      active = false;
+      window.removeEventListener('online', check);
+    };
+  }, [checkStarter]);
+  const showStarter = zeroProgressStudent && (starterReady || starterCompleted);
+  useLearningView('learning_home_viewed', showStarter && !starterCompleted);
   const nextLesson = getNextLearningLesson(allLessons, completed, currentUser.id);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const activeModule = allModules.find(module => module.id === (selectedId ?? nextLesson?.moduleId)) ?? allModules[0];
@@ -32,6 +58,9 @@ export const DashboardView: React.FC = () => {
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-4 sm:space-y-8 sm:px-8 sm:py-10">
       <header className="space-y-5">
         <h1 className="text-xl font-semibold text-slate-200">{isEn ? 'My learning' : 'Moja nauka'}</h1>
+        {showStarter && (
+          <HtmlStarterCard key={currentUser.id} isEn={isEn} completed={starterCompleted} onComplete={completeHtmlStarter} />
+        )}
         <section className="rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-7" aria-labelledby="dashboard-next">
           <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,16rem)]">
             <div className="min-w-0">
@@ -45,7 +74,8 @@ export const DashboardView: React.FC = () => {
               </h2>
               {allLessons.length > 0 && <button type="button"
                 onClick={() => nextLesson ? setActiveTab('lesson', nextLesson.id) : setActiveTab('certificate')}
-                className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">
+                className={`mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-white sm:w-auto ${showStarter && !starterCompleted
+                  ? 'border border-slate-600 hover:bg-slate-800' : 'bg-indigo-600 hover:bg-indigo-500'}`}>
                 {nextLesson ? (isEn ? 'Open lesson' : 'Przejdź do lekcji') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>}

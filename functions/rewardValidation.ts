@@ -1,4 +1,5 @@
 import { bugs, rewardKey } from '../src/data/debugLab';
+import { HTML_STARTER_REWARD, HTML_STARTER_XP, isHtmlStarterSolution } from '../src/data/htmlStarter';
 import { checkBug } from '../src/utils/debugChecks';
 import { getQuickJS, shouldInterruptAfterDeadline } from 'quickjs-emscripten';
 import {
@@ -113,6 +114,10 @@ export async function getVerifiedActivityRewardAmount(
 ): Promise<number | null> {
   if (typeof rewardId !== 'string') return null;
   const proof = asRecord(proofInput) || {};
+
+  if (rewardId === HTML_STARTER_REWARD) {
+    return isHtmlStarterSolution(proof.code) ? HTML_STARTER_XP : null;
+  }
 
   if (rewardId === `flashcards-${today}`) {
     const cardIds = proof.cardIds;

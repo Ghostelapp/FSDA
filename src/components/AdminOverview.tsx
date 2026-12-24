@@ -75,6 +75,8 @@ export function AdminOverview({ en, metrics, traffic, todayIncomplete, weekIncom
         <dl className="mt-3 divide-y divide-slate-800 text-sm">
           {[
             [en ? 'Student accounts' : 'Konta kursantów', number(metrics?.students)],
+            [en ? 'Students who finished the HTML starter task' : 'Kursanci, którzy zaliczyli zadanie startowe HTML', number(metrics?.htmlStarterStudents)],
+            [en ? 'Students with at least one completed lesson' : 'Kursanci z co najmniej jedną ukończoną lekcją', number(metrics?.studentsWithCompletedLesson)],
             [en ? 'Accounts awaiting verification' : 'Konta do weryfikacji', number(metrics?.pendingAccounts)],
             [en ? 'Average XP balance' : 'Średnie saldo XP', number(metrics?.averageXp)],
             [en ? 'Recorded quiz scores' : 'Zapisane wyniki quizów', number(metrics?.quizzes.totalRecordedScores)],
