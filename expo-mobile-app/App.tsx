@@ -14,6 +14,26 @@ import {
 import { WebView } from 'react-native-webview';
 
 const ACADEMY_URL = 'https://fsda.tech/app';
+const googleIosClientId = process.env.EXPO_PUBLIC_FSDA_GOOGLE_IOS_CLIENT_ID;
+const canSignInWithNativeGoogle = Platform.OS === 'ios' && Boolean(googleIosClientId);
+
+type NativeGoogleResult =
+  | { status: 'signed-in'; idToken: string }
+  | { status: 'cancelled' | 'unavailable' };
+
+async function signInWithNativeGoogle(): Promise<NativeGoogleResult> {
+  try {
+    const { GoogleSignin, isSuccessResponse } = await import('@react-native-google-signin/google-signin');
+    GoogleSignin.configure({ iosClientId: googleIosClientId });
+    const result = await GoogleSignin.signIn();
+    if (!isSuccessResponse(result)) return { status: 'cancelled' };
+    return result.data.idToken
+      ? { status: 'signed-in', idToken: result.data.idToken }
+      : { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
 
 // Standard Chrome Mobile UA for Android (on iOS/iPadOS we use native WKWebView Safari UA + applicationNameForUserAgent)
 const ANDROID_BROWSER_UA =
@@ -175,6 +195,8 @@ function isTrustedAcademyMessageUrl(rawUrl: string | undefined): boolean {
 function AcademyShell() {
   const webViewRef = useRef<WebView>(null);
   const heartRequest = useRef<string | null>(null);
+  const googleRequest = useRef<{ id: string; navigation: number } | null>(null);
+  const navigationCount = useRef(0);
   const [currentUri, setCurrentUri] = useState(ACADEMY_URL);
   const [bannerEligible, setBannerEligible] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
@@ -288,9 +310,29 @@ function AcademyShell() {
             pullToRefreshEnabled={true}
             applicationNameForUserAgent={IOS_SAFARI_APP_NAME}
             userAgent={Platform.OS === 'android' ? ANDROID_BROWSER_UA : undefined}
-            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${bannerEnabled}; true;`}
-            onLoadStart={() => { heartRequest.current = null; }}
+            injectedJavaScriptBeforeContentLoaded={`window.__FSDA_MOBILE_APP__ = true; window.__FSDA_NATIVE_GOOGLE__ = ${canSignInWithNativeGoogle}; window.__FSDA_HEART_AD__ = ${bannerEnabled}; window.__FSDA_NATIVE_ADS__ = ${bannerEnabled}; true;`}
+            onLoadStart={() => {
+              heartRequest.current = null;
+              navigationCount.current += 1;
+            }}
             onMessage={({ nativeEvent }) => {
+              if (canSignInWithNativeGoogle) {
+                const request = /^fsda:google:sign-in:([0-9a-f]{32})$/.exec(nativeEvent.data);
+                const trustedSource = /^https:\/\/fsda\.tech(?:\/|$)/.test(nativeEvent.url || '');
+                if (request && trustedSource && !googleRequest.current) {
+                  const call = { id: request[1], navigation: navigationCount.current };
+                  googleRequest.current = call;
+                  void signInWithNativeGoogle().then(result => {
+                    googleRequest.current = null;
+                    if (call.navigation !== navigationCount.current) return;
+                    const detail = JSON.stringify({ id: call.id, ...result });
+                    webViewRef.current?.injectJavaScript(
+                      `if (location.origin === 'https://fsda.tech') { window.dispatchEvent(new CustomEvent('fsda:google:result', { detail: ${detail} })); } true;`
+                    );
+                  });
+                  return;
+                }
+              }
               if (bannerEnabled && isTrustedAcademyMessageUrl(nativeEvent.url)) {
                 if (nativeEvent.data === 'fsda:heart:cancel') { heartRequest.current = null; return; }
                 if (nativeEvent.data === 'fsda:interstitial:lesson-complete') {

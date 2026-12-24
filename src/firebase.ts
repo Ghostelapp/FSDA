@@ -1,3 +1,4 @@
+import { getIOSGoogleSignInMode, requestNativeGoogleIdToken } from './utils/nativeGoogleSignIn';
 import { FIRST_REACT_EXERCISE_VERSION } from './data/firstReactExercise';
 import { supportsFiveQuestions } from './utils/quizRollout';
 import { sendProgress, retryProgress } from './utils/progressQueue';
@@ -15,6 +16,7 @@ import {
   GoogleAuthProvider,
   OAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   signInWithRedirect,
   getRedirectResult,
   createUserWithEmailAndPassword,
@@ -1259,6 +1261,15 @@ export function buildVerifiedFallbackUser(fbUser: FirebaseUser): User {
 }
 
 export async function signInWithGoogleFirebase(): Promise<GoogleSignInResult> {
+  const iosMode = getIOSGoogleSignInMode();
+  if (iosMode === 'safari') throw { code: 'auth/fsda-open-safari' };
+  if (iosMode === 'native') {
+    const idToken = await requestNativeGoogleIdToken();
+    const result = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    clearGoogleRedirectPending();
+    return { status: 'signed-in', user: result.user };
+  }
+
   const win = typeof window !== 'undefined'
     ? (window as unknown as { ReactNativeWebView?: unknown; __FSDA_MOBILE_APP__?: boolean })
     : undefined;

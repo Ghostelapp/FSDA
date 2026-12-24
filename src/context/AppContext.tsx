@@ -16,6 +16,7 @@ import {
   GitHubIntegrationState,
 } from '../types';
 import { firstReactExercise } from '../data/firstReactExercise';
+import { keepHtmlExercisesCompatible } from '../data/htmlExerciseRollout';
 import { MODULES_DATA, getLegacyModules } from '../data/modulesData';
 import { PROJECTS_DATA } from '../data/projectsData';
 import { BADGES_DATA } from '../data/badgesData';
@@ -847,8 +848,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Localized curriculum & catalog selectors
   const allModules: Module[] = useMemo(
-    () => (quizReady ? MODULES_DATA : getLegacyModules()).map((m) => localizeModule(m, language)),
-    [language, quizReady]
+    () => (quizReady ? MODULES_DATA : getLegacyModules()).map((module) => {
+      const localized = localizeModule(module, language);
+      // The new HTML and JSX rules ship together in both grading functions.
+      return firstReactReady ? localized : keepHtmlExercisesCompatible(localized, language === 'en');
+    }),
+    [language, quizReady, firstReactReady]
   );
   const allLessons: Lesson[] = useMemo(
     () => allModules.flatMap((m) => m.lessons),

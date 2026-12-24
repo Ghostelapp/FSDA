@@ -1,3 +1,4 @@
+import expoPackage from '../../expo-mobile-app/package.json';
 import { buildZipArchive, isNotHtmlFallback, isValidZipBuffer, type ZipEntryInput } from './zipBuilder';
 
 const SHA256_FINGERPRINT =
@@ -15,54 +16,7 @@ import App from './App';
 registerRootComponent(App);
 `;
 
-export const EXPO_PACKAGE_JSON = JSON.stringify(
-  {
-    name: 'fullstack-academy-expo',
-    version: '3.2.5',
-    private: true,
-    main: 'index.js',
-    scripts: {
-      start: 'expo start',
-      android: 'expo start --android',
-      ios: 'expo start --ios',
-      web: 'expo start --web',
-      'build:apk': 'eas build -p android --profile preview',
-      'build:aab': 'eas build -p android --profile production',
-      'build:ios-sim': 'eas build -p ios --profile simulator',
-      'build:ios-preview': 'EXPO_NO_CAPABILITY_SYNC=1 eas build -p ios --profile preview',
-      'build:ios': 'EXPO_NO_CAPABILITY_SYNC=1 eas build -p ios --profile production',
-      'submit:ios': 'eas submit -p ios --profile production',
-      postinstall:
-        'node -e "const fs=require(\'fs\'),p=\'node_modules/metro/private/lib\';try{if(fs.existsSync(\'node_modules/metro/src/lib/TerminalReporter.js\')&&!fs.existsSync(p+\'/TerminalReporter.js\')){fs.mkdirSync(p,{recursive:true});fs.writeFileSync(p+\'/TerminalReporter.js\',\'module.exports = require(\\"../../src/lib/TerminalReporter\\");\\n\');}}catch(e){}try{const w=\'node_modules/react-native-webview/apple/RNCWebView.mm\';if(fs.existsSync(w)){const s=fs.readFileSync(w,\'utf8\'),u=s.replace(/UTF8String\\]\\)/g,\'UTF8String] ?: \\"\\")\');if(u!==s)fs.writeFileSync(w,u);}}catch(e){}"',
-    },
-    dependencies: {
-      expo: '~54.0.0',
-      metro: '^0.83.3',
-      'metro-config': '^0.83.3',
-      'metro-core': '^0.83.3',
-      'metro-resolver': '^0.83.3',
-      'metro-runtime': '^0.83.3',
-      react: '19.1.0',
-      'react-native': '0.81.5',
-      'react-native-google-mobile-ads': '15.7.0',
-      'react-native-webview': '13.15.0',
-    },
-    overrides: {
-      metro: '^0.83.3',
-      'metro-config': '^0.83.3',
-      'metro-core': '^0.83.3',
-      'metro-resolver': '^0.83.3',
-      'metro-runtime': '^0.83.3',
-    },
-    devDependencies: {
-      '@babel/core': '^7.25.2',
-      '@types/react': '~19.1.10',
-      typescript: '~5.9.2',
-    },
-  },
-  null,
-  2
-);
+export const EXPO_PACKAGE_JSON = JSON.stringify(expoPackage, null, 2);
 
 const EXPO_APP_JSON = JSON.stringify(
   {

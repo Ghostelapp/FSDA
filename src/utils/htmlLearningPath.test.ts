@@ -63,3 +63,25 @@ test('HTML tasks reject tags that appear in the wrong place', () => {
     assert.ok(checkLessonMarkup(id, html, false), id);
   }
 });
+
+test('both older graders can accept reference solutions while the frontend is already live', async () => {
+  const { keepHtmlExercisesCompatible } = await import('../data/htmlExerciseRollout');
+  const { localizeModule } = await import('../locales/curriculumEn');
+  const { validateExerciseCode } = await import('./codeRunner');
+  for (const language of ['pl', 'en'] as const) {
+    const htmlModule = localizeModule(MODULES_DATA[1], language);
+    const legacy = keepHtmlExercisesCompatible(htmlModule, language === 'en');
+    for (const lesson of legacy.lessons.filter(item => ['html-4', 'html-11'].includes(item.id))) {
+      const exercise = lesson.interactiveExercise;
+      assert.equal(validateExerciseCode(exercise, exercise.starterCode, language).allPassed, false);
+      assert.equal(validateExerciseCode(exercise, exercise.solutionCode, language).allPassed, true);
+      const html = exercise.solutionCode.html;
+      if (lesson.id === 'html-4') {
+        assert.match(html, /<table>/);
+      } else {
+        assert.match(html, /<a target="_blank" rel="noopener noreferrer" href="https:\/\/github\.com">/);
+        assert.match(html, /<a href="mailto:[^"]+@[^"]+"/);
+      }
+    }
+  }
+});
