@@ -706,6 +706,23 @@ export function classifyGoogleAuthError(
   const cleanHost = (hostname || 'localhost').trim() || 'localhost';
   const recommendedDomains = getRecommendedAuthorizedDomains(cleanHost);
 
+  if (rawCode === 'auth/fsda-open-safari') {
+    const userMessage = isEn
+      ? 'Open fsda.tech/app in Safari and choose Google Sign-In with the same account. You can also use email and password if you have already set them up.'
+      : 'Otwórz fsda.tech/app w Safari i zaloguj się przez Google na tym samym koncie. Jeśli masz już ustawione hasło do FSDA, możesz się też zalogować e-mailem w aplikacji.';
+    return {
+      code: 'operation-not-supported',
+      rawCode,
+      hostname: cleanHost,
+      recommendedDomains: [],
+      userTitle: isEn ? 'Continue with Google in Safari' : 'Kontynuuj logowanie Google w Safari',
+      userMessage,
+      toastMessage: isEn ? 'Open fsda.tech/app in Safari to sign in.' : 'Otwórz fsda.tech/app w Safari, aby się zalogować.',
+      recommendEmailAuth: false,
+      isDomainConfigIssue: false,
+    };
+  }
+
   if (combined.includes('unauthorized-domain')) {
     return {
       code: 'unauthorized-domain',

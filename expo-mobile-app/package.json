@@ -17,6 +17,7 @@
     "postinstall": "node -e \"const fs=require('fs'),p='node_modules/metro/private/lib';try{if(fs.existsSync('node_modules/metro/src/lib/TerminalReporter.js')&&!fs.existsSync(p+'/TerminalReporter.js')){fs.mkdirSync(p,{recursive:true});fs.writeFileSync(p+'/TerminalReporter.js','module.exports = require(\\\"../../src/lib/TerminalReporter\\\");\\n');}}catch(e){}try{const w='node_modules/react-native-webview/apple/RNCWebView.mm';if(fs.existsSync(w)){const s=fs.readFileSync(w,'utf8'),u=s.replace(/UTF8String\\]\\)/g,'UTF8String] ?: \\\"\\\")');if(u!==s)fs.writeFileSync(w,u);}}catch(e){}\""
   },
   "dependencies": {
+    "@react-native-google-signin/google-signin": "17.0.0",
     "expo": "~54.0.0",
     "metro": "^0.83.3",
     "metro-config": "^0.83.3",
