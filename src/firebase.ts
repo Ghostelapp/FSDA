@@ -84,6 +84,7 @@ import {
 } from './utils/authValidation';
 import { detectInstalledMobileAppRuntime } from './utils/publicRoutes';
 import { readStoredCookieConsent } from './utils/cookieConsent';
+import { HTML_STARTER_REWARD } from './data/htmlStarter';
 
 const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
 
@@ -220,6 +221,17 @@ export function checkQuizSupport() {
     );
     return (await check({ checkQuizVersion: true })).data.quizVersion;
   });
+}
+
+export async function checkHtmlStarterSupport(): Promise<boolean> {
+  try {
+    const check = httpsCallable<{ checkHtmlStarterSupport: true }, { rewardId?: string }>(
+      cloudFunctions, 'claimActivityReward', { timeout: 8000 },
+    );
+    return (await check({ checkHtmlStarterSupport: true })).data.rewardId === HTML_STARTER_REWARD;
+  } catch {
+    return false;
+  }
 }
 
 export async function checkFirstReactExerciseSupport(): Promise<boolean> {

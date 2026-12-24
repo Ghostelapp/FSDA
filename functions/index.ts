@@ -6,6 +6,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { FIRST_REACT_EXERCISE_VERSION, firstReactExercise } from '../src/data/firstReactExercise';
+import { HTML_STARTER_REWARD } from '../src/data/htmlStarter';
 import { MODULES_DATA, quizForSubmission } from '../src/data/modulesData';
 import { PROJECTS_DATA } from '../src/data/projectsData';
 import {
@@ -287,6 +288,7 @@ export const completeProject = onCall({ region: 'us-central1', maxInstances: 20 
 });
 
 export const claimActivityReward = onCall({ region: 'us-central1', maxInstances: 20 }, async (request) => {
+  if (request.data?.checkHtmlStarterSupport === true) return { rewardId: HTML_STARTER_REWARD };
   const uid = requireUserId(request.auth?.uid);
   const rewardId = request.data?.rewardId;
   const proof = request.data?.proof;
