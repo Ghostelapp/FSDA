@@ -14,6 +14,7 @@ import {
   AdSenseConfig,
   GitHubIntegrationState,
 } from '../types';
+import { firstReactExercise } from '../data/firstReactExercise';
 import { MODULES_DATA, getLegacyModules } from '../data/modulesData';
 import { PROJECTS_DATA } from '../data/projectsData';
 import { BADGES_DATA } from '../data/badgesData';
@@ -152,6 +153,7 @@ import {
   retryPendingProgress,
   verifyLessonExerciseInCloud,
   checkQuizSupport,
+  checkFirstReactExerciseSupport,
   submitQuizAnswersToCloud,
   completeLessonInCloud,
   completeProjectInCloud,
@@ -179,6 +181,7 @@ interface AppContextType {
   currentUser: User;
   isAuthenticated: boolean;
   isCloudConnected: boolean;
+  firstReactReady: boolean;
   isSyncingCloud: boolean;
   firebaseUid: string | null;
   allUsers: User[];
@@ -820,13 +823,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Never replace a quiz while the learner is answering it. Keep the
   // previous format on timeouts and retry after leaving a lesson.
   const [quizReady, setQuizReady] = useState(false);
+  const [firstReactReady, setFirstReactReady] = useState(false);
   const inLesson = activeTab === 'lesson';
   useEffect(() => {
-    if (!isAuthenticated || quizReady || inLesson) return;
+    if (!isAuthenticated || (quizReady && firstReactReady) || inLesson) return;
     let cancelled = false;
     const check = () => {
-      void checkQuizSupport().then(ready => {
+      if (!quizReady) void checkQuizSupport().then(ready => {
         if (ready && !cancelled && activeTabRef.current !== 'lesson') setQuizReady(true);
+      });
+      if (!firstReactReady) void checkFirstReactExerciseSupport().then(ready => {
+        if (ready && !cancelled && activeTabRef.current !== 'lesson') setFirstReactReady(true);
       });
     };
     check();
@@ -835,7 +842,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       cancelled = true;
       window.removeEventListener('online', check);
     };
-  }, [isAuthenticated, quizReady, inLesson]);
+  }, [isAuthenticated, quizReady, firstReactReady, inLesson]);
 
   // Localized curriculum & catalog selectors
   const allModules: Module[] = useMemo(
@@ -2972,7 +2979,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const savedExerciseCode = overrideCode || currentUser.savedCode[lessonObj.interactiveExercise.id];
     const exerciseValidation = savedExerciseCode
-      ? await validateExerciseCodeAsync(lessonObj.interactiveExercise, savedExerciseCode, lang)
+      ? await validateExerciseCodeAsync(firstReactExercise(lessonObj.interactiveExercise, isEn, savedExerciseCode), savedExerciseCode, lang)
       : null;
     if (!exerciseValidation?.allPassed) {
       showToast(
@@ -3135,7 +3142,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const lessonObj = allLessons.find((l) => l.interactiveExercise.id === exerciseId);
     if (!lessonObj) return false;
 
-    const localValidation = await validateExerciseCodeAsync(lessonObj.interactiveExercise, code, lang);
+    const localValidation = await validateExerciseCodeAsync(firstReactExercise(lessonObj.interactiveExercise, isEn, code), code, lang);
     if (!localValidation.allPassed) {
       return false;
     }
@@ -3769,6 +3776,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         currentUser: localizedCurrentUser,
         isAuthenticated,
         isCloudConnected,
+        firstReactReady: firstReactReady || !firebaseUid,
         isSyncingCloud,
         firebaseUid,
         allUsers,

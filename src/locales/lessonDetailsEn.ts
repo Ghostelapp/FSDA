@@ -64,7 +64,7 @@ A tag is a short keyword wrapped inside angle brackets \`<\` and \`>\`. Think of
 \`\`\`
 
 **2. Heading hierarchy (\`<h1>\` – \`<h6>\`), paragraphs (\`<p>\`), and strong bold (\`<strong>\`):**
-- **Headings \`<h1>\` through \`<h6>\`:** \`<h1>\` is the primary title of the entire page (like a book cover title — it should appear **exactly once** per view). \`<h2>\` introduces major sections, and \`<h3>\` marks nested subheadings. Never pick a heading level purely for font size — CSS controls visual sizing, while headings build the outline for Google search bots and screen readers!
+- **Headings \`<h1>\` through \`<h6>\`:** \`<h1>\` is the primary title of the entire page (start with one main heading per page). \`<h2>\` introduces major sections, and \`<h3>\` marks nested subheadings. Never pick a heading level purely for font size — CSS controls visual sizing, while headings build the outline for Google search bots and screen readers!
 - **Paragraph (\`<p>\`):** Wraps prose sentences cleanly; browsers automatically add vertical spacing between consecutive paragraphs.
 - **Strong emphasis (\`<strong>\`):** Highlights key words inside a sentence. Unlike legacy \`<b>\`, \`<strong>\` semantically conveys importance to screen readers and search engines.`,
     codeExamples: [
@@ -887,30 +887,25 @@ Click the first request in **F12 -> Network** and verify: **Request URL** (exact
       'Define typed component Props and pass read-only values down the tree',
       'Manage local state safely with useState without mutating objects or arrays in place',
     ],
-    theoryMarkdown: `React revolutionized UI engineering through **declarative rendering**. Instead of manually querying DOM nodes with \`document.querySelector\` and patching elements on every click, your component declares how the UI looks for a given state — and React updates only what changed via **Virtual DOM** reconciliation.
+    theoryMarkdown: `**1. Render your first component**
+A component is a function whose name starts with a capital letter. It returns JSX, a syntax similar to HTML.
 
-**1. Functional Components, JSX, and Props:**
-A React component is a capitalized TypeScript function returning **JSX** markup compiled down to JavaScript calls. Inputs passed from a parent component are called **Props** and are strictly **read-only** inside the child component.
-
-**2. Local State Management via \`useState\`:**
-Whenever user clicks or API responses change data over time, store that data with \`useState\`. Always prefer the functional updater \`setCount(prev => prev + 1)\` whenever the next value builds on the previous state:
-\`\`\`tsx
-import { useState } from 'react';
-
-export function Counter() {
-  const [count, setCount] = useState<number>(0);
-
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount((prev) => prev + 1)}>Increment</button>
-    </div>
-  );
+\`\`\`jsx
+function TaskCard({ title }) {
+  return <h2>{title}</h2>;
 }
 \`\`\`
 
-**3. React's Golden Rule — State Immutability:**
-React compares object references via \`Object.is\`. Mutating \`todos.push(newItem)\` in place keeps the same array reference, so React **skips re-rendering**! Always return a fresh copy via spread syntax: \`setTodos((prev) => [...prev, newTodo])\`.`,
+In \`<TaskCard title="TaskFlow" />\`, the parent supplies \`title\` as a prop. The braces in JSX display the variable value. Change the title passed down by the parent and see what appears.
+
+**2. Update the view when a user clicks**
+Keep data that a component needs to remember across renders in state. \`useState(0)\` gives you a starting count and a setter. When the next value depends on the previous one, use \`setCount(previous => previous + 1)\`. Call it inside the button's \`onClick\` handler in JSX.
+
+**3. Update arrays and objects with a new value**
+Treat the props received from the parent as read-only. When an array in state changes, pass a new array to its setter. For example, \`setTodos(previous => [...previous, newTodo])\` copies the existing entries and appends the new task. Calling \`push\` on the old array keeps the same reference, so React may skip the render.
+
+**4. Practice the difference between props and state**
+Render two TaskCard components with different titles. Each displays its own title, because the props differ. If the count is stored inside TaskCard, clicking one card changes only its own count. To share the count, move state to a common parent and pass down its value and an update handler.`,
     codeExamples: [
       {
         title: 'Interactive Student Card Component with Props and State',

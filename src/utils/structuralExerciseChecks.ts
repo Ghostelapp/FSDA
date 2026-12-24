@@ -1,4 +1,5 @@
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
+import { parse } from 'postcss';
 
 type Element = DefaultTreeAdapterTypes.Element;
 type Parent = DefaultTreeAdapterTypes.ParentNode;
@@ -37,6 +38,26 @@ export function hasLessonTableStructure(html: string): boolean {
   );
 }
 
+export function hasCssDeclaration(css: string, selector: string, declaration: string): boolean {
+  const [property, value] = declaration.split(':').map(part => part.trim());
+  try {
+    let matchedValue: string | undefined;
+    let important = false;
+    for (const rule of parse(css).nodes) {
+      if (rule.type !== 'rule' || !rule.selectors.includes(selector)) continue;
+      for (const node of rule.nodes) {
+        if (node.type !== 'decl' || node.prop.toLowerCase() !== property) continue;
+        if (important && !node.important) continue;
+        matchedValue = node.value.trim().toLowerCase();
+        important = Boolean(node.important);
+      }
+    }
+    return matchedValue !== undefined && matchedValue === value;
+  } catch {
+    return false;
+  }
+}
+
 export function hasResponsiveStack(css: string): boolean {
   const media = /@media\s*\(\s*min-width\s*:\s*768px\s*\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/gi;
   const stack = (value: string) => new RegExp(
@@ -66,6 +87,10 @@ export function checkLessonMarkup(id: string, html: string, en: boolean): string
   const attr = (node: Element, name: string) => node.attrs.find(a => a.name === name)?.value.trim();
   const root = parseFragment(html);
   switch (id) {
+    case 'ex-css-2':
+      if (!find(root, 'header').some(node => attr(node, 'class')?.split(/\s+/).includes('navbar')))
+        return en ? 'Keep the header element with the navbar class.' : 'Zachowaj nagłówek z klasą navbar.';
+      break;
     case 'ex-html-text':
       if (!find(root, 'p').some(p => find(p, 'strong').some(hasText)))
         return en ? 'Emphasize text inside the paragraph.' : 'Umieść tekst w <strong> wewnątrz akapitu.';

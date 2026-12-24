@@ -2368,33 +2368,37 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
   }),
 
   'js-8': buildLocalizedLessonDetail({
-    topic: 'Functions, Arrow Functions, Return Values & Default Parameters',
-    focus: 'Write clean, reusable JavaScript functions with explicit return values, concise arrow functions, and safe default parameters.',
+    topic: 'Functions and return values',
+    focus: 'Start with one function that takes two numbers and returns their product.',
     objectives: [
-      'Understand that functions without an explicit return statement return undefined',
-      'Write concise arrow functions using implicit single-expression returns',
-      'Provide safe fallback values via ES6 default parameters',
+      'Call a function with arguments and use its returned value',
+      'Write an arrow function with an implicit return',
+      'Read default parameters and identify where a variable is visible',
     ],
     theorySections: [
       {
-        heading: 'Declarations, Return Values & Scope',
-        body: 'Functions encapsulate reusable logic. Always return computed values explicitly; forgetting return causes callers to receive undefined.',
+        heading: 'Return a result',
+        body: 'A function takes input and does work. In calculateArea(5, 4), the arguments fill the width and height parameters. Return width * height to give the caller the result. console.log just shows a value in the console. An ordinary function that reaches the end without return yields undefined.',
       },
       {
-        heading: 'Arrow Functions & Default Parameters',
-        body: 'Arrow functions like const add = (a, b) => a + b offer clean syntax with implicit return when written without curly braces. Default parameters like function greet(name = "Guest") automatically substitute defaults when an argument is omitted or undefined.',
+        heading: 'Write the same function as an arrow',
+        body: 'The expression body in (width, height) => width * height returns its value automatically. A block body with braces needs an explicit return. A default parameter such as height = 1 is used when the caller omits the argument or passes undefined.',
+      },
+      {
+        heading: 'Find where a variable is visible',
+        body: 'A const declared inside a function is not visible by name from outside it. An inner function can still access bindings from the outer function even after it has returned. This is a closure.',
       },
     ],
-    codeExampleTitle: 'Arrow functions with default arguments',
-    codeExampleExplanation: 'Demonstrates clean function parameters, default fallbacks, and explicit return values.',
+    codeExampleTitle: 'Calculate an area with a default height',
+    codeExampleExplanation: 'The first call passes both arguments. The second uses the default height of 1.',
     steps: [
       ['Define the required function', 'Match the exact function name and parameter list.'],
       ['Return the computed result', 'Avoid only calling console.log when a return value is tested.'],
       ['Run automated runtime assertions', 'Click Check code to verify your function with multiple inputs.'],
     ],
     hints: [
-      'Single-line arrow functions like (a, b) => a + b return automatically; curly braces require an explicit return.',
-      'Default parameters trigger when an argument is omitted or undefined.',
+      'Use the multiplication operator * between the parameters.',
+      'Return the result with return width * height.',
     ],
     mistake: [
       'Writing const sum = (a, b) => { a + b } without return',
@@ -2419,9 +2423,9 @@ export const LESSON_DETAILS_EN_PART1: Record<string, LocalizedLessonDetail> = {
     quiz: [
       {
         id: 'q-js8-1',
-        question: 'What does a JavaScript function return if you omit the return statement?',
+        question: 'What does an ordinary JavaScript function return when it reaches the end of its body without a return statement?',
         options: ['The number 0', 'undefined', 'An empty string ""', 'It throws a compile error'],
-        explanation: 'JavaScript functions implicitly return undefined when execution finishes without a return statement.',
+        explanation: 'An ordinary function returns undefined when it reaches the end of its body without a return statement.',
       },
       {
         id: 'q-js8-2',

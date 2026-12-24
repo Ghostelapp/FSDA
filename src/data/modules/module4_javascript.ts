@@ -398,44 +398,41 @@ console.log(\`Liczba transakcji: \${expenses.length}, Suma: \${total} zł\`);`,
         'Rozumieć różnicę między zasięgiem globalnym a lokalnym (Block & Function Scope)',
       ],
       prerequisites: ['Lekcja 3: Pętle i tablice'],
-      theoryMarkdown: `**Funkcje** to fundament ponownego użycia kodu i czystej architektury. Zamiast kopiować ten sam wzór obliczający podatek VAT w pięciu miejscach aplikacji, zamykasz logikę w nazwanej funkcji przyjmującej dane wejściowe (**parametry**) i zwracającej gotowy rezultat (**\`return\`**).
+      theoryMarkdown: `**1. Zwróć wynik funkcji**
+Funkcja bierze dane i wykonuje określoną pracę. W przykładzie \`5\` i \`4\` to argumenty wywołania. W środku funkcji odczytujesz je przez parametry \`width\` i \`height\`.
 
-**1. \`return\` vs \`console.log\` — najczęstsze nieporozumienie na starcie:**
-- \`console.log()\` służy wyłącznie do podglądu technicznego dla programisty; niczego nie przekazuje dalej i funkcja bez \`return\` zawsze oddaje \`undefined\`.
-- Instrukcja **\`return\`** oddaje obliczoną wartość na zewnątrz (aby można było zapisać ją w zmiennej lub przekazać do kolejnej funkcji) i **natychmiast przerywa** dalsze wykonywanie bloku funkcji.
-
-**2. Trzy sposoby zapisu funkcji w nowoczesnym JS:**
 \`\`\`javascript
-// 1. Deklaracja funkcji (podlega hoistingowi, czytelna dla głównych funkcji modułu):
-function add(a, b = 0) {
-  return a + b;
+function calculateArea(width, height) {
+  return width * height;
 }
-
-// 2. Funkcja strzałkowa (Arrow Function ES6):
-const multiply = (a, b) => {
-  return a * b;
-};
-
-// 3. Jednoliniowy zapis z niejawnym return (Implicit Return — hit w React!):
-const square = (n) => n * n;
+const area = calculateArea(5, 4); // 20
 \`\`\`
-Parametry domyślne (np. \`b = 0\`) chronią kod przed wynikiem \`NaN\`, jeśli wywołujący pominie opcjonalny argument.
 
-**3. Zasięg leksykalny (Scope) i domknięcia (Closures):**
-Zmienne utworzone wewnątrz funkcji lub bloku \`{ }\` pozostają prywatne i znikają po jej zakończeniu — nie zaśmiecają zasięgu globalnego. Co więcej, funkcja wewnętrzna zapamiętuje środowisko zmiennych zewnętrznych, w którym została stworzona (mechanizm **Closure**), co leży u podstaw prywatnych liczników, debouncingu i hooków Reacta.`,
+Instrukcja \`return\` kończy wykonanie funkcji i przekazuje wynik do miejsca wywołania. \`console.log()\` pozwala obejrzeć wartość w konsoli. Gdy zwykła funkcja dojdzie do końca bez \`return\`, wynikiem jest \`undefined\`.
+
+**2. Zapisz tę samą funkcję krócej**
+Funkcja strzałkowa z jednym wyrażeniem zwraca jego wartość automatycznie. Jeśli dodasz klamry, użyj \`return\`. Parametr domyślny, np. \`height = 1\`, stosuje się przy pominiętym argumencie albo przy \`undefined\`.
+
+\`\`\`javascript
+const calculateArea = (width, height = 1) => width * height;
+\`\`\`
+
+**3. Sprawdź, skąd widoczna jest zmienna**
+Do zmiennej zadeklarowanej przez \`const\` wewnątrz funkcji nie odwołasz się po nazwie z zewnątrz. Zwróć jej wartość, jeżeli chcesz użyć wyniku. Funkcja wewnętrzna może zachować dostęp do zmiennych funkcji zewnętrznej nawet po jej zakończeniu. To domknięcie.
+
+**4. Przewidź, co otrzyma wywołujący**
+Pomyśl o dwóch wersjach funkcji. Pierwsza wypisuje wynik mnożenia przez console.log, a druga zwraca go przez return. Przypisz rezultat każdego wywołania do zmiennej i spróbuj dodać do niego 1. W pierwszej wersji w konsoli widzisz pole, ale kolejna operacja otrzymuje undefined. Druga wersja pozwala użyć liczby w następnym obliczeniu.`,
       codeExamples: [
         {
-          title: 'Funkcja obliczająca cenę brutto z domyślną stawką VAT',
+          title: 'Pole prostokąta z domyślną wysokością',
           language: 'javascript',
-          code: `const calculateGrossPrice = (netPrice, taxRate = 0.23) => {
-  const gross = netPrice * (1 + taxRate);
-  return Number(gross.toFixed(2));
-};
+          code: `function calculateArea(width, height = 1) {
+  return width * height;
+}
 
-const laptopPrice = calculateGrossPrice(3000); // Użyje domyślnego 23% VAT -> 3690
-const bookPrice = calculateGrossPrice(100, 0.05); // Użyje 5% VAT -> 105
-console.log(laptopPrice, bookPrice);`,
-          explanation: 'Parametr domyślny taxRate = 0.23 zadziała automatycznie, jeśli przy wywołaniu nie podamy drugiego argumentu.',
+const area = calculateArea(5, 4); // 20
+const strip = calculateArea(5);   // 5`,
+          explanation: 'Pierwsze wywołanie przekazuje oba argumenty. Drugie korzysta z domyślnej wysokości 1.',
         },
       ],
       stepByStepGuide: [
@@ -445,13 +442,13 @@ console.log(laptopPrice, bookPrice);`,
       ],
       interactiveExercise: {
         id: 'ex-js-functions',
-        title: 'Napisz funkcję obliczającą pole prostokąta z instrukcją return',
-        instructions: 'Zdefiniuj funkcję (klasyczną lub strzałkową) o nazwie calculateArea, która przyjmuje parametry (width, height) i zwraca ich iloczyn za pomocą return. Następnie wywołaj ją w console.log(calculateArea(5, 4)).',
-        task: 'Stwórz funkcję calculateArea z instrukcją return i wywołaj ją w console.log.',
+        title: 'Zwróć pole prostokąta',
+        instructions: 'Uzupełnij środek calculateArea(width, height). Wystarczy jedna linia, która zwraca iloczyn argumentów. Wywołanie funkcji jest już pod kodem.',
+        task: 'Zwróć iloczyn width i height.',
         starterCode: {
           html: '<h2>Funkcje i wartość zwracana (return)</h2>',
           css: 'body { font-family: sans-serif; padding: 20px; }',
-          js: '// Napisz funkcję calculateArea poniżej:\n',
+          js: 'function calculateArea(width, height) {\n  // TODO\n}\nconsole.log(calculateArea(5, 4));',
         },
         solutionCode: {
           html: '<h2>Funkcje i wartość zwracana (return)</h2>',
@@ -459,8 +456,8 @@ console.log(laptopPrice, bookPrice);`,
           js: 'function calculateArea(width, height) {\n  return width * height;\n}\nconsole.log(calculateArea(5, 4));',
         },
         hints: [
-          'Wpisz: function calculateArea(width, height) { return width * height; }',
-          'Wywołaj: console.log(calculateArea(5, 4));',
+          'Użyj operatora mnożenia * pomiędzy parametrami.',
+          'Zwróć wynik przez return width * height.',
         ],
         rules: [
           { id: 'r1', description: 'Funkcja calculateArea jest zdefiniowana i poprawnie mnoży argumenty', ruleType: 'js_runtime_assert', target: 'typeof calculateArea === "function" && calculateArea(5, 4) === 20 && calculateArea(7, 3) === 21 && calculateArea(0, 10) === 0' },
@@ -476,7 +473,7 @@ console.log(laptopPrice, bookPrice);`,
       quiz: [
         {
           id: 'q-js8-1',
-          question: 'Co zwraca funkcja w JavaScript, jeśli nie umieścimy w niej słowa kluczowego return?',
+          question: 'Co zwraca zwykła funkcja JavaScript, gdy wykonanie dochodzi do końca jej ciała bez instrukcji return?',
           options: [
             'Zwraca liczbę 0',
             'Zwraca wartość undefined',
@@ -484,7 +481,7 @@ console.log(laptopPrice, bookPrice);`,
             'Powoduje błąd kompilacji',
           ],
           correctAnswer: 1,
-          explanation: 'Każda funkcja bez instrukcji return domyślnie zwraca wartość undefined.',
+          explanation: 'Zwykła funkcja, która dochodzi do końca ciała bez instrukcji return, zwraca undefined.',
         },
       ],
       commonMistakes: [

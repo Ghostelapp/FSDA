@@ -61,7 +61,7 @@ Znacznik to krótkie słowo zamknięte w nawiasach ostrokątnych \`<\` oraz \`>\
 \`\`\`
 
 **2. Hierarchia nagłówków (\`<h1>\` – \`<h6>\`), akapity (\`<p>\`) i pogrubienie (\`<strong>\`):**
-- **Nagłówki \`<h1>\` do \`<h6>\`:** \`<h1>\` to najważniejszy, główny tytuł całej podstrony (niczym tytuł na okładce książki — powinien występować **dokładnie raz** na widoku). \`<h2>\` oznacza tytuły dużych rozdziałów, a \`<h3>\` podpunkty wewnątrz nich. Nigdy nie dobieraj poziomu nagłówka tylko dlatego, że chcesz mieć większą lub mniejszą czcionkę — od wyglądu jest CSS, a nagłówki budują spis treści dla Google i czytników ekranu!
+- **Nagłówki \`<h1>\` do \`<h6>\`:** \`<h1>\` to najważniejszy, główny tytuł całej podstrony (na początek trzymaj się jednego głównego nagłówka na stronę). \`<h2>\` oznacza tytuły dużych rozdziałów, a \`<h3>\` podpunkty wewnątrz nich. Nigdy nie dobieraj poziomu nagłówka tylko dlatego, że chcesz mieć większą lub mniejszą czcionkę — od wyglądu jest CSS, a nagłówki budują spis treści dla Google i czytników ekranu!
 - **Akapit tekstu (\`<p>\`):** Od angielskiego słowa *paragraph*. Wkładamy do niego kolejne zdania opisu; przeglądarka automatycznie oddziela akapity czytelnym odstępem.
 - **Ważne pogrubienie (\`<strong>\`):** Wyróżnia kluczową myśl w zdaniu. W przeciwieństwie do starego \`<b>\` (które zmieniało tylko wygląd), \`<strong>\` komunikuje także czytnikom ekranu i wyszukiwarkom, że dane słowa niosą istotne znaczenie.`,
       codeExamples: [
@@ -80,7 +80,7 @@ Znacznik to krótkie słowo zamknięte w nawiasach ostrokątnych \`<\` oraz \`>\
       stepByStepGuide: [
         { step: 1, title: 'Otwórz znacznik', description: 'Wpisz nazwę w nawiasach ostrokątnych, np. <p>.' },
         { step: 2, title: 'Wpisz tekst w środku', description: 'Napisz dowolne zdanie, np. Lubię tworzyć strony.' },
-        { step: 3, title: 'Zamknij znacznik ukośnikiem', description: 'Na końcu zawsze dodaj zamknięcie z ukośnikiem, np. </p>.' },
+        { step: 3, title: 'Zamknij znacznik ukośnikiem', description: 'Zamknij akapit znacznikiem </p>.' },
       ],
       interactiveExercise: {
         id: 'ex-html-text',

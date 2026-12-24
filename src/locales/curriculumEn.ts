@@ -1582,6 +1582,8 @@ function translateRuleDescriptionEn(rule: ExerciseRule): string {
       return `HTML uses ${rule.target}${rule.param ? `="${rule.param}"` : ''} attribute`;
     case 'html_contains':
       return `HTML markup contains "${rule.target}"`;
+    case 'css_selector_declaration':
+      return `The ${rule.target} element uses ${rule.param}`;
     case 'css_contains':
       return `CSS stylesheet includes "${rule.target}"`;
     case 'js_contains':
@@ -1650,7 +1652,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
       rules: lesson.interactiveExercise.rules.map((r) => ({
         ...r,
         description:
-          r.ruleType === 'html_table_structure' || r.ruleType === 'css_layout_scope'
+          r.ruleType === 'html_table_structure' || r.ruleType === 'css_layout_scope' || r.ruleType === 'css_selector_declaration'
             ? translateRuleDescriptionEn(r)
             : details?.interactiveExercise?.ruleDescriptions?.[r.id] || translateRuleDescriptionEn(r),
       })),

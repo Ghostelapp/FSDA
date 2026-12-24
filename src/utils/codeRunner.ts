@@ -1,4 +1,4 @@
-import { checkLessonMarkup, hasLessonTableStructure, hasResponsiveStack } from './structuralExerciseChecks';
+import { checkLessonMarkup, hasCssDeclaration, hasLessonTableStructure, hasResponsiveStack } from './structuralExerciseChecks';
 import type { PostgresExerciseResult } from './postgresExercise';
 import { ExerciseRuntimeMode, InteractiveExercise, Lesson, Project } from '../types';
 import type { AppLanguage } from './i18n';
@@ -368,6 +368,16 @@ export function validateExerciseCode(
         passed = hasResponsiveStack(cleanCss);
         break;
 
+      case 'css_selector_declaration': {
+        passed = hasCssDeclaration(cleanCss, rule.target, rule.param ?? '');
+        if (!passed) {
+          message = isEn
+            ? `Set ${rule.param} on ${rule.target}.`
+            : `Ustaw ${rule.param} w regule ${rule.target}.`;
+        }
+        break;
+      }
+
       case 'css_contains': {
         const rawTarget = rule.target.toLowerCase().replace(/\s+/g, ' ').trim();
         const canonicalTarget = normalizeCssSnippet(rule.target);
@@ -503,7 +513,7 @@ export function validateExerciseCode(
     });
   }
 
-  if (exercise.id.startsWith("ex-html") && results.every(r => r.passed)) {
+  if ((exercise.id.startsWith("ex-html") || exercise.id === "ex-css-2") && results.every(r => r.passed)) {
     const message = checkLessonMarkup(exercise.id, cleanHtml, isEn);
     if (message) results.push({ id: exercise.id + "-structure", description: message, passed: false, message });
   }
@@ -606,6 +616,33 @@ async function validateBaseExercise(
   code: { html: string; css: string; js: string },
   language: AppLanguage
 ): Promise<ValidationSummary> {
+  const scopedCss = exercise.rules.filter(rule => rule.ruleType === 'css_selector_declaration');
+  if (scopedCss.length > 0 && typeof window !== 'undefined') {
+    const baseline = validateExerciseCode(exercise, code, language);
+    if (!baseline.allPassed) return baseline;
+    const browserCheck = await executeInIsolatedIframe({
+      html: code.html,
+      css: code.css,
+      userJs: '',
+      language,
+      assertions: scopedCss.map(rule => {
+        const [property, value] = (rule.param ?? '').split(':').map(part => part.trim());
+        return {
+          id: rule.id,
+          expr: `Array.from(document.querySelectorAll(${JSON.stringify(rule.target)})).some(element => getComputedStyle(element).getPropertyValue(${JSON.stringify(property)}) === ${JSON.stringify(value)})`,
+        };
+      }),
+    });
+    const ruleIds = new Set(scopedCss.map(rule => rule.id));
+    const results = baseline.results.map(result => {
+      if (!ruleIds.has(result.id) || (browserCheck.ok && browserCheck.results[result.id]?.passed)) return result;
+      return { ...result, passed: false, message: language === 'en'
+        ? 'Check that the code applies to the element in the preview and no other style overrides it.'
+        : 'Sprawdź, czy styl działa na elemencie w podglądzie i czy inna reguła go nie nadpisuje.' };
+    });
+    const passedCount = results.filter(result => result.passed).length;
+    return { ...baseline, results, passedCount, allPassed: results.every(result => result.passed) };
+  }
   const layoutRule = exercise.rules.find(rule => rule.ruleType === 'css_layout_scope');
   if (layoutRule && typeof window !== 'undefined') {
     const scenarios = [[767, 'column'], [768, 'row']] as const;

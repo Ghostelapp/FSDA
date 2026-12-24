@@ -1,3 +1,4 @@
+import { firstReactExercise } from '../data/firstReactExercise';
 import { LessonQuickPractice } from './LessonQuickPractice';
 import { CourseStudio } from './CourseStudio';
 import { schedule } from "../utils/lessonReview";
@@ -78,7 +79,7 @@ const localLabSections: Record<string, string> = {
   'career-1': 'portfolio', 'career-2': 'portfolio', 'career-3': 'portfolio',
 };
 
-export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) => {
+export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson: sourceLesson }) => {
   const {
     currentUser,
     setActiveTab,
@@ -92,8 +93,14 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     loseLife,
     setIsLivesModalOpen,
     language,
+    firstReactReady,
   } = useApp();
   const isEn = language === 'en';
+  const savedExercise = currentUser.savedCode?.[sourceLesson.interactiveExercise.id];
+  const exercise = firstReactReady || savedExercise
+    ? firstReactExercise(sourceLesson.interactiveExercise, isEn, savedExercise)
+    : sourceLesson.interactiveExercise;
+  const lesson = exercise === sourceLesson.interactiveExercise ? sourceLesson : { ...sourceLesson, interactiveExercise: exercise };
 
   const formPilot = lesson.id === formLessonId;
   const prefersReducedMotion = Boolean(useReducedMotion());
@@ -588,6 +595,9 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 lessonId={lesson.id}
                 isEn={isEn}
                 onStart={() => handleStepChange('3-cwiczenie', true)}
+                savedCode={currentUser.savedCode}
+                onSave={saveCodeSnippet}
+                onNext={next => next ? setActiveTab('lesson', next) : setActiveTab('projects', undefined, 'proj-4')}
               />
             )}
 

@@ -1,3 +1,4 @@
+import { FIRST_REACT_EXERCISE_VERSION } from './data/firstReactExercise';
 import { supportsFiveQuestions } from './utils/quizRollout';
 import { sendProgress, retryProgress } from './utils/progressQueue';
 import { initializeApp } from 'firebase/app';
@@ -224,6 +225,20 @@ export function checkQuizSupport() {
     );
     return (await check({ checkQuizVersion: true })).data.quizVersion;
   });
+}
+
+export async function checkFirstReactExerciseSupport(): Promise<boolean> {
+  try {
+    const versions = await Promise.all(['verifyLessonExercise', 'completeLesson'].map(async name => {
+      const check = httpsCallable<{ checkReactExerciseVersion: true }, { reactExerciseVersion?: number }>(
+        cloudFunctions, name, { timeout: 8000 },
+      );
+      return (await check({ checkReactExerciseVersion: true })).data.reactExerciseVersion;
+    }));
+    return versions.every(version => version === FIRST_REACT_EXERCISE_VERSION);
+  } catch {
+    return false;
+  }
 }
 
 type CodeBundle = { html: string; css: string; js: string };
