@@ -1,4 +1,5 @@
 import { FIRST_CSS_LESSON, LAST_HTML_BASIC, isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { getFullStackStudyLessons } from '../data/fullStackStudyPath';
 import { Lesson, Module } from '../types';
 
 export type MapNodeStatus = 'completed' | 'current' | 'available' | 'locked';
@@ -76,6 +77,7 @@ export interface BuildCurriculumMapOptions {
   activeLessonId?: string | null;
   searchQuery?: string;
   categoryFilter?: string;
+  guided?: boolean;
 }
 
 export function buildCurriculumMap(options: BuildCurriculumMapOptions): CurriculumMapSummary {
@@ -87,6 +89,7 @@ export function buildCurriculumMap(options: BuildCurriculumMapOptions): Curricul
     activeLessonId = null,
     searchQuery = '',
     categoryFilter = 'Wszystkie',
+    guided = false,
   } = options;
 
   const completedSet = new Set(completedLessonIds);
@@ -94,7 +97,8 @@ export function buildCurriculumMap(options: BuildCurriculumMapOptions): Curricul
 
   const unfinished = modules.flatMap(mod => mod.lessons).filter(lesson => !completedSet.has(lesson.id));
   const firstUncompletedLessonId =
-    unfinished.find(lesson => !isOptionalHtmlLesson(lesson.id))?.id ?? unfinished[0]?.id ?? null;
+    (guided ? getFullStackStudyLessons(unfinished)[0]?.id : undefined)
+    ?? unfinished.find(lesson => !isOptionalHtmlLesson(lesson.id))?.id ?? unfinished[0]?.id ?? null;
 
   const activeIsUncompleted =
     Boolean(activeLessonId) &&
@@ -238,32 +242,42 @@ export interface LessonTransitionContext {
   nextNode: MapLessonNode | null;
   moduleZone: MapModuleZone | null;
   nextUncompletedNode: MapLessonNode | null;
+  routePosition: number;
+  routeLength: number;
+  onStudyPath: boolean;
   isCrossingModuleBoundaryOnNext: boolean;
   isCrossingModuleBoundaryOnPrev: boolean;
 }
 
 export function getLessonTransitionContext(
   mapSummary: CurriculumMapSummary,
-  currentLessonId: string
+  currentLessonId: string,
+  guided = false
 ): LessonTransitionContext {
   const { flatNodes, zones } = mapSummary;
-  const idx = flatNodes.findIndex((n) => n.lesson.id === currentLessonId);
-  const currentNode = idx >= 0 ? flatNodes[idx] : null;
-  const previous = idx > 0 ? flatNodes[idx - 1] : null;
-  const next = idx >= 0 ? flatNodes[idx + 1] ?? null : null;
-  const prevNode = currentLessonId === FIRST_CSS_LESSON
+  const nodesById = new Map(flatNodes.map(node => [node.lesson.id, node]));
+  const studyNodes = guided
+    ? getFullStackStudyLessons(flatNodes.map(node => node.lesson)).map(lesson => nodesById.get(lesson.id)!)
+    : [];
+  const onStudyPath = studyNodes.some(node => node.lesson.id === currentLessonId);
+  const route = onStudyPath ? studyNodes : flatNodes;
+  const idx = route.findIndex((node) => node.lesson.id === currentLessonId);
+  const currentNode = route[idx] ?? null;
+  const previous = route[idx - 1] ?? null;
+  const next = idx >= 0 ? route[idx + 1] ?? null : null;
+  const prevNode = !onStudyPath && currentLessonId === FIRST_CSS_LESSON
     ? flatNodes.find(node => node.lesson.id === LAST_HTML_BASIC) ?? previous
     : previous;
-  const nextNode = currentLessonId === LAST_HTML_BASIC
+  const nextNode = !onStudyPath && currentLessonId === LAST_HTML_BASIC
     ? flatNodes.find(node => node.lesson.id === FIRST_CSS_LESSON) ?? next
     : next;
   const moduleZone = currentNode
     ? zones.find((z) => z.module.id === currentNode.moduleId) || null
     : null;
 
-  const unfinished = [...flatNodes.slice(idx + 1), ...flatNodes.slice(0, idx + 1)]
+  const unfinished = [...route.slice(idx + 1), ...route.slice(0, idx + 1)]
     .filter(node => node.status !== 'completed');
-  const nextUncompletedNode = (isOptionalHtmlLesson(currentLessonId) ? undefined
+  const nextUncompletedNode = (onStudyPath || isOptionalHtmlLesson(currentLessonId) ? undefined
     : unfinished.find(node => !isOptionalHtmlLesson(node.lesson.id)))
     ?? unfinished[0] ?? null;
 
@@ -273,6 +287,9 @@ export function getLessonTransitionContext(
     nextNode,
     moduleZone,
     nextUncompletedNode,
+    routePosition: idx + 1,
+    routeLength: route.length,
+    onStudyPath,
     isCrossingModuleBoundaryOnNext: Boolean(
       currentNode && nextNode && currentNode.moduleId !== nextNode.moduleId
     ),

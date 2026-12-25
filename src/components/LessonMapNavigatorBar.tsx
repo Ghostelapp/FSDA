@@ -64,11 +64,11 @@ export const LessonMapNavigatorBar: React.FC<LessonMapNavigatorBarProps> = ({
   );
 
   const transitionCtx = useMemo(
-    () => getLessonTransitionContext(mapSummary, currentLesson.id),
-    [mapSummary, currentLesson.id]
+    () => getLessonTransitionContext(mapSummary, currentLesson.id, mode === 'app'),
+    [mapSummary, currentLesson.id, mode]
   );
 
-  const { currentNode, prevNode, nextNode, moduleZone, isCrossingModuleBoundaryOnNext } =
+  const { currentNode, prevNode, nextNode, moduleZone, isCrossingModuleBoundaryOnNext, routePosition, routeLength } =
     transitionCtx;
 
   const inspectedAtlasZone = useMemo(
@@ -111,7 +111,7 @@ export const LessonMapNavigatorBar: React.FC<LessonMapNavigatorBarProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                #{currentNode.globalIndex} / {mapSummary.totalLessonsCount}
+                #{routePosition} / {routeLength}
               </span>
             </div>
             <p className="text-xs sm:text-sm font-bold text-white truncate">
@@ -409,8 +409,8 @@ export const LessonRouteTransitionCard: React.FC<LessonRouteTransitionCardProps>
   );
 
   const transitionCtx = useMemo(
-    () => getLessonTransitionContext(mapSummary, currentLesson.id),
-    [mapSummary, currentLesson.id]
+    () => getLessonTransitionContext(mapSummary, currentLesson.id, mode === 'app'),
+    [mapSummary, currentLesson.id, mode]
   );
 
   const {
@@ -419,6 +419,8 @@ export const LessonRouteTransitionCard: React.FC<LessonRouteTransitionCardProps>
     nextNode,
     moduleZone,
     isCrossingModuleBoundaryOnNext,
+    routePosition,
+    onStudyPath,
   } = transitionCtx;
 
   if (!currentNode || !moduleZone) return null;
@@ -551,8 +553,8 @@ export const LessonRouteTransitionCard: React.FC<LessonRouteTransitionCardProps>
                     ? 'Station mastered — ready for next!'
                     : 'Stacja opanowana — ruszaj dalej!'
                   : isEn
-                  ? `Station #${currentNode.globalIndex} on the roadmap`
-                  : `Stacja #${currentNode.globalIndex} na mapie`}
+                  ? `Station #${routePosition} on the roadmap`
+                  : `Stacja #${routePosition} na mapie`}
               </span>
             </div>
           )}
@@ -617,7 +619,9 @@ export const LessonRouteTransitionCard: React.FC<LessonRouteTransitionCardProps>
                 {isEn ? 'Final Station Reached!' : 'Ostatnia stacja mapy!'}
               </p>
               <p className="text-[11px] text-slate-400">
-                {isEn
+                {onStudyPath
+                  ? (isEn ? 'Explore more practice under All lessons.' : 'Kolejne ćwiczenia znajdziesz w sekcji „Wszystkie lekcje”.')
+                  : isEn
                   ? 'You have reached the end of all 15 zones.'
                   : 'Dotarłeś do finału wszystkich 15 stref programu.'}
               </p>

@@ -1,4 +1,5 @@
 import { isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { getFullStackStudyLessons } from '../data/fullStackStudyPath';
 import type { LessonStepId } from './lessonTransition';
 
 export const formLessonId = 'fullstack-1';
@@ -33,6 +34,7 @@ export function getNextLearningLesson<T extends { id: string }>(
 ): T | undefined {
   const last = readFormProgress(userId, 'lastLesson');
   return lessons.find(lesson => lesson.id === last && !completed.has(lesson.id))
+    ?? getFullStackStudyLessons(lessons).find(lesson => !completed.has(lesson.id))
     ?? lessons.find(lesson => !isOptionalHtmlLesson(lesson.id) && !completed.has(lesson.id))
     ?? lessons.find(lesson => !completed.has(lesson.id));
 }
