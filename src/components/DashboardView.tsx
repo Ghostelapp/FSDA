@@ -1,4 +1,4 @@
-import { HTML_BASICS, isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { isAdditionalHtmlLesson } from '../data/fullStackStudyPath';
 import { HTML_STARTER_REWARD } from '../data/htmlStarter';
 import { useLearningView } from '../hooks/useLearningView';
 import { getNextLearningLesson } from '../utils/formLessonResume';
@@ -132,8 +132,8 @@ export const DashboardView: React.FC = () => {
             {activeModule.id === 2 && (
               <p className="text-sm text-slate-400">
                 {isEn
-                  ? `Start with ${HTML_BASICS.length} HTML basics lessons, then move on to CSS. You can return to the optional lessons anytime.`
-                  : `Zacznij od ${HTML_BASICS.length} lekcji podstaw HTML, a potem przejdź do CSS. Do lekcji dodatkowych możesz wrócić w dowolnym momencie.`}
+                  ? 'Learn HTML basics and forms, then move on to CSS.'
+                  : 'Zacznij od podstaw HTML i formularzy, a potem przejdź do CSS.'}
               </p>
             )}
             <ol className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
@@ -142,7 +142,7 @@ export const DashboardView: React.FC = () => {
                   <span className="w-6 shrink-0 text-sm tabular-nums text-slate-400">{String(lesson.order).padStart(2, '0')}</span>
                   <span className="min-w-0 flex-1 font-medium">
                     <RichInlineText text={lesson.title} />
-                    {isOptionalHtmlLesson(lesson.id) && (
+                    {isAdditionalHtmlLesson(lesson.id) && (
                       <span className="block text-xs font-normal text-slate-400">{isEn ? 'Optional' : 'Dodatkowa'}</span>
                     )}
                   </span>

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HTML_BASICS, isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { getFullStackStudyStages, isAdditionalHtmlLesson } from '../data/fullStackStudyPath';
 import { getLegacyModules, MODULES_DATA } from '../data/modulesData';
 import { buildCurriculumMap, getLessonTransitionContext } from './curriculumMap';
 import { getNextLearningLesson } from './formLessonResume';
 import { checkLessonMarkup } from './structuralExerciseChecks';
 
-test('after six HTML basics, recommended navigation goes to CSS and additional lessons remain accessible', () => {
+test('the public map still offers CSS after six basics and keeps additional HTML lessons accessible', () => {
   const html = MODULES_DATA[1];
   assert.deepEqual(html.lessons.slice(0, 6).map(lesson => lesson.id), [...HTML_BASICS]);
   assert.equal(html.lessons.filter(lesson => isOptionalHtmlLesson(lesson.id)).length, 12);
@@ -15,9 +16,36 @@ test('after six HTML basics, recommended navigation goes to CSS and additional l
   assert.equal(map.currentTargetNode?.lesson.id, 'css-7');
   assert.equal(getLessonTransitionContext(map, 'html-2').nextNode?.lesson.id, 'css-7');
   assert.equal(getLessonTransitionContext(map, 'css-7').prevNode?.lesson.id, 'html-2');
-  assert.equal(getNextLearningLesson(MODULES_DATA.flatMap(mod => mod.lessons), new Set(completed), 'test')?.id, 'css-7');
   assert.equal(map.flatNodes.find(node => node.lesson.id === 'html-10')?.status, 'available');
   assert.equal(getLessonTransitionContext(map, 'html-10').nextNode?.lesson.id, 'html-9');
+});
+
+test('the guided full stack path starts with HTML and moves from browser practice to shipping a container', () => {
+  for (const modules of [MODULES_DATA, getLegacyModules()]) {
+    const lessons = modules.flatMap(module => module.lessons);
+    const stages = getFullStackStudyStages(lessons);
+    const route = stages.flatMap(stage => stage.lessons.map(lesson => lesson.id));
+    assert.deepEqual(stages.map(stage => stage.lessons[0].id),
+      ['html-7', 'js-1', 'js-3', 'react-1', 'next-1', 'db-1', 'fund-4', 'devops-1']);
+    assert.equal(route.length, new Set(route).size);
+    assert.equal(getNextLearningLesson(lessons, new Set(), 'test')?.id, 'html-7');
+    assert.equal(getNextLearningLesson(lessons, new Set(HTML_BASICS), 'test')?.id, 'html-3');
+    assert.equal(getNextLearningLesson(lessons, new Set(route), 'test')?.id, 'fund-1');
+    assert.equal(isAdditionalHtmlLesson('html-13'), false);
+    assert.equal(isAdditionalHtmlLesson('html-16'), true);
+
+    const map = buildCurriculumMap({ modules, completedLessonIds: [], guided: true });
+    assert.equal(map.totalLessonsCount, lessons.length);
+    assert.equal(map.currentTargetNode?.lesson.id, 'html-7');
+    assert.equal(getLessonTransitionContext(map, 'html-7', true).routePosition, 1);
+    assert.equal(getLessonTransitionContext(map, 'html-7', true).prevNode, null);
+    assert.equal(getLessonTransitionContext(map, 'html-2', true).nextNode?.lesson.id, 'html-3');
+    assert.equal(getLessonTransitionContext(map, 'html-13', true).nextNode?.lesson.id, 'css-7');
+    assert.equal(getLessonTransitionContext(map, 'ts-6', true).nextNode?.lesson.id, 'js-3');
+    assert.equal(getLessonTransitionContext(map, 'next-1', true).nextNode?.lesson.id, 'db-1');
+    assert.equal(getLessonTransitionContext(map, 'devops-1', true).nextNode, null);
+    assert.equal(getLessonTransitionContext(map, 'html-16', true).nextNode?.lesson.id, 'html-17');
+  }
 });
 
 test('both quiz formats preserve answer positions when HTML lessons move', () => {

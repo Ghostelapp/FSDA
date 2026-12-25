@@ -1,4 +1,4 @@
-import { isOptionalHtmlLesson } from '../data/htmlLearningPath';
+import { isAdditionalHtmlLesson } from '../data/fullStackStudyPath';
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatCategoryLabel } from '../utils/i18n';
@@ -15,6 +15,7 @@ import { ExerciseDifficulty } from '../types';
 import { GoogleAdSenseBanner } from './GoogleAdSenseBanner';
 import { ModuleExamModal } from './ModuleExamModal';
 import { LearningPathView } from './LearningPathView';
+import { FullStackStudyPath } from './FullStackStudyPath';
 import { RichInlineText } from './RichInlineText';
 import {
   Clock,
@@ -60,7 +61,7 @@ export const ModulesView: React.FC = () => {
   const { currentUser, setActiveTab, selectedLessonId, allModules, language } = useApp();
   const isEn = language === 'en';
 
-  const [viewMode, setViewMode] = useState<'path' | 'map' | 'list'>('list');
+  const [viewMode, setViewMode] = useState<'guided' | 'path' | 'map' | 'list'>('guided');
   const [treeBranchStyle, setTreeBranchStyle] = useState<'compact' | 'winding'>('compact');
   const [singleBranchMode, setSingleBranchMode] = useState<boolean>(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('Wszystkie');
@@ -90,6 +91,7 @@ export const ModulesView: React.FC = () => {
         activeLessonId: selectedLessonId,
         searchQuery,
         categoryFilter: selectedCategory,
+        guided: true,
       }),
     [
       allModules,
@@ -236,6 +238,17 @@ export const ModulesView: React.FC = () => {
     }, 40);
   };
 
+  if (viewMode === 'guided') {
+    return (
+      <>
+        <FullStackStudyPath onOpenCatalog={() => setViewMode('list')} />
+        <div className="mx-auto max-w-3xl px-4 pb-6 sm:px-6">
+          <GoogleAdSenseBanner placement="modules" />
+        </div>
+      </>
+    );
+  }
+
   if (viewMode === 'path') {
     return (
       <>
@@ -278,15 +291,20 @@ export const ModulesView: React.FC = () => {
           <div
             role="group"
             aria-label={isEn ? 'Curriculum display mode' : 'Tryb wyświetlania ścieżki'}
-            className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800"
+            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800"
           >
+            <button type="button" onClick={() => setViewMode('guided')}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-400 hover:text-white">
+              <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isEn ? 'Guided path' : 'Ścieżka'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('path')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap cursor-pointer text-slate-400 hover:text-white"
             >
-              <Compass className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? 'Path' : 'Ścieżka'}</span>
+              <MapIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isEn ? 'Map' : 'Mapa'}</span>
             </button>
             <button
               type="button"
@@ -1373,7 +1391,7 @@ export const ModulesView: React.FC = () => {
                                 >
                                   {diffMeta.label}
                                 </span>
-                                {isOptionalHtmlLesson(lesson.id) && (
+                                {isAdditionalHtmlLesson(lesson.id) && (
                                   <span className="text-xs text-slate-400">{isEn ? 'Optional' : 'Dodatkowa'}</span>
                                 )}
                               </div>
