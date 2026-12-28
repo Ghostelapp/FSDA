@@ -7,16 +7,27 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Code2,
   HelpCircle,
   Lightbulb,
   ListChecks,
+  Maximize2,
+  Minimize2,
+  Minus,
   Play,
+  Plus,
   RotateCcw,
   Terminal,
   Trophy,
+  WrapText,
   XCircle,
 } from 'lucide-react';
+import {
+  EDITOR_PREFS_LIMITS,
+  getActiveHeightPreset,
+  useEditorViewPrefs,
+} from '../hooks/useEditorViewPrefs';
 import { useApp } from '../context/AppContext';
 import {
   PYTHON_COURSE_LESSONS,
@@ -80,6 +91,29 @@ export const PythonCourseView: React.FC = () => {
 
   const [mode, setMode] = useState<WorkspaceMode>('lesson');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const {
+    prefs: viewPrefs,
+    setHeightPreset,
+    adjustFontSize,
+    toggleWordWrap,
+    toggleBriefCollapsed,
+  } = useEditorViewPrefs();
+  const [isEditorFullscreen, setIsEditorFullscreen] = useState(false);
+  const activeHeightPreset = getActiveHeightPreset(viewPrefs.workspaceHeight);
+
+  useEffect(() => {
+    if (!isEditorFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsEditorFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isEditorFullscreen]);
 
   // Sync localCompleted when user changes
   useEffect(() => {
@@ -269,6 +303,13 @@ export const PythonCourseView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+      {isEditorFullscreen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setIsEditorFullscreen(false)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm"
+        />
+      )}
       {/* Course Header */}
       <header className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -445,7 +486,13 @@ export const PythonCourseView: React.FC = () => {
         <section className="min-w-0 space-y-5">
           {mode === 'playground' ? (
             /* PLAYGROUND MODE */
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 space-y-5">
+            <div
+              className={`${
+                isEditorFullscreen
+                  ? 'fixed inset-2 sm:inset-4 z-[60] flex flex-col overflow-y-auto shadow-2xl'
+                  : 'space-y-5'
+              } rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 gap-4`}
+            >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-lg font-bold text-white">
@@ -457,14 +504,52 @@ export const PythonCourseView: React.FC = () => {
                       : 'Eksperymentuj swobodnie ze zmiennymi, pętlami, słownikami i funkcjami. Naciśnij Ctrl+Enter, aby uruchomić.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRunPlayground}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white whitespace-nowrap shrink-0 transition-colors"
-                >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isEn ? 'Run Python' : 'Uruchom Python'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div
+                    role="group"
+                    aria-label={isEn ? 'Editor section size' : 'Rozmiar sekcji edytora'}
+                    className="inline-flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950 p-0.5"
+                  >
+                    {!isEditorFullscreen &&
+                      (['compact', 'standard', 'tall'] as const).map((preset) => {
+                        const labels = { compact: 'S', standard: 'M', tall: 'L' }[preset];
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setHeightPreset(preset)}
+                            aria-pressed={activeHeightPreset === preset}
+                            className={`h-7 min-w-7 px-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                              activeHeightPreset === preset
+                                ? 'bg-sky-600 text-white'
+                                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                            }`}
+                          >
+                            {labels}
+                          </button>
+                        );
+                      })}
+                    <button
+                      type="button"
+                      onClick={() => setIsEditorFullscreen((prev) => !prev)}
+                      aria-label={isEditorFullscreen ? (isEn ? 'Exit fullscreen' : 'Zmniejsz') : isEn ? 'Expand fullscreen' : 'Powiększ'}
+                      className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        isEditorFullscreen ? 'bg-sky-600 text-white' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      }`}
+                    >
+                      {isEditorFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{isEditorFullscreen ? (isEn ? 'Shrink' : 'Zmniejsz') : isEn ? 'Expand' : 'Powiększ'}</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRunPlayground}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isEn ? 'Run Python' : 'Uruchom Python'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Preset Buttons */}
@@ -494,30 +579,73 @@ export const PythonCourseView: React.FC = () => {
 
               {/* Playground Code Editor */}
               <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-                <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs text-slate-400">
                   <span className="font-mono">playground.py</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const current = PYTHON_PLAYGROUND_PRESETS.find((p) => p.id === activePresetId);
-                      setPlaygroundCode(current?.code ?? '');
-                      setPlaygroundResult(null);
-                    }}
-                    className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-200"
-                  >
-                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    <span>{isEn ? 'Reset' : 'Resetuj'}</span>
-                  </button>
-                </div>
-                <div className="flex font-mono text-xs sm:text-sm leading-6">
-                  <div
-                    aria-hidden="true"
-                    className="select-none border-r border-slate-800/80 bg-slate-950 px-3 py-3 text-right text-slate-600 tabular-nums"
-                  >
-                    {Array.from({ length: playgroundLineCount }, (_, idx) => (
-                      <div key={idx}>{idx + 1}</div>
-                    ))}
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex items-center rounded border border-slate-800 bg-slate-950/70">
+                      <button
+                        type="button"
+                        disabled={viewPrefs.fontSize <= EDITOR_PREFS_LIMITS.minFontSize}
+                        onClick={() => adjustFontSize(-1)}
+                        aria-label={isEn ? 'Decrease font size' : 'Zmniejsz czcionkę'}
+                        className="p-1 text-slate-400 hover:text-white disabled:opacity-35 cursor-pointer"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="px-1 text-[10px] font-mono tabular-nums">{viewPrefs.fontSize}</span>
+                      <button
+                        type="button"
+                        disabled={viewPrefs.fontSize >= EDITOR_PREFS_LIMITS.maxFontSize}
+                        onClick={() => adjustFontSize(1)}
+                        aria-label={isEn ? 'Increase font size' : 'Powiększ czcionkę'}
+                        className="p-1 text-slate-400 hover:text-white disabled:opacity-35 cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleWordWrap}
+                      aria-pressed={viewPrefs.wordWrap}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] cursor-pointer ${
+                        viewPrefs.wordWrap ? 'bg-sky-500/15 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <WrapText className="h-3 w-3" />
+                      <span className="hidden sm:inline">{isEn ? 'Wrap' : 'Zawijaj'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const current = PYTHON_PLAYGROUND_PRESETS.find((p) => p.id === activePresetId);
+                        setPlaygroundCode(current?.code ?? '');
+                        setPlaygroundResult(null);
+                      }}
+                      className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>{isEn ? 'Reset' : 'Resetuj'}</span>
+                    </button>
                   </div>
+                </div>
+                <div
+                  style={{
+                    fontSize: `${viewPrefs.fontSize}px`,
+                    lineHeight: 1.6,
+                    height: isEditorFullscreen ? '55vh' : `${Math.max(220, viewPrefs.workspaceHeight - 100)}px`,
+                  }}
+                  className="flex font-mono overflow-auto"
+                >
+                  {!viewPrefs.wordWrap && (
+                    <div
+                      aria-hidden="true"
+                      className="select-none border-r border-slate-800/80 bg-slate-950 px-3 py-3 text-right text-slate-600 tabular-nums shrink-0"
+                    >
+                      {Array.from({ length: playgroundLineCount }, (_, idx) => (
+                        <div key={idx}>{idx + 1}</div>
+                      ))}
+                    </div>
+                  )}
                   <textarea
                     aria-label={isEn ? 'Python playground code editor' : 'Edytor kodu piaskownicy Python'}
                     value={playgroundCode}
@@ -526,8 +654,9 @@ export const PythonCourseView: React.FC = () => {
                       handleEditorKeyDown(e, playgroundCode, setPlaygroundCode, handleRunPlayground)
                     }
                     spellCheck={false}
-                    rows={Math.min(20, Math.max(11, playgroundLineCount))}
-                    className="w-full resize-y bg-transparent p-3 text-slate-100 outline-none focus-visible:ring-1 focus-visible:ring-sky-500/60"
+                    className={`w-full h-full resize-none bg-transparent p-3 text-slate-100 outline-none focus-visible:ring-1 focus-visible:ring-sky-500/60 ${
+                      viewPrefs.wordWrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
+                    }`}
                   />
                 </div>
               </div>
@@ -732,20 +861,84 @@ export const PythonCourseView: React.FC = () => {
               </article>
 
               {/* Coding Challenge + Editor + Live Console */}
-              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 space-y-4">
+              <div
+                className={`${
+                  isEditorFullscreen
+                    ? 'fixed inset-2 sm:inset-4 z-[60] flex flex-col overflow-y-auto shadow-2xl'
+                    : ''
+                } rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 space-y-4`}
+              >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
                       <ListChecks className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                       <span>{isEn ? 'Hands-on Challenge' : 'Zadanie praktyczne'}</span>
                     </h3>
-                    <span className="text-xs text-slate-400">
-                      {isEn ? 'Shortcut: Ctrl + Enter' : 'Skrót: Ctrl + Enter'}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="hidden md:inline text-xs text-slate-400">
+                        {isEn ? 'Ctrl + Enter' : 'Skrót: Ctrl + Enter'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={toggleBriefCollapsed}
+                        aria-expanded={!viewPrefs.briefCollapsed}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] font-medium text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        {viewPrefs.briefCollapsed ? (
+                          <>
+                            <ChevronDown className="h-3.5 w-3.5" />
+                            <span>{isEn ? 'Show brief' : 'Rozwiń opis'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronUp className="h-3.5 w-3.5" />
+                            <span>{isEn ? 'Hide brief' : 'Zwiń opis'}</span>
+                          </>
+                        )}
+                      </button>
+                      <div
+                        role="group"
+                        aria-label={isEn ? 'Editor section size' : 'Rozmiar sekcji edytora'}
+                        className="inline-flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-950 p-0.5"
+                      >
+                        {!isEditorFullscreen &&
+                          (['compact', 'standard', 'tall'] as const).map((preset) => {
+                            const labels = { compact: 'S', standard: 'M', tall: 'L' }[preset];
+                            return (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => setHeightPreset(preset)}
+                                aria-pressed={activeHeightPreset === preset}
+                                className={`h-6 min-w-6 px-1.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                                  activeHeightPreset === preset
+                                    ? 'bg-sky-600 text-white'
+                                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                                }`}
+                              >
+                                {labels}
+                              </button>
+                            );
+                          })}
+                        <button
+                          type="button"
+                          onClick={() => setIsEditorFullscreen((prev) => !prev)}
+                          aria-label={isEditorFullscreen ? (isEn ? 'Exit fullscreen' : 'Zmniejsz') : isEn ? 'Expand fullscreen' : 'Powiększ'}
+                          className={`inline-flex items-center gap-1 h-6 px-2 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                            isEditorFullscreen ? 'bg-sky-600 text-white' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          {isEditorFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                          <span className="hidden sm:inline">{isEditorFullscreen ? (isEn ? 'Shrink' : 'Zmniejsz') : isEn ? 'Expand' : 'Powiększ'}</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm text-slate-200 leading-relaxed">
-                    {isEn ? activeLesson.taskEn : activeLesson.taskPl}
-                  </p>
+                  {!viewPrefs.briefCollapsed && (
+                    <p className="text-sm text-slate-200 leading-relaxed">
+                      {isEn ? activeLesson.taskEn : activeLesson.taskPl}
+                    </p>
+                  )}
                 </div>
 
                 {/* Code Editor */}
@@ -755,13 +948,51 @@ export const PythonCourseView: React.FC = () => {
                       {activeLesson.id}.py
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded border border-slate-800 bg-slate-950/70">
+                        <button
+                          type="button"
+                          disabled={viewPrefs.fontSize <= EDITOR_PREFS_LIMITS.minFontSize}
+                          onClick={() => adjustFontSize(-1)}
+                          aria-label={isEn ? 'Decrease font size' : 'Zmniejsz czcionkę'}
+                          className="p-1 text-slate-400 hover:text-white disabled:opacity-35 cursor-pointer"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="px-1 text-[10px] font-mono tabular-nums text-slate-400">
+                          {viewPrefs.fontSize}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={viewPrefs.fontSize >= EDITOR_PREFS_LIMITS.maxFontSize}
+                          onClick={() => adjustFontSize(1)}
+                          aria-label={isEn ? 'Increase font size' : 'Powiększ czcionkę'}
+                          className="p-1 text-slate-400 hover:text-white disabled:opacity-35 cursor-pointer"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={toggleWordWrap}
+                        aria-pressed={viewPrefs.wordWrap}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] whitespace-nowrap shrink-0 cursor-pointer ${
+                          viewPrefs.wordWrap
+                            ? 'bg-sky-500/15 text-sky-300'
+                            : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                        }`}
+                      >
+                        <WrapText className="h-3 w-3" aria-hidden="true" />
+                        <span className="hidden sm:inline">{isEn ? 'Wrap' : 'Zawijaj'}</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() =>
                           setRevealedHints((prev) => Math.min(hints.length, prev + 1))
                         }
                         disabled={revealedHints >= hints.length}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-amber-300 hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-amber-300 hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
@@ -773,7 +1004,7 @@ export const PythonCourseView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowSolutionConfirm(true)}
-                          className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 whitespace-nowrap shrink-0"
+                          className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {isEn ? 'Show solution' : 'Pokaż rozwiązanie'}
                         </button>
@@ -781,7 +1012,7 @@ export const PythonCourseView: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleApplySolution}
-                          className="rounded-lg bg-amber-500/20 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-500/30 whitespace-nowrap shrink-0"
+                          className="rounded-lg bg-amber-500/20 px-2.5 py-1 font-semibold text-amber-200 hover:bg-amber-500/30 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {isEn ? 'Confirm: fill solution' : 'Potwierdź: wstaw rozwiązanie'}
                         </button>
@@ -790,7 +1021,7 @@ export const PythonCourseView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleResetLesson}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
                         <span>{isEn ? 'Reset' : 'Resetuj'}</span>
@@ -798,22 +1029,31 @@ export const PythonCourseView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex font-mono text-xs sm:text-sm leading-6">
-                    <div
-                      aria-hidden="true"
-                      className="select-none border-r border-slate-800/80 bg-slate-950 px-3 py-3 text-right text-slate-600 tabular-nums"
-                    >
-                      {Array.from({ length: codeLineCount }, (_, idx) => (
-                        <div
-                          key={idx}
-                          className={
-                            runResult?.errorLine === idx + 1 ? 'text-rose-400 font-bold' : undefined
-                          }
-                        >
-                          {idx + 1}
-                        </div>
-                      ))}
-                    </div>
+                  <div
+                    style={{
+                      fontSize: `${viewPrefs.fontSize}px`,
+                      lineHeight: 1.6,
+                      height: isEditorFullscreen ? '52vh' : `${Math.max(220, viewPrefs.workspaceHeight - 120)}px`,
+                    }}
+                    className="flex font-mono overflow-auto"
+                  >
+                    {!viewPrefs.wordWrap && (
+                      <div
+                        aria-hidden="true"
+                        className="select-none border-r border-slate-800/80 bg-slate-950 px-3 py-3 text-right text-slate-600 tabular-nums shrink-0"
+                      >
+                        {Array.from({ length: codeLineCount }, (_, idx) => (
+                          <div
+                            key={idx}
+                            className={
+                              runResult?.errorLine === idx + 1 ? 'text-rose-400 font-bold' : undefined
+                            }
+                          >
+                            {idx + 1}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <textarea
                       ref={editorRef}
                       aria-label={isEn ? 'Python code editor' : 'Edytor kodu Python'}
@@ -831,8 +1071,9 @@ export const PythonCourseView: React.FC = () => {
                         )
                       }
                       spellCheck={false}
-                      rows={Math.min(18, Math.max(9, codeLineCount))}
-                      className="w-full resize-y bg-transparent p-3 text-slate-100 outline-none focus-visible:ring-1 focus-visible:ring-sky-500/60"
+                      className={`w-full h-full resize-none bg-transparent p-3 text-slate-100 outline-none focus-visible:ring-1 focus-visible:ring-sky-500/60 ${
+                        viewPrefs.wordWrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
+                      }`}
                     />
                   </div>
                 </div>

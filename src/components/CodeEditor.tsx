@@ -35,8 +35,22 @@ import {
   Sparkles,
   ShieldCheck,
   GraduationCap,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
+  ChevronUp,
+  WrapText,
+  Minus,
+  Plus,
+  GripHorizontal,
 } from 'lucide-react';
 
+import {
+  EDITOR_HEIGHT_PRESETS,
+  EDITOR_PREFS_LIMITS,
+  getActiveHeightPreset,
+  useEditorViewPrefs,
+} from '../hooks/useEditorViewPrefs';
 import { feedbackHint } from '../utils/feedbackHint';
 const StepDebug = React.lazy(() => import('./StepDebug'));
 
@@ -124,10 +138,97 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const [hintIndex, setHintIndex] = useState(0);
   const [copied, setCopied] = useState(false);
 
+  // Course-wide persistent view preferences (height, split ratio, font zoom, wrap, brief)
+  const {
+    prefs: viewPrefs,
+    updatePrefs: updateViewPrefs,
+    setHeightPreset,
+    adjustFontSize,
+    toggleWordWrap,
+    toggleBriefCollapsed,
+    resetPrefs: resetViewPrefs,
+    isCustomized: isViewCustomized,
+  } = useEditorViewPrefs();
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDesktopSplit, setIsDesktopSplit] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1280px)').matches : true
+  );
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const [isDraggingHeight, setIsDraggingHeight] = useState(false);
+
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+
+  // Track desktop xl breakpoint so draggable split only applies side-by-side
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1280px)');
+    const onChange = (event: MediaQueryListEvent) => setIsDesktopSplit(event.matches);
+    setIsDesktopSplit(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Fullscreen Escape shortcut & scroll lock
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen]);
+
+  // Pointer drag handlers for vertical split divider
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+    const onPointerMove = (event: PointerEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((event.clientX - rect.left) / rect.width) * 100;
+      updateViewPrefs({ splitRatio: pct });
+    };
+    const stop = () => setIsDraggingSplit(false);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+  }, [isDraggingSplit, updateViewPrefs]);
+
+  // Pointer drag handlers for bottom height resize handle
+  useEffect(() => {
+    if (!isDraggingHeight) return;
+    const startRectTop = splitContainerRef.current?.getBoundingClientRect().top ?? 0;
+    const onPointerMove = (event: PointerEvent) => {
+      const nextHeight = event.clientY - startRectTop;
+      updateViewPrefs({ workspaceHeight: nextHeight });
+    };
+    const stop = () => setIsDraggingHeight(false);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+  }, [isDraggingHeight, updateViewPrefs]);
 
   // Synchronize if exercise changes
   useEffect(() => {
@@ -436,11 +537,34 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const lineCount = currentCodeContent.split('\n').length;
   const charCount = currentCodeContent.length;
   const tierMeta = getDifficultyBadgeMeta(selectedTier, language);
+  const activeHeightPreset = getActiveHeightPreset(viewPrefs.workspaceHeight);
+  const isResizing = isDraggingSplit || isDraggingHeight;
 
   return (
-    <div className="w-full rounded-2xl border border-slate-800 bg-slate-900/95 shadow-2xl overflow-hidden flex flex-col my-4">
-      {/* Row 1: Clean Exercise Title & Action Toolbar */}
-      <div className="border-b border-slate-800/90 bg-slate-950 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <>
+      {isFullscreen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setIsFullscreen(false)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm"
+        />
+      )}
+      <div
+        style={
+          {
+            '--code-editor-font-size': `${viewPrefs.fontSize}px`,
+          } as React.CSSProperties
+        }
+        className={`${
+          isFullscreen
+            ? 'fixed inset-2 sm:inset-4 z-[60] m-0 h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] shadow-2xl'
+            : 'w-full my-4 shadow-2xl'
+        } rounded-2xl border border-slate-800 bg-slate-900/95 overflow-hidden flex flex-col ${
+          isResizing ? 'select-none' : ''
+        }`}
+      >
+        {/* Row 1: Clean Exercise Title & Action Toolbar */}
+        <div className="border-b border-slate-800/90 bg-slate-950 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           {isExamMode ? (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-rose-300 border border-rose-500/35 shrink-0">
@@ -575,6 +699,85 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 : `${isEn ? 'Check code' : 'Sprawdź kod'} (${liveChecklist.passedCount}/${liveChecklist.totalCount})`}
             </span>
           </button>
+
+          {/* Compact Size / Fullscreen Toggle */}
+          <div
+            role="group"
+            aria-label={isEn ? 'Editor section size' : 'Rozmiar sekcji edytora'}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 shrink-0"
+          >
+            {!isFullscreen && (
+              <>
+                {(['compact', 'standard', 'tall'] as const).map((preset) => {
+                  const labels = {
+                    compact: { short: 'S', title: isEn ? 'Compact height (300px)' : 'Pomniejsz sekcję (300px)' },
+                    standard: { short: 'M', title: isEn ? 'Standard height (440px)' : 'Standardowa wysokość (440px)' },
+                    tall: { short: 'L', title: isEn ? 'Tall height (640px)' : 'Powiększ sekcję (640px)' },
+                  }[preset];
+                  const isActive = activeHeightPreset === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setHeightPreset(preset)}
+                      title={labels.title}
+                      aria-label={labels.title}
+                      aria-pressed={isActive}
+                      className={`h-7 min-w-7 px-1.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        isActive
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      }`}
+                    >
+                      {labels.short}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((prev) => !prev)}
+              title={
+                isFullscreen
+                  ? isEn
+                    ? 'Exit fullscreen (Esc)'
+                    : 'Zamknij pełny ekran (Esc)'
+                  : isEn
+                  ? 'Expand fullscreen'
+                  : 'Powiększ na cały ekran'
+              }
+              aria-label={
+                isFullscreen
+                  ? isEn
+                    ? 'Exit fullscreen'
+                    : 'Zamknij pełny ekran'
+                  : isEn
+                  ? 'Expand fullscreen'
+                  : 'Powiększ na cały ekran'
+              }
+              className={`inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                isFullscreen
+                  ? 'bg-indigo-600 text-white hover:bg-indigo-500'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {isFullscreen
+                  ? isEn
+                    ? 'Shrink'
+                    : 'Zmniejsz'
+                  : isEn
+                  ? 'Expand'
+                  : 'Powiększ'}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -660,30 +863,68 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       )}
 
-      {/* Row 2: Dedicated Task Brief & Live Step-by-Step Checklist */}
-      <div className="border-b border-slate-800/90 bg-slate-900/60 px-5 py-4 space-y-3.5">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-500/20 text-[11px] font-bold text-indigo-300 border border-indigo-500/30">
-            !
-          </span>
-          <div className="space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              {isExamMode
-                ? isEn
-                  ? 'Exam specification'
-                  : 'Specyfikacja egzaminu'
-                : isEn
-                ? 'Task instructions'
-                : 'Polecenie zadania'}
-            </p>
-            <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed max-w-[78ch]">
-              <RichInlineText text={effectiveExercise.task} />
-            </p>
+      {/* Row 2: Dedicated Task Brief & Live Step-by-Step Checklist (Collapsible) */}
+      <div
+        className={`border-b border-slate-800/90 bg-slate-900/60 shrink-0 ${
+          viewPrefs.briefCollapsed ? 'px-5 py-2' : 'px-5 py-3.5 space-y-3'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-500/20 text-[11px] font-bold text-indigo-300 border border-indigo-500/30">
+              !
+            </span>
+            {viewPrefs.briefCollapsed ? (
+              <div className="flex items-center gap-2.5 min-w-0 flex-1 pt-0.5">
+                <p className="text-xs sm:text-sm text-slate-200 truncate">
+                  <RichInlineText text={effectiveExercise.task} />
+                </p>
+                {liveChecklist.results.length > 0 && (
+                  <span className="text-xs font-mono font-semibold text-emerald-400 tabular-nums whitespace-nowrap shrink-0">
+                    {liveChecklist.passedCount}/{liveChecklist.totalCount}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1 min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {isExamMode
+                    ? isEn
+                      ? 'Exam specification'
+                      : 'Specyfikacja egzaminu'
+                    : isEn
+                    ? 'Task instructions'
+                    : 'Polecenie zadania'}
+                </p>
+                <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed max-w-[78ch]">
+                  <RichInlineText text={effectiveExercise.task} />
+                </p>
+              </div>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleBriefCollapsed}
+            aria-expanded={!viewPrefs.briefCollapsed}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-950/70 text-[11px] font-medium text-slate-400 hover:text-white hover:border-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {viewPrefs.briefCollapsed ? (
+              <>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                <span>{isEn ? 'Show brief' : 'Rozwiń opis'}</span>
+              </>
+            ) : (
+              <>
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                <span>{isEn ? 'Hide brief' : 'Zwiń opis'}</span>
+              </>
+            )}
+          </button>
         </div>
 
         {/* Live TypeScript Static Diagnostics Banner */}
-        {tsCheck && (
+        {!viewPrefs.briefCollapsed && tsCheck && (
           <div
             data-testid="ts-diagnostics-banner"
             className={`rounded-xl border px-3.5 py-2.5 text-xs ${
@@ -723,7 +964,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         )}
 
         {/* Live Step-by-Step Checklist Bar */}
-        {liveChecklist.results.length > 0 && (
+        {!viewPrefs.briefCollapsed && liveChecklist.results.length > 0 && (
           <div className="pt-3 border-t border-slate-800/80">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -828,10 +1069,34 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           })}
         </div>
       )}
-      {/* Editor & Output Split Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-800 min-h-[420px]">
+      {/* Editor & Output Resizable Split Layout */}
+      <div
+        ref={splitContainerRef}
+        style={
+          isDesktopSplit
+            ? {
+                gridTemplateColumns: `minmax(0, ${viewPrefs.splitRatio}fr) 6px minmax(0, ${
+                  100 - viewPrefs.splitRatio
+                }fr)`,
+                height: isFullscreen ? undefined : `${viewPrefs.workspaceHeight}px`,
+              }
+            : undefined
+        }
+        className={`grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 divide-slate-800 min-w-0 ${
+          isFullscreen ? 'flex-1 min-h-0' : ''
+        }`}
+      >
         {/* LEFT COLUMN: Code Tabs & Interactive Syntax-Colored Editor */}
-        <div className={`fsda-keep-dark flex-col bg-slate-950 ${mobileWorkshop && !showMobileCode ? "hidden xl:flex" : "flex"}`}>
+        <div
+          style={
+            !isDesktopSplit && !isFullscreen
+              ? { height: `${Math.max(240, viewPrefs.workspaceHeight - 20)}px` }
+              : undefined
+          }
+          className={`fsda-keep-dark flex-col bg-slate-950 min-w-0 min-h-0 ${
+            mobileWorkshop && !showMobileCode ? 'hidden xl:flex' : 'flex'
+          }`}
+        >
           {/* File Tabs & Highlight Toggle */}
           <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900/70 px-3 min-w-0">
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 flex-1">
@@ -903,7 +1168,54 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Font zoom controls */}
+              <div
+                role="group"
+                aria-label={isEn ? 'Code font size' : 'Rozmiar czcionki kodu'}
+                className="inline-flex items-center rounded border border-slate-800 bg-slate-950/60"
+              >
+                <button
+                  type="button"
+                  disabled={viewPrefs.fontSize <= EDITOR_PREFS_LIMITS.minFontSize}
+                  onClick={() => adjustFontSize(-1)}
+                  aria-label={isEn ? 'Decrease code font size' : 'Zmniejsz czcionkę kodu'}
+                  title={isEn ? 'Smaller text' : 'Mniejszy tekst'}
+                  className="p-1 text-slate-400 hover:text-white disabled:opacity-35 transition-colors cursor-pointer"
+                >
+                  <Minus className="h-3 w-3" />
+                </button>
+                <span className="px-1 text-[10px] font-mono text-slate-400 tabular-nums select-none">
+                  {viewPrefs.fontSize}
+                </span>
+                <button
+                  type="button"
+                  disabled={viewPrefs.fontSize >= EDITOR_PREFS_LIMITS.maxFontSize}
+                  onClick={() => adjustFontSize(1)}
+                  aria-label={isEn ? 'Increase code font size' : 'Powiększ czcionkę kodu'}
+                  title={isEn ? 'Larger text' : 'Większy tekst'}
+                  className="p-1 text-slate-400 hover:text-white disabled:opacity-35 transition-colors cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleWordWrap}
+                aria-pressed={viewPrefs.wordWrap}
+                aria-label={isEn ? 'Toggle line wrap' : 'Włącz lub wyłącz zawijanie wierszy'}
+                title={isEn ? 'Wrap long lines' : 'Zawijaj długie linie'}
+                className={`inline-flex items-center gap-1 text-[11px] px-1.5 py-1 rounded transition-colors border whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewPrefs.wordWrap
+                    ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'
+                    : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/70'
+                }`}
+              >
+                <WrapText className="h-3 w-3 shrink-0" />
+                <span className="hidden md:inline">{isEn ? 'Wrap' : 'Zawijaj'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setSyntaxHighlightingEnabled(!syntaxHighlightingEnabled)}
@@ -935,30 +1247,35 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {copied ? <Check className="h-3 w-3 text-emerald-400 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
-                <span>{copied ? (isEn ? 'Copied' : 'Skopiowano') : isEn ? 'Copy' : 'Kopiuj'}</span>
+                <span className="hidden sm:inline">{copied ? (isEn ? 'Copied' : 'Skopiowano') : isEn ? 'Copy' : 'Kopiuj'}</span>
               </button>
             </div>
           </div>
 
           {/* Interactive Workspace: Line Numbers + Overlay Syntax Highlighting */}
-          <div className="relative flex-1 flex bg-slate-950 overflow-hidden min-h-[340px]">
-            <div
-              ref={lineNumbersRef}
-              className="select-none py-3 px-2 text-right text-slate-600 bg-slate-950 border-r border-slate-800/80 w-11 font-mono text-[11px] leading-relaxed shrink-0 overflow-hidden"
-            >
-              {currentCodeContent.split('\n').map((_, i) => (
-                <div key={i} className="hover:text-slate-400">
-                  {i + 1}
-                </div>
-              ))}
-            </div>
+          <div className="relative flex-1 flex bg-slate-950 overflow-hidden min-h-0">
+            {!viewPrefs.wordWrap && (
+              <div
+                ref={lineNumbersRef}
+                style={{ fontSize: `${viewPrefs.fontSize}px`, lineHeight: 1.625 }}
+                className="select-none py-3 px-2 text-right text-slate-600 bg-slate-950 border-r border-slate-800/80 w-11 font-mono shrink-0 overflow-hidden tabular-nums"
+              >
+                {currentCodeContent.split('\n').map((_, i) => (
+                  <div key={i} className="hover:text-slate-400">
+                    {i + 1}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="relative flex-1 h-full min-w-0 overflow-hidden">
               {syntaxHighlightingEnabled && (
                 <pre
                   ref={preRef}
                   aria-hidden="true"
-                  className="code-editor-font pointer-events-none absolute inset-0 z-0 m-0 p-3 overflow-hidden whitespace-pre border-0 bg-transparent text-slate-200 select-none"
+                  className={`code-editor-font pointer-events-none absolute inset-0 z-0 m-0 p-3 overflow-hidden border-0 bg-transparent text-slate-200 select-none ${
+                    viewPrefs.wordWrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
+                  }`}
                 >
                   <code
                     className={`language-${langForTab}`}
@@ -978,9 +1295,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoComplete="off"
-                className={`code-editor-font code-editor-textarea relative z-10 w-full h-full resize-none bg-transparent p-3 whitespace-pre focus:outline-none overflow-auto border-0 ${
-                  syntaxHighlightingEnabled ? 'text-transparent' : 'text-slate-200'
-                }`}
+                className={`code-editor-font code-editor-textarea relative z-10 w-full h-full resize-none bg-transparent p-3 focus:outline-none overflow-auto border-0 ${
+                  viewPrefs.wordWrap ? 'whitespace-pre-wrap break-words overflow-x-hidden' : 'whitespace-pre'
+                } ${syntaxHighlightingEnabled ? 'text-transparent' : 'text-slate-200'}`}
                 placeholder={
                   isEn
                     ? `Write code for ${activeFileTab === 'js' ? jsFileName : activeFileTab.toUpperCase()}...`
@@ -1011,9 +1328,58 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           </div>
         </div>
 
+        {/* Draggable Vertical Splitter (desktop xl+) */}
+        {isDesktopSplit && (
+          <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={isEn ? 'Resize editor and preview panels' : 'Zmień szerokość edytora i podglądu'}
+            aria-valuemin={EDITOR_PREFS_LIMITS.minSplit}
+            aria-valuemax={EDITOR_PREFS_LIMITS.maxSplit}
+            aria-valuenow={viewPrefs.splitRatio}
+            title={
+              isEn
+                ? 'Drag to resize panels (double-click to reset 50/50)'
+                : 'Przeciągnij, aby zmienić proporcje (dwuklik resetuje 50/50)'
+            }
+            onPointerDown={(e) => {
+              e.preventDefault();
+              setIsDraggingSplit(true);
+            }}
+            onDoubleClick={() => updateViewPrefs({ splitRatio: 50 })}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                updateViewPrefs((prev) => ({ ...prev, splitRatio: prev.splitRatio - 2 }));
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                updateViewPrefs((prev) => ({ ...prev, splitRatio: prev.splitRatio + 2 }));
+              }
+            }}
+            className={`group relative cursor-col-resize bg-slate-800/80 hover:bg-indigo-500/70 focus-visible:bg-indigo-500 focus-visible:outline-none transition-colors touch-none ${
+              isDraggingSplit ? 'bg-indigo-500' : ''
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-1 rounded-full bg-slate-500/60 group-hover:bg-white/90 transition-colors"
+            />
+          </div>
+        )}
+
         {/* RIGHT COLUMN: Output (Preview / Tests / Colorized Console) */}
-        <div className={`flex-col bg-slate-950/60 ${mobileWorkshop && showMobileCode ? "hidden xl:flex" : "flex"}`}>
-          <div className={`${mobileWorkshop ? 'hidden xl:flex' : 'flex'} items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3`}>
+        <div
+          style={
+            !isDesktopSplit && !isFullscreen
+              ? { minHeight: `${Math.max(260, Math.round(viewPrefs.workspaceHeight * 0.78))}px` }
+              : undefined
+          }
+          className={`flex-col bg-slate-950/60 min-w-0 min-h-0 ${
+            mobileWorkshop && showMobileCode ? 'hidden xl:flex' : 'flex'
+          }`}
+        >
+          <div className={`${mobileWorkshop ? 'hidden xl:flex' : 'flex'} items-center justify-between border-b border-slate-800/80 bg-slate-900/70 px-3 shrink-0`}>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -1079,7 +1445,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 ref={iframeRef}
                 title={isEn ? 'Code Sandbox' : 'Piaskownica Kodu'}
                 sandbox="allow-scripts"
-                className="w-full h-full min-h-[360px] bg-white border-0"
+                className={`w-full h-full min-h-[240px] bg-white border-0 ${
+                  isResizing ? 'pointer-events-none' : ''
+                }`}
               />
             </div>
 
@@ -1235,6 +1603,62 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       </div>
 
+      {/* Bottom Draggable Height Resize Bar */}
+      {!isFullscreen && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="horizontal"
+          aria-label={isEn ? 'Resize editor height' : 'Zmień wysokość edytora'}
+          aria-valuemin={EDITOR_PREFS_LIMITS.minHeight}
+          aria-valuemax={EDITOR_PREFS_LIMITS.maxHeight}
+          aria-valuenow={viewPrefs.workspaceHeight}
+          title={
+            isEn
+              ? 'Drag to resize height (double-click to reset)'
+              : 'Przeciągnij, aby zmienić wysokość (dwuklik resetuje)'
+          }
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setIsDraggingHeight(true);
+          }}
+          onDoubleClick={() => updateViewPrefs({ workspaceHeight: EDITOR_HEIGHT_PRESETS.standard })}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              updateViewPrefs((prev) => ({ ...prev, workspaceHeight: prev.workspaceHeight - 24 }));
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              updateViewPrefs((prev) => ({ ...prev, workspaceHeight: prev.workspaceHeight + 24 }));
+            }
+          }}
+          className={`flex items-center justify-between px-4 h-5 border-t border-slate-800/80 bg-slate-950/90 hover:bg-slate-900 cursor-row-resize select-none touch-none shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+            isDraggingHeight ? 'bg-indigo-950/60' : ''
+          }`}
+        >
+          <span className="text-[10px] font-mono text-slate-500 tabular-nums">
+            {viewPrefs.workspaceHeight}px · {viewPrefs.splitRatio}/{100 - viewPrefs.splitRatio}
+          </span>
+          <GripHorizontal className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            {isViewCustomized ? (
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={resetViewPrefs}
+                className="text-[10px] font-medium text-indigo-300 hover:text-white transition-colors cursor-pointer"
+              >
+                {isEn ? 'Reset layout' : 'Resetuj widok'}
+              </button>
+            ) : (
+              <span className="text-[10px] text-slate-600 hidden sm:inline">
+                {isEn ? 'Drag to resize' : 'Przeciągnij, aby zmienić rozmiar'}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Solution / Requirements Guidance Modal (Hidden in Independent/Exam Mode) */}
       {!isIndependentMode && showSolutionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
@@ -1332,5 +1756,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       )}
     </div>
+    </>
   );
 };

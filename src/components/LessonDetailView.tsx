@@ -425,8 +425,15 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
     stageSteps.findIndex((s) => s.id === stepFilter)
   );
 
+  const containerWidthClass =
+    stepFilter === '3-cwiczenie'
+      ? 'max-w-7xl'
+      : stepFilter === 'all'
+      ? 'max-w-5xl'
+      : 'max-w-4xl';
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6 [overflow-anchor:none]">
+    <div className={`${containerWidthClass} mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6 [overflow-anchor:none] transition-[max-width] duration-200`}>
       {/* Minimal Single-Row Top Bar (Coddy-style) */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/70">
         <button
@@ -615,7 +622,7 @@ export const LessonDetailView: React.FC<LessonDetailViewProps> = ({ lesson }) =>
                 initial="enter"
                 animate="center"
                 exit="exit"
-                className="space-y-8 will-change-transform"
+                className="space-y-8"
               >
                 {/* =====================================================================
                     STAGE 1: TEORIA (CLEAN OPEN-CANVAS PROSE)
