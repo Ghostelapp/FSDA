@@ -862,11 +862,13 @@ print(months_to_goal(500, 100, 400))
     theoryPl: [
       'W Pythonie pętla for item in lista: iteruje bezpośrednio po wartościach — bez ręcznego indeksu i.',
       'Możesz łączyć if + continue (pomiń element) oraz if + break (zakończ skanowanie).',
+      'Zawsze sprawdzaj wartość pustą przez `if amount is None:` przed porównaniem `amount < 0`, ponieważ porównanie `None < 0` wyrzuca błąd `TypeError`.',
       'To klasyczny wzorzec ETL używany w skryptach analitycznych i backendzie.',
     ],
     theoryEn: [
       'for item in items: iterates directly over elements with no manual index counter.',
       'Combining if + continue and if + break keeps stream-processing code flat and readable.',
+      'Always check `if amount is None:` before evaluating `amount < 0`, because comparing `None < 0` raises a `TypeError`.',
       'This is a core pattern in real data-cleaning and backend scripts.',
     ],
     exampleCode: `readings = [12, -5, 18, 0, 40]
@@ -1577,12 +1579,14 @@ print(format_badge("Nowicjusz"))
       'A lambda is a pocket-sized inline function: pass a sort key directly to sorted() without declaring a separate def.',
     theoryPl: [
       'lambda x: x["xp"] to krótka funkcja anonimowa przyjmująca x i zwracająca x["xp"].',
-      'sorted(users, key=lambda u: u["xp"], reverse=True) sortuje od najwyższego XP i nie modyfikuje oryginalnej listy.',
+      'sorted(users, key=lambda u: u["xp"], reverse=True) zwraca nową posortowaną listę od najwyższego XP i nie modyfikuje oryginału.',
+      'W przeciwieństwie do sorted(), metoda lista.sort() modyfikuje oryginalną listę w miejscu (in-place) i zwraca None.',
       'Możesz połączyć sorted(...) ze slicingiem [:3], aby uzyskać TOP 3.',
     ],
     theoryEn: [
       'lambda x: x["xp"] is a compact anonymous function returning x["xp"].',
-      'sorted(users, key=lambda u: u["xp"], reverse=True) sorts descending without mutating the original list.',
+      'sorted(users, key=lambda u: u["xp"], reverse=True) returns a new sorted list without mutating the original.',
+      'By contrast, items.sort() mutates the original list in place and returns None.',
       'Slice the result with [:3] to build instant leaderboards.',
     ],
     exampleCode: `players = [
@@ -1678,12 +1682,12 @@ print(top_students(group, 2))
     theoryPl: [
       'Najpierw zgrupuj wydatki w słowniku by_category (dodając amount dla każdej kategorii).',
       'Sumę całkowitą policz raz: total = round(sum(by_category.values()), 2).',
-      'Najdroższą kategorię znajdziesz przez max(by_category.items(), key=lambda pair: pair[1])[0].',
+      'Najdroższą kategorię znajdziesz przez max(by_category.items(), key=lambda pair: pair[1])[0] — pamiętaj o warunku `if by_category else None`, bo wywołanie max() na pustym słowniku wyrzuca ValueError.',
     ],
     theoryEn: [
       'Group spending into a by_category dict by accumulating each expense amount.',
       'Compute total once: total = round(sum(by_category.values()), 2).',
-      'Find the top category with max(by_category.items(), key=lambda pair: pair[1])[0].',
+      'Find the top category with max(by_category.items(), key=lambda pair: pair[1])[0] — guard it with `if by_category else None`, because calling max() on an empty dict raises ValueError.',
     ],
     exampleCode: `by_cat = {"jedzenie": 420, "transport": 180}
 top_cat = max(by_cat.items(), key=lambda pair: pair[1])[0]

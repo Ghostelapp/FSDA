@@ -15,6 +15,7 @@ import { MODULE_10 } from './modules/module10_security';
 import { MODULES_11_TO_15 } from './modules/modulesRemaining';
 import { MISSING_CURRICULUM_LESSONS } from './modules/missingCurriculumLessons';
 import { EXTRA_LESSON_QUIZZES } from './lessonQuizExpansion';
+import { QUIZ_ALIGNMENT_NOTES } from './quizAlignmentNotes';
 
 /**
  * Canonical pedagogical lesson ordering per module (strictly from easiest/zero-knowledge to advanced).
@@ -191,12 +192,19 @@ export function normalizeAndOrderModules(rawModules: Module[], legacyQuiz = fals
           })
         : rawMergedQuiz;
 
+      const alignmentNotePl = QUIZ_ALIGNMENT_NOTES[lesson.id]?.pl;
+      const alignedTheoryMarkdown =
+        alignmentNotePl && !lesson.theoryMarkdown.includes(alignmentNotePl)
+          ? `${lesson.theoryMarkdown}\n\n${alignmentNotePl}`
+          : lesson.theoryMarkdown;
+
       return {
         ...lesson,
         moduleId: newModuleId,
         moduleTitle: mod.title,
         order: idx + 1,
         prerequisites: cleanPrerequisites,
+        theoryMarkdown: alignedTheoryMarkdown,
         quiz: legacyQuiz ? mergedQuiz : [...mergedQuiz.slice(0, 2), ...quizCases(lesson.id, 'pl')],
         interactiveExercise: getLessonPractice(lesson.id, lesson.interactiveExercise, 'pl') ?? lesson.interactiveExercise,
       };

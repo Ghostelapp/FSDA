@@ -1,4 +1,5 @@
 import { quizCases } from '../data/quizCases';
+import { QUIZ_ALIGNMENT_NOTES } from '../data/quizAlignmentNotes';
 import { LESSON_WORKED_EXAMPLES_EN } from './lessonWorkedExamplesEn';
 import { getLessonPractice } from '../data/modules/lessonPractice';
 import { Announcement, Badge, ExerciseRule, Lesson, Module, Project } from '../types';
@@ -1612,8 +1613,20 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
   const modMeta = MODULES_EN[lesson.moduleId];
   const details = ALL_LESSON_DETAILS_EN[lesson.id];
   const localizedTitle = lessonMeta?.title || lesson.title;
-  const coreTheory = details?.theoryMarkdown || lesson.theoryMarkdown;
+  const alignmentNote = QUIZ_ALIGNMENT_NOTES[lesson.id];
+  const rawCoreTheory = details?.theoryMarkdown || lesson.theoryMarkdown;
+  const coreTheory =
+    !details?.theoryMarkdown && alignmentNote?.pl && rawCoreTheory.endsWith(alignmentNote.pl)
+      ? rawCoreTheory.slice(0, -alignmentNote.pl.length).trimEnd()
+      : rawCoreTheory;
   const workedExample = LESSON_WORKED_EXAMPLES_EN[lesson.id];
+  const theoryWithWorkedExample = workedExample
+    ? coreTheory + '\n\n### Worked example\n\n' + workedExample
+    : coreTheory;
+  const localizedTheoryMarkdown =
+    alignmentNote?.en && !theoryWithWorkedExample.includes(alignmentNote.en)
+      ? `${theoryWithWorkedExample}\n\n${alignmentNote.en}`
+      : theoryWithWorkedExample;
 
   return {
     ...lesson,
@@ -1622,7 +1635,7 @@ export function localizeLesson(lesson: Lesson, language: AppLanguage): Lesson {
     moduleTitle: modMeta?.title || lesson.moduleTitle,
     prerequisites: lesson.prerequisites.map((p) => translatePrerequisite(p, lesson.moduleId, language)),
     objectives: details?.objectives || lesson.objectives,
-    theoryMarkdown: workedExample ? coreTheory + '\n\n### Worked example\n\n' + workedExample : coreTheory,
+    theoryMarkdown: localizedTheoryMarkdown,
     codeExamples: details?.codeExamples
       ? lesson.codeExamples.map((ex, idx) => ({
           ...ex,

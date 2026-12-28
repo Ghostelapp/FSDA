@@ -152,7 +152,7 @@ export const PythonCourseView: React.FC = () => {
 
   const currentCode = codeByLesson[activeLesson.id] ?? activeLesson.starterCode;
 
-  // Reset transient feedback when switching lessons
+  // Reset transient feedback and scroll to top when switching lessons
   useEffect(() => {
     setRunResult(null);
     setTestResults([]);
@@ -160,12 +160,22 @@ export const PythonCourseView: React.FC = () => {
     setRevealedHints(0);
     setShowSolutionConfirm(false);
     setSelectedQuizOption(null);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      const rafId = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
   }, [activeLesson.id]);
 
   const selectLesson = useCallback((lessonId: string) => {
     setSelectedLessonId(lessonId);
     setMode('lesson');
     setMobileMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
   }, []);
 
   const handleRunLesson = useCallback(() => {
