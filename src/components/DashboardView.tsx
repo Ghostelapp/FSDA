@@ -1,3 +1,4 @@
+import { trackLearningEvent } from '../utils/learningAnalytics';
 import { isAdditionalHtmlLesson } from '../data/fullStackStudyPath';
 import { HTML_STARTER_REWARD } from '../data/htmlStarter';
 import { useLearningView } from '../hooks/useLearningView';
@@ -22,7 +23,9 @@ export const DashboardView: React.FC = () => {
   const completed = new Set(currentUser.completedLessons ?? []);
   const completedCount = allLessons.filter(lesson => completed.has(lesson.id)).length;
   const zeroProgressStudent = isAuthenticated && firebaseUid === currentUser.id && currentUser.role === 'student' && completedCount === 0;
-  const starterCompleted = currentUser.claimedRewards?.includes(HTML_STARTER_REWARD) ?? false;
+  const [confirmedStarterUid, setConfirmedStarterUid] = useState<string | null>(null);
+  const starterCompleted = confirmedStarterUid === currentUser.id ||
+    Boolean(currentUser.claimedRewards?.includes(HTML_STARTER_REWARD));
   const [starterReady, setStarterReady] = useState(false);
   const checkStarter = zeroProgressStudent && !starterCompleted;
   useEffect(() => {
@@ -59,13 +62,17 @@ export const DashboardView: React.FC = () => {
       <header className="space-y-5">
         <h1 className="text-xl font-semibold text-slate-200">{isEn ? 'My learning' : 'Moja nauka'}</h1>
         {showStarter && (
-          <HtmlStarterCard key={currentUser.id} isEn={isEn} completed={starterCompleted} onComplete={completeHtmlStarter} />
+          <HtmlStarterCard key={currentUser.id} isEn={isEn} completed={starterCompleted} onComplete={async code => {
+            const result = await completeHtmlStarter(code);
+            if (result === 'confirmed') setConfirmedStarterUid(currentUser.id);
+            return result;
+          }} />
         )}
         <section className="rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-7" aria-labelledby="dashboard-next">
           <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,16rem)]">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-indigo-300">{nextLesson
-                ? completedCount ? (isEn ? 'Continue learning' : 'Kontynuuj naukę') : (isEn ? 'Start learning' : 'Rozpocznij naukę')
+                ? showStarter && starterCompleted ? (isEn ? 'Next lesson' : 'Następna lekcja') : completedCount ? (isEn ? 'Continue learning' : 'Kontynuuj naukę') : (isEn ? 'Start learning' : 'Rozpocznij naukę')
                 : (isEn ? 'Full Stack Development' : 'Kurs Full Stack')}</p>
               <h2 id="dashboard-next" className="mt-2 text-xl font-bold text-white sm:text-2xl">
                 {nextLesson ? <RichInlineText text={nextLesson.title} /> : allLessons.length
@@ -73,10 +80,16 @@ export const DashboardView: React.FC = () => {
                   : (isEn ? 'Lessons unavailable' : 'Lekcje niedostępne')}
               </h2>
               {allLessons.length > 0 && <button type="button"
-                onClick={() => nextLesson ? setActiveTab('lesson', nextLesson.id) : setActiveTab('certificate')}
+                onClick={() => {
+                  if (!nextLesson) return setActiveTab('certificate');
+                  if (showStarter && starterCompleted) trackLearningEvent('html_starter_continue', nextLesson.id);
+                  setActiveTab('lesson', nextLesson.id);
+                }}
                 className={`mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-white sm:w-auto ${showStarter && !starterCompleted
                   ? 'border border-slate-600 hover:bg-slate-800' : 'bg-indigo-600 hover:bg-indigo-500'}`}>
-                {nextLesson ? (isEn ? 'Open lesson' : 'Przejdź do lekcji') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}
+                {nextLesson && showStarter && starterCompleted
+                  ? (isEn ? 'Continue learning' : 'Kontynuuj naukę')
+                  : nextLesson ? (isEn ? 'Open lesson' : 'Przejdź do lekcji') : (isEn ? 'View certificate' : 'Zobacz certyfikat')}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>}
             </div>

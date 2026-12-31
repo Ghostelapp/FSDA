@@ -9,6 +9,7 @@ export function summarizeAcademy(users: User[], modules: Module[]) {
     sum + (Number.isFinite(user.xp) && user.xp > 0 ? user.xp : 0), 0);
   const recordedLessonCounts = students.map(user =>
     new Set(user.completedLessons.filter(id => lessonIds.has(id))).size);
+  const starterStudents = students.filter(user => user.claimedRewards?.includes(HTML_STARTER_REWARD));
   const proStudents = students.filter(user => user.isPro).length;
 
   return {
@@ -20,7 +21,8 @@ export function summarizeAcademy(users: User[], modules: Module[]) {
     proStudents,
     proShare: students.length ? Math.round(proStudents * 100 / students.length) : null,
     averageXp: students.length ? Math.round(totalXp / students.length) : null,
-    htmlStarterStudents: students.filter(user => user.claimedRewards?.includes(HTML_STARTER_REWARD)).length,
+    htmlStarterStudents: starterStudents.length,
+    starterOnlyStudents: starterStudents.filter(user => !user.completedLessons.some(id => lessonIds.has(id))).length,
     studentsWithCompletedLesson: recordedLessonCounts.filter(count => count > 0).length,
     completedLessons: recordedLessonCounts.reduce((sum, count) => sum + count, 0),
     moduleCount: modules.length,

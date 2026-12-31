@@ -27,3 +27,16 @@ test('admin statistics separate account status from learning progress and count 
   assert.equal(summary.studentsWithCompletedLesson, 2);
   assert.equal(summarizeAcademy([], courses).averageXp, null);
 });
+
+test('starter only counts students once and excludes those with a current lesson', () => {
+  const courses = [{ lessons: [{ id: 'one' }] }] as Module[];
+  const accounts = [
+    { role: 'student', completedLessons: ['retired'], claimedRewards: [HTML_STARTER_REWARD, HTML_STARTER_REWARD] },
+    { role: 'student', completedLessons: ['one'], claimedRewards: [HTML_STARTER_REWARD] },
+    { role: 'student', completedLessons: [] },
+    { role: 'admin', completedLessons: [], claimedRewards: [HTML_STARTER_REWARD] },
+  ] as unknown as User[];
+  const summary = summarizeAcademy(accounts, courses);
+  assert.equal(summary.htmlStarterStudents, 2);
+  assert.equal(summary.starterOnlyStudents, 1);
+});
