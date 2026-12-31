@@ -3,7 +3,8 @@ import { readStoredCookieConsent } from './cookieConsent';
 
 type LearningEvent =
   | 'learning_home_viewed'
-  | 'html_starter_opened'
+  | 'html_starter_edited'
+  | 'html_starter_continue'
   | 'html_starter_checked'
   | 'html_starter_saved'
   | 'lesson_opened'

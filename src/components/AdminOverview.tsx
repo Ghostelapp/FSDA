@@ -76,6 +76,7 @@ export function AdminOverview({ en, metrics, traffic, todayIncomplete, weekIncom
           {[
             [en ? 'Student accounts' : 'Konta kursantów', number(metrics?.students)],
             [en ? 'Students who finished the HTML starter task' : 'Kursanci, którzy zaliczyli zadanie startowe HTML', number(metrics?.htmlStarterStudents)],
+            [en ? 'Of those, no full lesson completed yet' : 'W tym bez ukończonej pełnej lekcji', number(metrics?.starterOnlyStudents)],
             [en ? 'Students with at least one completed lesson' : 'Kursanci z co najmniej jedną ukończoną lekcją', number(metrics?.studentsWithCompletedLesson)],
             [en ? 'Accounts awaiting verification' : 'Konta do weryfikacji', number(metrics?.pendingAccounts)],
             [en ? 'Average XP balance' : 'Średnie saldo XP', number(metrics?.averageXp)],
