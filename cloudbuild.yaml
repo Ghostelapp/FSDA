@@ -1,0 +1,34 @@
+# The trigger supplies _DEPLOY=true only for the protected main branch.
+substitutions:
+  _DEPLOY: 'false'
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3000s
+steps:
+  - id: verify
+    name: node:22-bookworm
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        npm install --no-audit --no-fund
+        npm --prefix functions ci
+        npm test
+        npm --prefix functions run build
+  - id: deploy
+    name: node:22-bookworm
+    entrypoint: bash
+    env:
+      - 'DEPLOY=${_DEPLOY}'
+      - 'BRANCH=$BRANCH_NAME'
+      - 'PROJECT=$PROJECT_ID'
+    args:
+      - -ceu
+      - |
+        if [ "$$DEPLOY" = false ]; then echo "Verification only"; exit 0; fi
+        test "$$DEPLOY" = true
+        test "$$BRANCH" = main
+        test "$$PROJECT" = fsda-1d673
+        npm install --global firebase-tools@15
+        firebase functions:list --project "$$PROJECT" --non-interactive
+        firebase deploy --project "$$PROJECT" --non-interactive --only functions:verifyLessonExercise,functions:submitQuizAnswers,functions:completeLesson,functions:completeProject,functions:claimActivityReward,functions:updateLives,functions:beginAdmobHeart,functions:verifyAdmobHeart,functions:getXpBoard

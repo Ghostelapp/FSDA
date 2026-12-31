@@ -9,6 +9,9 @@ android {
         minSdk 24
         targetSdk 36
         versionCode 11
+        if (System.getenv("PLAY_VERSION_CODE")) {
+            versionCode Integer.parseInt(System.getenv("PLAY_VERSION_CODE"))
+        }
         versionName "3.2.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

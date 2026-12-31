@@ -1,0 +1,76 @@
+workflows:
+  android-internal:
+    name: FSDA Android • Google Play internal
+    instance_type: linux_x2
+    max_build_duration: 45
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    when:
+      changeset:
+        includes:
+          - 'android/**'
+    environment:
+      java: 17
+      android_signing:
+        - fsda_upload
+      groups:
+        - fsda_play
+    scripts:
+      - name: Build signed Android bundle and APK
+        script: |
+          set -euo pipefail
+          test "$CM_BRANCH" = main
+          export PLAY_KEYSTORE_PATH="${CM_KEYSTORE_PATH:?}"
+          export PLAY_STORE_PASSWORD="${CM_KEYSTORE_PASSWORD:?}"
+          export PLAY_KEY_ALIAS="${CM_KEY_ALIAS:?}"
+          export PLAY_KEY_PASSWORD="${CM_KEY_PASSWORD:?}"
+          latest=$(google-play get-latest-build-number --package-name com.fullstackacademy.app)
+          [[ "$latest" =~ ^[0-9]+$ ]]
+          export PLAY_VERSION_CODE=$((latest+1))
+          test "$PLAY_VERSION_CODE" -gt 11
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o /tmp/fsda-gradle.zip
+          echo 'f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  /tmp/fsda-gradle.zip' | sha256sum -c -
+          unzip -q /tmp/fsda-gradle.zip -d /tmp
+          cd android
+          /tmp/gradle-8.11.1/bin/gradle testReleaseUnitTest bundleRelease assembleRelease --no-daemon
+          zip -j ../fsda-apk.zip app/build/outputs/apk/release/*.apk
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - fsda-apk.zip
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+  ios-manual:
+    name: FSDA iOS • signed IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fullstackacademy.app
+      vars:
+        EXPO_PUBLIC_FSDA_BANNER_MODE: live
+        EAS_BUILD_PLATFORM: ios
+    scripts:
+      - name: Prepare Expo and build IPA
+        script: |
+          set -euo pipefail
+          cd expo-mobile-app
+          npm install
+          npx tsc --noEmit
+          npx expo prebuild --platform ios --clean --no-install
+          cd ios
+          pod install
+          xcode-project use-profiles
+          workspace=$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          test -n "$workspace"
+          xcode-project build-ipa --workspace "$workspace" --scheme "$(basename "$workspace" .xcworkspace)"
+    artifacts:
+      - expo-mobile-app/ios/build/ios/ipa/*.ipa
